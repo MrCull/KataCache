@@ -1,0 +1,52 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build output
+dist
+dist-ssr
+coverage
+*.local
+*.tsbuildinfo
+
+# Vite / Vitest caches
+.vite
+.vitest
+vite.config.*.timestamp-*
+vitest.config.*.timestamp-*
+
+# Cypress / Playwright
+/cypress/videos/
+/cypress/screenshots/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sw?
+
+# Claude Code local settings
+.claude/settings.local.json
