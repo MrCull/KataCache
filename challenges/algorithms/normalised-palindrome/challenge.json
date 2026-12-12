@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "normalised-palindrome",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Normalised palindrome",
+  "summary": "Decide whether text reads the same both ways once case, spaces and punctuation are ignored.",
+  "aliases": [
+    "valid palindrome",
+    "palindrome check"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "two-pointers"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "isNormalisedPalindrome",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "returns": "boolean"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

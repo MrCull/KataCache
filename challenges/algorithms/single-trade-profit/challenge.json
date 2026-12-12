@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "single-trade-profit",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Single-trade profit",
+  "summary": "Find the largest gain from buying on one day and selling on a later day.",
+  "aliases": [
+    "best time to buy and sell stock",
+    "max profit"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "arrays",
+    "sliding-window"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "bestProfit",
+    "parameters": [
+      {
+        "name": "prices",
+        "type": "int32[]"
+      }
+    ],
+    "returns": "int32"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

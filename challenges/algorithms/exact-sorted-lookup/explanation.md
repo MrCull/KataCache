@@ -1,0 +1,3 @@
+Binary search keeps a range `low..high` that must contain the target if it's present. Look at the middle entry: if it equals the target, return its index; if it's smaller, the target can only be to the right, so move `low` past the middle; otherwise move `high` before it. When the range is empty, the target isn't there, so return `-1`. Each step halves the range, so it takes O(log n) time and O(1) space.
+
+The classic slips are off-by-one bounds that skip the first or last entry, and loops that stop one step early. Returning where the target *would* go instead of `-1` is another. In languages with fixed-size integers, compute the middle as `low + (high − low) / 2` to avoid overflow on huge arrays.

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "balanced-brackets",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Balanced brackets",
+  "summary": "Check that every bracket in a string is closed by the matching kind, in the right order.",
+  "aliases": [
+    "valid parentheses",
+    "matching brackets"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "stacks"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "isBalanced",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "returns": "boolean"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
