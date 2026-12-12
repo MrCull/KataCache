@@ -1,0 +1,18 @@
+import { devices, expect, test } from '@playwright/test'
+
+test.use({ viewport: devices['Pixel 7'].viewport, hasTouch: true, isMobile: devices['Pixel 7'].isMobile })
+
+test('on a phone the problem comes first, then a plain editor that runs code', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox does not emulate mobile devices')
+  await page.goto('/solve/pair-sum/javascript')
+  await expect(page.getByRole('region', { name: 'Problem' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Code' })).toBeHidden()
+  await page.getByRole('button', { name: 'Start coding →' }).click()
+  const editor = page.getByTestId('plain-editor')
+  await expect(editor).toBeVisible()
+  await editor.fill(
+    'export function pairSum(n, t) { for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) if (n[i] + n[j] === t) return [i, j]; return [] }',
+  )
+  await page.getByTestId('run-examples').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Passed 2 of 2 examples')
+})

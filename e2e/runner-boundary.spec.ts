@@ -121,15 +121,16 @@ test('app only allows the runner as a frame and cannot itself be framed', async 
 test.describe('static hosting routes', () => {
   test('a deep link loads directly and survives a refresh', async ({ page }) => {
     await page.goto('/solve/pair-sum/typescript')
-    await expect(page.getByTestId('solve-language')).toHaveText('Language: typescript')
+    await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
+    await expect(page.getByTestId('language-select')).toHaveValue('typescript')
     await page.reload()
-    await expect(page.getByTestId('solve-language')).toHaveText('Language: typescript')
+    await expect(page.getByTestId('language-select')).toHaveValue('typescript')
   })
 
   test('an unsupported language offers alternatives', async ({ page }) => {
     await page.goto('/solve/pair-sum/cobol')
-    await expect(page.getByRole('alert')).toContainText("isn't a supported language")
-    await expect(page.getByRole('link', { name: 'csharp' })).toBeVisible()
+    await expect(page.getByRole('alert')).toContainText("isn't available in")
+    await expect(page.getByRole('link', { name: 'JavaScript' })).toBeVisible()
   })
 
   test('unknown pages show a not-found view', async ({ page }) => {

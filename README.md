@@ -2,7 +2,7 @@
 
 Free coding practice in the browser, with C# as a first-class language alongside JavaScript and TypeScript. No account, no install, no server: code runs on your device and your progress stays there.
 
-> **Status:** early foundations. The app shell, the isolated runner and JavaScript execution exist. There's no editor yet, so no challenge is playable in the UI. See [docs/decisions.md](docs/decisions.md) for what's agreed and the order of work.
+> **Status:** Pair sum is playable end to end in **JavaScript and TypeScript**: search, read, code with completion, run examples, submit, Stop, and keep your draft and best score on your device. C# comes next. See [docs/decisions.md](docs/decisions.md) for what's agreed and the order of work.
 
 ## How it fits together
 
