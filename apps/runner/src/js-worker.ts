@@ -43,6 +43,16 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
         outputBytes: request.limits.outputBytes,
       },
     })
+    // An abnormal ending may leave an engine instance we can't free: start the
+    // next case on a fresh one so abandoned memory can be garbage-collected.
+    if (out.outcome !== 'returned') {
+      try {
+        quickjs = await loadQuickJS(variant)
+      } catch {
+        post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
+        return
+      }
+    }
     if (out.outcome === 'returned' && new TextEncoder().encode(JSON.stringify(out.value)).length > EXEC_LIMITS.maxValueBytes) {
       post({ ...base, outcome: 'threw', error: 'The return value is larger than 1 MiB.', stdout: out.stdout, durationMs: out.durationMs })
     } else post({ ...base, ...out })

@@ -119,6 +119,7 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
   const ctx = runtime.newContext()
   const handles: QuickJSHandle[] = []
   const keep = (h: QuickJSHandle) => (handles.push(h), h)
+  let clean = false
 
   const fail = (error: unknown): CaseOutcome => {
     const kind = Date.now() > run.limits.deadline ? 'timeout' : classify(error)
@@ -186,17 +187,19 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     if (value === '__undefined__') {
       return { outcome: 'threw', error: `${run.entry} returned undefined. Did you forget a return statement?`, stdout: output.toString(), durationMs: elapsed() }
     }
+    clean = true
     return { outcome: 'returned', value, stdout: output.toString(), durationMs: elapsed() }
   } catch (error) {
     return fail(error)
   } finally {
     for (const h of handles.reverse()) if (h.alive) h.dispose()
-    try {
+    // After a stack overflow, interrupt or OOM, QuickJS can leave objects on
+    // its GC list and JS_FreeRuntime then aborts the whole WASM module. Only
+    // tear down runtimes that finished normally; the browser discards the
+    // per-run worker (and with it any abandoned runtime) when the run ends.
+    if (clean) {
       ctx.dispose()
       runtime.dispose()
-    } catch {
-      // A runtime that hit its memory limit may refuse a clean teardown; the
-      // whole worker is discarded after the run anyway.
     }
   }
 }

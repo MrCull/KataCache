@@ -13,18 +13,23 @@ const quickjs = () => (quickjsPromise ??= loadQuickJS(variant))
 
 /** Runs every case on the same engine the browser runner uses. */
 export async function runJsSuite(challenge: LoadedChallenge, js: string): Promise<SuiteResult> {
-  const module = await quickjs()
+  let module = await quickjs()
   const deadline = Date.now() + SUITE_MS
-  const reports: CaseReport[] = challenge.cases.map((tc) => {
-    if (Date.now() > deadline) return { caseId: tc.id, outcome: 'not-run', stdout: '', durationMs: 0 }
+  const reports: CaseReport[] = []
+  for (const tc of challenge.cases) {
+    if (Date.now() > deadline) {
+      reports.push({ caseId: tc.id, outcome: 'not-run', stdout: '', durationMs: 0 })
+      continue
+    }
     const out = runCase(module, {
       source: js,
       entry: challenge.meta.entry.name,
       args: tc.args,
       limits: { ...DEFAULT_LIMITS, deadline },
     })
-    return { caseId: tc.id, ...out } as CaseReport
-  })
+    if (out.outcome !== 'returned') module = await loadQuickJS(variant) // see js-exec: abandoned runtimes
+    reports.push({ caseId: tc.id, ...out } as CaseReport)
+  }
   return judgeSuite(challenge.meta, challenge.cases, reports)
 }
 

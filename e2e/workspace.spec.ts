@@ -5,18 +5,28 @@ const reference = readFileSync('challenges/algorithms/pair-sum/reference/solutio
 const referenceTs = readFileSync('challenges/algorithms/pair-sum/reference/solution.ts', 'utf8')
 const reusesIndex = readFileSync('challenges/algorithms/pair-sum/checks/wrong-reuses-index.js', 'utf8')
 
+/**
+ * Puts code in the editor the way a returning learner's work appears: as a
+ * saved draft that loads with the page. (Synthetic paste and select-all differ
+ * between Chromium, Firefox and WebKit; long typing triggers auto-closing.)
+ */
 async function setCode(page: Page, code: string) {
-  const editor = page.getByTestId('code-editor')
-  await editor.locator('.view-lines').click()
-  await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.press('Delete')
-  // Paste, like a learner would: typing would trigger auto-closing brackets.
-  await page.evaluate((text) => {
-    const target = document.activeElement as HTMLElement
-    const data = new DataTransfer()
-    data.setData('text/plain', text)
-    target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
-  }, code)
+  const match = /\/solve\/([^/]+)\/([^/?#]+)/.exec(page.url())!
+  await page.evaluate(
+    ([challengeId, language, source]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('practice')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('drafts', 'readwrite')
+          tx.objectStore('drafts').put({ challengeId, revision: 1, language, source, editedUtc: new Date().toISOString() })
+          tx.oncomplete = () => (open.result.close(), resolve())
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+    [match[1]!, match[2]!, code] as const,
+  )
+  await page.reload()
   await expect.poll(async () => (await editorText(page)).replace(/\s+/g, '')).toBe(code.replace(/\s+/g, ''))
 }
 
@@ -59,8 +69,7 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
 
   // Editing marks the old results as stale.
   await page.getByTestId('code-editor').locator('.view-lines').click()
-  await page.keyboard.press('End')
-  await page.keyboard.press('Enter')
+  await page.keyboard.type(' ')
   await expect(page.getByTestId('stale-results')).toBeVisible()
 
   // Fix and submit the full suite.
@@ -71,8 +80,13 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
   await expect(page.getByTestId('best-score')).toHaveText('Best: 100')
 
-  // Refresh: draft and best score survive.
+  // Typing autosaves; a refresh keeps the draft and the best score.
+  await page.getByTestId('code-editor').locator('.view-line').last().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type('// mine')
+  await expect(page.getByTestId('save-state')).toHaveText('Saved on this device')
   await page.reload()
+  await expect.poll(() => editorText(page)).toContain('// mine')
   await expect.poll(() => editorText(page)).toContain('next.set(numbers[i], i)')
   await expect(page.getByTestId('best-score')).toHaveText('Best: 100')
 
@@ -117,6 +131,8 @@ test('typing a dot suggests members and narrows as you type', async ({ page }) =
   await page.goto('/solve/pair-sum/typescript')
   await expect.poll(() => editorText(page)).toContain('// Your code here')
   await setCode(page, 'export function pairSum(numbers: number[], target: number): number[] {\n  return numbers')
+  await page.getByTestId('code-editor').locator('.view-line').last().click()
+  await page.keyboard.press('End')
   await page.keyboard.type('.ma')
   const suggest = page.locator('.suggest-widget')
   await expect(suggest).toBeVisible({ timeout: 15_000 })
