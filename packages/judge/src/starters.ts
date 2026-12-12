@@ -3,7 +3,7 @@ import { csType, parseType, tsType, type ValueType } from './types.ts'
 
 const t = (text: string) => parseType(text) as ValueType
 
-function pascal(name: string): string {
+export function pascal(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
