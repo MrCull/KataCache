@@ -136,9 +136,11 @@ test('typing a dot suggests members and narrows as you type', async ({ page }) =
   await page.keyboard.type('.ma')
   const suggest = page.locator('.suggest-widget')
   await expect(suggest).toBeVisible({ timeout: 15_000 })
-  await expect(suggest.getByRole('listitem', { name: /^map,/ })).toBeVisible()
+  // Row labels, not accessible names: WebKit names the rows differently.
+  const label = (name: string) => suggest.locator('.monaco-list-row .label-name', { hasText: new RegExp(`^${name}$`) })
+  await expect(label('map')).toBeVisible()
   // Narrowed by the typed prefix: unrelated members are gone.
-  await expect(suggest.getByRole('listitem', { name: /^filter,/ })).toHaveCount(0)
+  await expect(label('filter')).toHaveCount(0)
 })
 
 test('C# is listed but explained as coming soon', async ({ page }) => {
