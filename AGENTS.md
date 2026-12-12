@@ -1,0 +1,14 @@
+# Agent notes
+
+- **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions.md` overrides it**: read it before changing scope, hosting, security headers or language order.
+- **Adding or editing a challenge:** `docs/authoring.md`.
+- **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run build`, then `npm run e2e`. CI runs the same, in that order.
+
+## Gotchas
+
+- e2e serves `dist/` with the deployed headers (`scripts/serve-dist.mjs`), on fixed ports: app `localhost:5173`, runner `127.0.0.1:5174`, stranger `localhost:5175`. It refuses a stale build, so run `npm run build` first. Stop `npm run dev` first too, because it uses the same ports.
+- In a sandbox that can't download Playwright browsers, run `PW_CHANNEL=chrome npx playwright test --project=chromium` against the installed Chrome. Firefox and WebKit then only run in CI.
+- Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit tests fail on `console.error`/`warn`.
+- Drive Monaco in e2e by seeding a draft in IndexedDB and reloading (see `setCode` in `e2e/workspace.spec.ts`). Typing long code triggers auto-closing brackets, and synthetic paste only works in Chromium.
+- `.ts` files run directly in Node (type stripping): use only erasable syntax. `erasableSyntaxOnly` enforces this.
+- After pushing, `npm run ci:report` waits for CI and prints only the failures.

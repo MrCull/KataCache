@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 import { RUNNER } from './origins.ts'
 
 /**
@@ -19,6 +20,7 @@ async function session(page: Page, steps: Step[], waitForEnds: number, timeoutMs
       document.body.appendChild(frame)
       await loaded
       const channel = new MessageChannel()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- loosely typed protocol messages under test
       const events: { at: number; data: any }[] = []
       const started = performance.now()
       let ends = 0

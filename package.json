@@ -18,12 +18,26 @@
     "serve:dist": "node scripts/serve-dist.mjs",
     "e2e": "playwright test",
     "content:build": "node packages/content/src/cli.ts build",
-    "challenge:check": "node packages/content/src/cli.ts check"
+    "challenge:check": "node packages/content/src/cli.ts check",
+    "lint": "eslint .",
+    "prepare": "husky",
+    "ci:report": "bash scripts/ci-report.sh"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.2"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "^10.5.1"
+  },
+  "lint-staged": {
+    "*.{ts,mts,js,mjs,vue}": "eslint --max-warnings=0"
   }
 }

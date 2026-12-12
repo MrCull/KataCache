@@ -83,7 +83,9 @@ async function fileAt(urlPath) {
       const index = join(full, 'index.html')
       if ((await stat(index).catch(() => null))?.isFile()) return index
     }
-  } catch {}
+  } catch {
+    // Missing file: fall through to the SPA fallback or a 404.
+  }
   return null
 }
 

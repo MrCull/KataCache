@@ -53,7 +53,7 @@ export function useRun() {
     onRecorded?: (best: number) => void
   }) {
     if (busy()) return
-    const { mode, pack, language, source } = opts
+    const { mode, pack, source } = opts
     stopped = false
     resultSource.value = source
     const cases: TestCase[] = mode === 'examples' ? pack.cases.filter((c) => c.group === 'example') : pack.cases

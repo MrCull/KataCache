@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "highest-spending-customers",
+  "revision": 1,
+  "track": "ef-core",
+  "title": "Highest spending customers",
+  "summary": "Rank customers by paid order value using a single query.",
+  "aliases": [
+    "top spenders"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "aggregation",
+    "ordering"
+  ],
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "Solve",
+    "model": "shop-v1",
+    "returns": "IQueryable<CustomerSpend>",
+    "maxCommands": 1
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

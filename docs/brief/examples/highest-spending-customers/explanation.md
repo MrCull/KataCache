@@ -1,0 +1,1 @@
+Group paid orders by customer key. Project totals and apply a deterministic secondary sort before taking three. Filtering on a positive total would drop customers with zero-value paid orders. Inspect the emitted SQL for grouping and the limit. Physical query cost depends on the plan and indexes.

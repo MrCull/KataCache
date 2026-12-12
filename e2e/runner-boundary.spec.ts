@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 import { APP, RUNNER, STRANGER } from './origins.ts'
 
 type HelloOptions = {
@@ -52,13 +53,9 @@ function expectSilence(reply: unknown) {
 const goodHello = { kind: 'hello', protocolVersion: 1, sessionId: 'test-session' }
 
 test('app connects to the runner over a dedicated channel and gets pongs', async ({ page }) => {
-  const problems: string[] = []
-  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
-  page.on('pageerror', (e) => problems.push(e.message))
   await page.goto('/diagnostics')
   await expect(page.getByTestId('runner-status')).toContainText('Connected')
   await expect(page.getByTestId('runner-latency')).toContainText('Round trip')
-  expect(problems, 'no CSP violations or script errors').toEqual([])
 })
 
 test('runner rejects a mismatched protocol version', async ({ page }) => {
@@ -91,16 +88,21 @@ test('runner accepts only one handshake per page load', async ({ page }) => {
   expect(second).toBe('no-reply')
 })
 
-test('runner ignores a stranger that frames it', async ({ page }) => {
-  await page.goto(STRANGER)
-  const { first } = await sayHello(page, { runnerUrl: `${RUNNER}/`, hello: goodHello })
-  expectSilence(first)
-})
+test.describe('strangers', () => {
+  // The browser rightly logs blocked framing and mismatched postMessage targets here.
+  test.use({ allowConsoleErrors: true })
 
-test('runner ignores a hello from a window that is not its parent', async ({ page }) => {
-  await page.goto(STRANGER)
-  const { first } = await sayHello(page, { runnerUrl: `${RUNNER}/`, hello: goodHello, via: 'popup' })
-  expectSilence(first)
+  test('runner ignores a stranger that frames it', async ({ page }) => {
+    await page.goto(STRANGER)
+    const { first } = await sayHello(page, { runnerUrl: `${RUNNER}/`, hello: goodHello })
+    expectSilence(first)
+  })
+
+  test('runner ignores a hello from a window that is not its parent', async ({ page }) => {
+    await page.goto(STRANGER)
+    const { first } = await sayHello(page, { runnerUrl: `${RUNNER}/`, hello: goodHello, via: 'popup' })
+    expectSilence(first)
+  })
 })
 
 test('runner refuses to be framed by other sites (CSP frame-ancestors)', async ({ request }) => {

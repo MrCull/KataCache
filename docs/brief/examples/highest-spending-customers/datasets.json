@@ -1,0 +1,235 @@
+[
+  {
+    "id": "A",
+    "customers": [
+      [
+        1,
+        "Customer 1"
+      ],
+      [
+        2,
+        "Customer 2"
+      ],
+      [
+        3,
+        "Customer 3"
+      ],
+      [
+        4,
+        "Customer 4"
+      ],
+      [
+        5,
+        "Customer 5"
+      ]
+    ],
+    "orders": [
+      [
+        1,
+        1,
+        "Paid",
+        500
+      ],
+      [
+        2,
+        1,
+        "Paid",
+        700
+      ],
+      [
+        3,
+        2,
+        "Paid",
+        1200
+      ],
+      [
+        4,
+        3,
+        "Cancelled",
+        9000
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        1200
+      ],
+      [
+        2,
+        1200
+      ]
+    ]
+  },
+  {
+    "id": "B",
+    "customers": [
+      [
+        1,
+        "Customer 1"
+      ],
+      [
+        2,
+        "Customer 2"
+      ],
+      [
+        3,
+        "Customer 3"
+      ],
+      [
+        4,
+        "Customer 4"
+      ],
+      [
+        5,
+        "Customer 5"
+      ]
+    ],
+    "orders": [
+      [
+        1,
+        5,
+        "Paid",
+        900
+      ],
+      [
+        2,
+        2,
+        "Paid",
+        1000
+      ],
+      [
+        3,
+        5,
+        "Paid",
+        900
+      ],
+      [
+        4,
+        2,
+        "Cancelled",
+        9000
+      ],
+      [
+        5,
+        3,
+        "Paid",
+        1000
+      ],
+      [
+        6,
+        4,
+        "Paid",
+        1000
+      ],
+      [
+        7,
+        1,
+        "Paid",
+        500
+      ]
+    ],
+    "expected": [
+      [
+        5,
+        1800
+      ],
+      [
+        2,
+        1000
+      ],
+      [
+        3,
+        1000
+      ]
+    ]
+  },
+  {
+    "id": "C",
+    "customers": [
+      [
+        1,
+        "Customer 1"
+      ],
+      [
+        2,
+        "Customer 2"
+      ],
+      [
+        3,
+        "Customer 3"
+      ],
+      [
+        4,
+        "Customer 4"
+      ],
+      [
+        5,
+        "Customer 5"
+      ]
+    ],
+    "orders": [
+      [
+        1,
+        5,
+        "Cancelled",
+        100
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "id": "D",
+    "customers": [
+      [
+        1,
+        "Customer 1"
+      ],
+      [
+        2,
+        "Customer 2"
+      ],
+      [
+        3,
+        "Customer 3"
+      ],
+      [
+        4,
+        "Customer 4"
+      ],
+      [
+        5,
+        "Customer 5"
+      ]
+    ],
+    "orders": [
+      [
+        1,
+        1,
+        "Paid",
+        0
+      ],
+      [
+        2,
+        2,
+        "Paid",
+        0
+      ],
+      [
+        3,
+        4,
+        "Cancelled",
+        300
+      ]
+    ],
+    "expected": [
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ]
+    ]
+  }
+]

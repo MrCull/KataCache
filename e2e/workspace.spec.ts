@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 
 const reference = readFileSync('challenges/algorithms/pair-sum/reference/solution.js', 'utf8')
 const referenceTs = readFileSync('challenges/algorithms/pair-sum/reference/solution.ts', 'utf8')
@@ -35,13 +36,6 @@ async function editorText(page: Page) {
   return (await page.getByTestId('code-editor').locator('.view-lines').innerText()).replaceAll('\u00a0', ' ')
 }
 
-function watchConsole(page: Page) {
-  const problems: string[] = []
-  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
-  page.on('pageerror', (e) => problems.push(e.message))
-  return problems
-}
-
 test('the catalogue finds Pair sum by its alias and shows an empty state', async ({ page }) => {
   await page.goto('/challenges')
   await page.getByTestId('catalogue-search').fill('two sum')
@@ -54,7 +48,6 @@ test('the catalogue finds Pair sum by its alias and shows an empty state', async
 })
 
 test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
-  const problems = watchConsole(page)
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
   await expect.poll(() => editorText(page)).toContain('export function pairSum(numbers, target)')
@@ -92,7 +85,6 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
 
   await page.goto('/challenges')
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved · best 100')
-  expect(problems, 'no CSP violations or script errors').toEqual([])
 })
 
 test('Stop ends an infinite loop, keeps the code, and the next run works', async ({ page }) => {
