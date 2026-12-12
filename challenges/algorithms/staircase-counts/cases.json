@@ -1,7 +1,23 @@
 [
   {
-    "id": "three",
+    "id": "four",
     "group": "example",
+    "args": [
+      4
+    ],
+    "expected": 5
+  },
+  {
+    "id": "six",
+    "group": "example",
+    "args": [
+      6
+    ],
+    "expected": 13
+  },
+  {
+    "id": "three",
+    "group": "submit",
     "args": [
       3
     ],
@@ -9,7 +25,7 @@
   },
   {
     "id": "five",
-    "group": "example",
+    "group": "submit",
     "args": [
       5
     ],
@@ -38,14 +54,6 @@
       2
     ],
     "expected": 2
-  },
-  {
-    "id": "four",
-    "group": "submit",
-    "args": [
-      4
-    ],
-    "expected": 5
   },
   {
     "id": "ten",

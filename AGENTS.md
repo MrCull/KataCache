@@ -2,6 +2,7 @@
 
 - **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions.md` overrides it**: read it before changing scope, hosting, security headers or language order.
 - **Adding or editing a challenge:** `docs/authoring.md`.
+- **Reviewing a PR:** `CODING_STANDARDS.md` (judgement calls the checks can't make).
 - **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run build`, then `npm run e2e`. CI runs the same, in that order.
 
 ## Gotchas

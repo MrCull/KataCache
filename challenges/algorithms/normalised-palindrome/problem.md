@@ -7,4 +7,4 @@ To normalise, keep only the ASCII letters `A`–`Z`, `a`–`z` and the digits `0
 - `"Step on no pets!"` returns `true`: it normalises to `steponnopets`.
 - `"Kata cache"` returns `false`: `katacache` reversed is `ehcacatak`.
 
-`text` holds 0 to 200,000 printable ASCII characters. Aim for linear time and constant extra space.
+`text` holds 0 to 20,000 printable ASCII characters. Aim for linear time and constant extra space.

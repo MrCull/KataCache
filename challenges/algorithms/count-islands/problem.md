@@ -5,4 +5,4 @@
 - `["##..","#..#","...#"]` returns `2`.
 - `["#.#",".#.","#.#"]` returns `5`: no two land cells share an edge.
 
-The grid has 0 to 300 rows and 0 to 300 columns. Leave `grid` unchanged (strings can't be edited in place anyway). Aim for time proportional to the number of cells.
+The grid has 0 to 60 rows and 0 to 60 columns. Leave `grid` unchanged (strings can't be edited in place anyway). Aim for time proportional to the number of cells.
