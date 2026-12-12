@@ -1,5 +1,7 @@
 # Adding a challenge
 
+Start with `npm run challenge:new` (see Commands). It creates the whole folder with typed placeholders and TODO markers, and the checker refuses any TODO until you've replaced them all.
+
 Every challenge is a folder under `challenges/<track>/<id>/`. Adding a folder is all it takes: the content build discovers it and it appears in the catalogue on the next release. You don't need to edit any routes, menus or registries.
 
 ```
@@ -46,9 +48,12 @@ Returned lists and trees are encoded the same way, and cycles or shared nodes ar
 ## Commands
 
 ```powershell
+npm run challenge:new -- my-id --title "My title" --signature "solve(nums: int32[], k: int32): int32" --difficulty easy
 npm run challenge:check                  # everything
 npm run challenge:check -- --id pair-sum # one challenge
 npm run content:build                    # what the web app loads (also part of npm run build)
 ```
 
 JavaScript and TypeScript references run on QuickJS, the same engine learners' code runs on in the browser. TypeScript is strictly type-checked first. C# references are listed but not run until the .NET pipeline lands.
+
+For large or structured cases, generate the JSON with the helpers in `packages/content/src/cases.ts`: `encodeTree`, `chainTree`, `fullTree`, and `seededInts` for reproducible random data. Don't hand-write a 1,000-node tree.

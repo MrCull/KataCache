@@ -10,6 +10,7 @@ import { buildContent } from './build.ts'
 import { checkChallenge, type CheckLine } from './check.ts'
 import { loadAll } from './load.ts'
 import { runCSharpReferences } from './csharp.ts'
+import { scaffold } from './scaffold.ts'
 
 const repo = resolve(import.meta.dirname, '../../..')
 const { positionals, values } = parseArgs({
@@ -18,9 +19,35 @@ const { positionals, values } = parseArgs({
     id: { type: 'string' },
     out: { type: 'string', default: resolve(repo, 'apps/web/public/content') },
     root: { type: 'string', default: resolve(repo, 'challenges') },
+    title: { type: 'string' },
+    signature: { type: 'string' },
+    track: { type: 'string' },
+    difficulty: { type: 'string' },
   },
 })
 const command = positionals[0]
+
+if (command === 'new') {
+  const id = positionals[1]
+  if (!id || !values.title || !values.signature) {
+    console.error('Usage: npm run challenge:new -- <id> --title "Title" --signature "name(param: type): type" [--difficulty easy|medium|hard]')
+    process.exit(2)
+  }
+  try {
+    const dir = await scaffold(values.root, {
+      id,
+      title: values.title,
+      signature: values.signature,
+      ...(values.track ? { track: values.track } : {}),
+      ...(values.difficulty ? { difficulty: values.difficulty } : {}),
+    })
+    console.log(`Created ${dir}. Replace every TODO, then run: npm run challenge:check -- --id ${id}`)
+    process.exit(0)
+  } catch (e) {
+    console.error(`✗ ${(e as Error).message}`)
+    process.exit(1)
+  }
+}
 
 const { challenges, problems } = await loadAll(values.root)
 for (const p of problems) console.error(`✗ ${p.file} ${p.path} ${p.message}`)

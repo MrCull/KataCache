@@ -117,6 +117,12 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
     }
   }
 
+  // Scaffolds are full of TODO markers; refuse them until they're filled in.
+  for (const file of ['challenge.json', 'cases.json', 'problem.md', 'hints.md', 'explanation.md', 'reference/solution.cs', 'reference/solution.js', 'reference/solution.ts']) {
+    const text = await readText(join(dir, file))
+    if (text && /\bTODO\b|"todo-|"todo"/i.test(text)) add(file, [{ path: '$', message: 'still contains TODO placeholders' }])
+  }
+
   if (problems.length || !cases) return { challenge: null, problems }
   const hints = parseHints(markdown['hints.md']!)
   if (hints.length === 0) add('hints.md', [{ path: '$', message: 'must be a numbered list of hints' }])
