@@ -21,7 +21,8 @@
     "challenge:check": "node packages/content/src/cli.ts check",
     "lint": "eslint .",
     "prepare": "husky",
-    "ci:report": "bash scripts/ci-report.sh"
+    "ci:report": "bash scripts/ci-report.sh",
+    "challenge:check:csharp": "node packages/content/src/cli.ts check-csharp"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

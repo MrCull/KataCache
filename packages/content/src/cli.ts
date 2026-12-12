@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util'
 import { buildContent } from './build.ts'
 import { checkChallenge, type CheckLine } from './check.ts'
 import { loadAll } from './load.ts'
+import { runCSharpReferences } from './csharp.ts'
 
 const repo = resolve(import.meta.dirname, '../../..')
 const { positionals, values } = parseArgs({
@@ -44,7 +45,29 @@ if (command === 'build') {
   const errors = problems.length + lines.filter((l) => l.level === 'error').length
   console.log(`\n${selected.length} challenge(s) checked, ${errors} error(s).`)
   if (errors) process.exit(1)
+} else if (command === 'check-csharp') {
+  // Needs the .NET SDK (installed on CI runners). Builds every C# reference and runs all cases.
+  const selected = values.id ? challenges.filter((c) => c.meta.id === values.id) : challenges
+  const outcome = runCSharpReferences(selected)
+  if (!outcome.ok) {
+    console.error(`✗ C# references did not build or run:\n${outcome.error}`)
+    process.exit(1)
+  }
+  let errors = problems.length
+  for (const [id, result] of outcome.results) {
+    if (result.score === 100) console.log(`✓ ${id}: C# reference passes ${result.passed}/${result.total}`)
+    else {
+      errors++
+      const failures = result.cases
+        .filter((c) => c.verdict !== 'passed')
+        .slice(0, 3)
+        .map((c) => `"${c.caseId}": ${c.verdict}${c.actual !== undefined ? ` (expected ${JSON.stringify(c.expected)}, got ${JSON.stringify(c.actual)})` : ''}${c.detail ? ` – ${c.detail.split('\n')[0]}` : ''}`)
+      console.error(`✗ ${id}: C# reference fails ${result.total - result.passed}/${result.total} – ${failures.join('; ')}`)
+    }
+  }
+  console.log(`\n${outcome.results.size} C# reference(s) checked, ${errors} error(s).`)
+  if (errors) process.exit(1)
 } else {
-  console.error('Usage: cli.ts <build|check> [--id <challenge>]')
+  console.error('Usage: cli.ts <build|check|check-csharp> [--id <challenge>]')
   process.exit(2)
 }
