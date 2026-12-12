@@ -1,0 +1,3 @@
+Walk through the prices once, tracking the lowest price seen so far and the best profit so far. At each day, selling today would earn `price − lowest`; keep the larger of that and the best profit. Then update the lowest price. Because the lowest price only ever comes from earlier days, every trade considered buys before it sells. That's O(n) time and O(1) space.
+
+The tempting shortcut, highest price minus lowest price, ignores order: in `[8,6,5,1]` it gives 7, but the low comes after the high. Starting the best profit at minus infinity instead of 0 is another slip: falling prices then report a loss.

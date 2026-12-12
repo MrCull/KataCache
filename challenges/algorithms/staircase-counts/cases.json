@@ -1,0 +1,90 @@
+[
+  {
+    "id": "three",
+    "group": "example",
+    "args": [
+      3
+    ],
+    "expected": 3
+  },
+  {
+    "id": "five",
+    "group": "example",
+    "args": [
+      5
+    ],
+    "expected": 8
+  },
+  {
+    "id": "zero",
+    "group": "submit",
+    "args": [
+      0
+    ],
+    "expected": 1
+  },
+  {
+    "id": "one",
+    "group": "submit",
+    "args": [
+      1
+    ],
+    "expected": 1
+  },
+  {
+    "id": "two",
+    "group": "submit",
+    "args": [
+      2
+    ],
+    "expected": 2
+  },
+  {
+    "id": "four",
+    "group": "submit",
+    "args": [
+      4
+    ],
+    "expected": 5
+  },
+  {
+    "id": "ten",
+    "group": "submit",
+    "args": [
+      10
+    ],
+    "expected": 89
+  },
+  {
+    "id": "twenty",
+    "group": "submit",
+    "args": [
+      20
+    ],
+    "expected": 10946
+  },
+  {
+    "id": "thirty",
+    "group": "submit",
+    "args": [
+      30
+    ],
+    "expected": 1346269
+  },
+  {
+    "id": "forty-four",
+    "group": "submit",
+    "args": [
+      44
+    ],
+    "expected": 1134903170
+  },
+  {
+    "id": "forty-five",
+    "group": "submit",
+    "args": [
+      45
+    ],
+    "expected": 1836311903
+  }
+]

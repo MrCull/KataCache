@@ -23,7 +23,14 @@ export async function setCode(page: Page, code: string, revision = 1) {
     [match[1]!, match[2]!, code, revision] as const,
   )
   await page.reload()
-  await expect.poll(async () => (await editorText(page)).replace(/\s+/g, '')).toBe(code.replace(/\s+/g, ''))
+  // Monaco renders only the lines that fit, so compare what's visible with the start of the code.
+  const expected = code.replace(/\s+/g, '')
+  await expect
+    .poll(async () => {
+      const shown = (await editorText(page)).replace(/\s+/g, '')
+      return shown.length >= Math.min(expected.length, 80) && expected.startsWith(shown)
+    })
+    .toBe(true)
 }
 
 export async function editorText(page: Page) {
