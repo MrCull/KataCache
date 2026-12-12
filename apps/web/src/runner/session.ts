@@ -1,0 +1,102 @@
+import type { CaseResultMessage, RunEndMessage } from '@practice/contracts'
+import { siteConfig } from '../config.ts'
+import { RunnerConnection, type RunnerStatus } from './connection.ts'
+
+/** Per-suite limits (from the brief). Timers start here, in the trusted parent. */
+export const LIMITS = {
+  executionMs: 5_000,
+  coldLoadMs: 30_000,
+  cancelAckMs: 2_000,
+  outputBytes: 64 * 1024,
+  memoryBytes: 64 * 1024 * 1024,
+} as const
+
+let current: RunnerConnection | null = null
+let connecting: Promise<RunnerConnection> | null = null
+
+function host(): HTMLElement {
+  let el = document.getElementById('runner-host')
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'runner-host'
+    el.hidden = true
+    document.body.appendChild(el)
+  }
+  return el
+}
+
+export class RunnerUnavailable extends Error {
+  readonly status: RunnerStatus
+  constructor(status: RunnerStatus) {
+    super(`Runner unavailable: ${status.state}`)
+    this.status = status
+  }
+}
+
+/** One shared runner frame for the app. Recreated if it was torn down. */
+export function runner(): Promise<RunnerConnection> {
+  if (current?.ready) return Promise.resolve(current)
+  connecting ??= RunnerConnection.connect({ origin: siteConfig.runnerOrigin, host: host(), timeoutMs: LIMITS.coldLoadMs })
+    .then(({ connection, status }) => {
+      if (status.state !== 'ready') throw new RunnerUnavailable(status)
+      current = connection
+      return connection
+    })
+    .finally(() => {
+      connecting = null
+    })
+  return connecting
+}
+
+function discard(connection: RunnerConnection) {
+  connection.dispose()
+  if (current === connection) current = null
+}
+
+export type RunHandle = {
+  /** Resolves with how the run ended. Never rejects. */
+  done: Promise<RunEndMessage>
+  stop: () => void
+}
+
+let runCounter = 0
+export function newRunId(): string {
+  return `run-${Date.now().toString(36)}-${(runCounter++).toString(36)}`
+}
+
+/**
+ * Sends a suite to the runner. The parent owns the deadline: if the runner
+ * neither finishes nor acknowledges a cancel in time, the frame is destroyed
+ * and rebuilt on the next run.
+ */
+export function startRun(
+  connection: RunnerConnection,
+  request: { runId: string; source: string; entry: string; cases: { caseId: string; args: unknown[] }[] },
+  onCase: (m: CaseResultMessage) => void,
+): RunHandle {
+  let stopping = false
+  let ackTimer: number | undefined
+  const done = connection.execute(
+    {
+      ...request,
+      language: 'javascript',
+      limits: { executionMs: LIMITS.executionMs, outputBytes: LIMITS.outputBytes, memoryBytes: LIMITS.memoryBytes },
+    },
+    onCase,
+  )
+  const stop = () => {
+    if (stopping) return
+    stopping = true
+    connection.cancel(request.runId)
+    ackTimer = window.setTimeout(() => {
+      connection.abandon(request.runId)
+      discard(connection)
+    }, LIMITS.cancelAckMs)
+  }
+  const watchdog = window.setTimeout(stop, LIMITS.executionMs + LIMITS.coldLoadMs)
+  void done.then(() => {
+    clearTimeout(watchdog)
+    clearTimeout(ackTimer)
+  })
+  return { done, stop }
+}

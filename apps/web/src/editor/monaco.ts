@@ -1,0 +1,77 @@
+/**
+ * Monaco, loaded only when a workspace opens. Self-hosted workers, only the
+ * editor features and the JS/TS language service we use.
+ */
+import * as monaco from 'monaco-editor/editor/editor.api'
+import 'monaco-editor/features/register.all'
+import 'monaco-editor/languages/definitions/javascript/register'
+import 'monaco-editor/languages/definitions/typescript/register'
+import {
+  ModuleKind,
+  ScriptTarget,
+  getJavaScriptWorker,
+  getTypeScriptWorker,
+  javascriptDefaults,
+  typescriptDefaults,
+} from 'monaco-editor/languages/features/typescript/register'
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
+import TsWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
+
+self.MonacoEnvironment = {
+  getWorker(_id: string, label: string) {
+    return label === 'typescript' || label === 'javascript' ? new TsWorker() : new EditorWorker()
+  },
+}
+
+// No DOM or Node globals: learner code runs in a bare engine.
+const shared = {
+  target: ScriptTarget.ESNext,
+  module: ModuleKind.ESNext,
+  lib: ['es2023'],
+  allowNonTsExtensions: true,
+  noEmitOnError: true,
+}
+typescriptDefaults.setCompilerOptions({ ...shared, strict: true, noImplicitReturns: true, noFallthroughCasesInSwitch: true })
+javascriptDefaults.setCompilerOptions({ ...shared, allowJs: true, checkJs: false })
+typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false })
+javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false })
+
+export { monaco }
+
+export type Diagnostic = { line: number; column: number; message: string }
+
+function flatten(message: string | { messageText: string; next?: unknown[] }): string {
+  if (typeof message === 'string') return message
+  const next = (message.next ?? []) as (string | { messageText: string; next?: unknown[] })[]
+  return [message.messageText, ...next.map(flatten)].join(' ')
+}
+
+/**
+ * Type-checks (TS) or syntax-checks (JS) a model and returns runnable JS.
+ * Analysis happens in Monaco's worker on the app origin; nothing executes there.
+ */
+export async function compileModel(model: monaco.editor.ITextModel): Promise<{ js: string | null; diagnostics: Diagnostic[] }> {
+  const isTs = model.getLanguageId() === 'typescript'
+  const getWorker = await (isTs ? getTypeScriptWorker() : getJavaScriptWorker())
+  const worker = await getWorker(model.uri)
+  const uri = model.uri.toString()
+  const version = model.getVersionId()
+  const raw = [...(await worker.getSyntacticDiagnostics(uri)), ...(isTs ? await worker.getSemanticDiagnostics(uri) : [])]
+  const diagnostics = raw
+    .filter((d) => d.category === 1) // errors only
+    .map((d) => {
+      const pos = model.getPositionAt(d.start ?? 0)
+      return { line: pos.lineNumber, column: pos.column, message: flatten(d.messageText as never) }
+    })
+  if (diagnostics.length) return { js: null, diagnostics }
+  if (!isTs) return { js: model.getValue(), diagnostics }
+  const output = await worker.getEmitOutput(uri)
+  if (model.getVersionId() !== version) return compileModel(model) // edited mid-compile
+  const js = output.outputFiles.find((f) => f.name.endsWith('.js'))?.text ?? null
+  return { js, diagnostics: js ? [] : [{ line: 1, column: 1, message: 'TypeScript produced no output.' }] }
+}
+
+export function themeFor(): string {
+  if (document.documentElement.dataset.theme === 'high-contrast') return 'hc-black'
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs'
+}

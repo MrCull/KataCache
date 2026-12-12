@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import type { monaco as Monaco } from './monaco.ts'
+
+const props = defineProps<{ modelUri: string; language: 'javascript' | 'typescript'; value: string }>()
+const emit = defineEmits<{ change: [value: string]; run: []; submit: []; ready: [] }>()
+
+const container = ref<HTMLDivElement>()
+const loading = ref(true)
+const failed = ref(false)
+let api: typeof import('./monaco.ts') | null = null
+const editor = shallowRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
+let model: Monaco.editor.ITextModel | null = null
+let applying = false
+
+onMounted(async () => {
+  try {
+    api = await import('./monaco.ts')
+  } catch {
+    failed.value = true
+    loading.value = false
+    return
+  }
+  const { monaco, themeFor } = api
+  const uri = monaco.Uri.parse(props.modelUri)
+  model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(props.value, props.language, uri)
+  if (model.getValue() !== props.value) model.setValue(props.value)
+  editor.value = monaco.editor.create(container.value!, {
+    model,
+    theme: themeFor(),
+    automaticLayout: true,
+    minimap: { enabled: false },
+    fontSize: 14,
+    tabSize: 2,
+    scrollBeyondLastLine: false,
+    fixedOverflowWidgets: true,
+    ariaLabel: `Code editor, ${props.language}. Press Ctrl+M (or Cmd+Ctrl+M) to let Tab move focus out of the editor.`,
+  })
+  model.onDidChangeContent(() => {
+    if (!applying) emit('change', model!.getValue())
+  })
+  const { KeyMod, KeyCode } = monaco
+  editor.value.addCommand(KeyMod.CtrlCmd | KeyCode.Enter, () => emit('run'))
+  editor.value.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () => emit('submit'))
+  loading.value = false
+  emit('ready')
+})
+
+watch(
+  () => props.value,
+  (next) => {
+    if (model && model.getValue() !== next) {
+      applying = true
+      model.setValue(next)
+      applying = false
+    }
+  },
+)
+
+onBeforeUnmount(() => {
+  editor.value?.dispose()
+  // Keep the model: switching back restores undo history for this session.
+})
+
+defineExpose({
+  getModel: () => model,
+  compile: async () => {
+    if (!api || !model) throw new Error('Editor not ready')
+    return api.compileModel(model)
+  },
+  revealLine(line: number, column = 1) {
+    editor.value?.revealLineInCenter(line)
+    editor.value?.setPosition({ lineNumber: line, column })
+    editor.value?.focus()
+  },
+  focus: () => editor.value?.focus(),
+})
+</script>
+
+<template>
+  <div class="code-editor">
+    <p v-if="loading" class="editor-status" role="status">Loading the editor…</p>
+    <p v-if="failed" class="editor-status status-bad" role="alert">The editor failed to load. Check your connection and reload.</p>
+    <div ref="container" class="editor-surface" data-testid="code-editor"></div>
+  </div>
+</template>
+
+<style scoped>
+.code-editor {
+  position: relative;
+  height: 100%;
+  min-height: 18rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.editor-surface {
+  position: absolute;
+  inset: 0;
+}
+.editor-status {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: var(--space);
+  z-index: 1;
+  background: var(--bg);
+}
+</style>

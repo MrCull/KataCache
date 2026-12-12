@@ -1,8 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
-export type Language = (typeof LANGUAGES)[number]
-
 export const router = createRouter({
   history: createWebHistory(),
   routes: [

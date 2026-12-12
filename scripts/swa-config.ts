@@ -26,7 +26,9 @@ export function webConfig(opts: { runnerOrigin: string }) {
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self'",
+    // Monaco creates <style> elements and style attributes at runtime. Scripts
+    // stay 'self'; img/font/connect stay 'self', so inline CSS can't phone home.
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",

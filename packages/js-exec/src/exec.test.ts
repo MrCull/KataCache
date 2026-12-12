@@ -78,6 +78,20 @@ describe('runCase', () => {
     expect(rejected.outcome === 'threw' && rejected.error).toContain('Error: later')
   })
 
+  it('keeps working after abnormal endings (no module abort)', () => {
+    const errors: string[] = []
+    const original = console.error
+    console.error = (...a: unknown[]) => void errors.push(a.join(' '))
+    try {
+      run('export function solve() { const f = (n) => f(n + 1) + 1; return f(0) }')
+      run('export function solve() { while (true) {} }', [], 100)
+      expect(run('export function solve() { return 7 }')).toMatchObject({ outcome: 'returned', value: 7 })
+    } finally {
+      console.error = original
+    }
+    expect(errors.filter((e) => e.includes('Aborted'))).toEqual([])
+  })
+
   it('isolates state between cases', () => {
     const source = 'globalThis.count = (globalThis.count ?? 0) + 1; export function solve() { return globalThis.count }'
     expect(run(source)).toMatchObject({ value: 1 })

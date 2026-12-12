@@ -1,4 +1,15 @@
-import { PROTOCOL_VERSION, parseRunnerToApp, type Pong, type RunnerToApp } from '@practice/contracts'
+import {
+  PROTOCOL_VERSION,
+  parseExecutionEvent,
+  parseRunnerToApp,
+  type CaseResultMessage,
+  type ExecuteRequest,
+  type Pong,
+  type RunEndMessage,
+  type RunnerToApp,
+} from '@practice/contracts'
+
+type RunListener = { onCase: (m: CaseResultMessage) => void; resolve: (end: RunEndMessage) => void }
 
 export type RunnerStatus =
   | { state: 'connecting' }
@@ -29,6 +40,9 @@ export class RunnerConnection {
   private port: MessagePort | null = null
   private seq = 0
   private pendingPings = new Map<number, (pong: Pong) => void>()
+  private runs = new Map<string, RunListener>()
+  /** Called once if the port closes or the frame is disposed mid-run. */
+  disposed = false
 
   private constructor(frame: HTMLIFrameElement) {
     this.frame = frame
@@ -91,7 +105,46 @@ export class RunnerConnection {
     if (message?.kind === 'pong') {
       this.pendingPings.get(message.seq)?.(message)
       this.pendingPings.delete(message.seq)
+      return
     }
+    // Everything else is execution traffic. Untrusted: validate, and drop
+    // anything for a run we are not waiting on (late replies after Stop).
+    const exec = parseExecutionEvent(event.data)
+    if (!exec) return
+    const listener = this.runs.get(exec.runId)
+    if (!listener) return
+    if (exec.kind === 'caseResult') listener.onCase(exec)
+    else {
+      this.runs.delete(exec.runId)
+      listener.resolve(exec)
+    }
+  }
+
+  get ready(): boolean {
+    return this.port !== null && !this.disposed
+  }
+
+  /** Starts a run. Resolves with the run's terminal message. */
+  execute(request: Omit<ExecuteRequest, 'kind' | 'protocolVersion'>, onCase: (m: CaseResultMessage) => void) {
+    return new Promise<RunEndMessage>((resolve) => {
+      if (!this.port) {
+        resolve({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
+        return
+      }
+      this.runs.set(request.runId, { onCase, resolve })
+      this.port.postMessage({ kind: 'execute', protocolVersion: PROTOCOL_VERSION, ...request } satisfies ExecuteRequest)
+    })
+  }
+
+  cancel(runId: string) {
+    this.port?.postMessage({ kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId })
+  }
+
+  /** Forget a run without waiting for the runner (used when the frame is unresponsive). */
+  abandon(runId: string) {
+    const listener = this.runs.get(runId)
+    this.runs.delete(runId)
+    listener?.resolve({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId, reason: 'watchdog' })
   }
 
   /** Round-trip latency in milliseconds, or null on timeout. */
@@ -109,6 +162,8 @@ export class RunnerConnection {
   }
 
   dispose() {
+    this.disposed = true
+    for (const runId of [...this.runs.keys()]) this.abandon(runId)
     this.port?.close()
     this.port = null
     this.pendingPings.clear()

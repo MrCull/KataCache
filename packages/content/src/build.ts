@@ -1,37 +1,9 @@
 import { createHash } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { starters, type ChallengeMeta, type Difficulty, type Language, type TestCase, type Track } from '@practice/judge'
+import { starters, type Difficulty } from '@practice/judge'
+import { CONTENT_FORMAT, type ChallengePack, type ContentIndex, type IndexEntry } from './format.ts'
 import type { LoadedChallenge } from './load.ts'
-
-export const CONTENT_FORMAT = 1
-
-/** Everything the workspace needs for one challenge revision. Immutable once published. */
-export type ChallengePack = {
-  format: typeof CONTENT_FORMAT
-  meta: ChallengeMeta
-  problem: string
-  hints: string[]
-  explanation: string
-  cases: TestCase[]
-  starters: Record<Language, string>
-}
-
-/** One row of the catalogue. Small enough to load all at once for search. */
-export type IndexEntry = {
-  id: string
-  revision: number
-  track: Track
-  title: string
-  summary: string
-  aliases: string[]
-  difficulty: Difficulty
-  topics: string[]
-  languages: Language[]
-  pack: string
-}
-
-export type ContentIndex = { format: typeof CONTENT_FORMAT; challenges: IndexEntry[] }
 
 const DIFFICULTY_ORDER: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 }
 
