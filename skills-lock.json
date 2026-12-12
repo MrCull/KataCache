@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "retro": {
+      "commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
+      "computedHash": "b8a9784599cae6ee8fcb214ae02ed857a1b36503ea1bc82bbe9fd8c149a87aaf",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
