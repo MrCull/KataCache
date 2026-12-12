@@ -7,13 +7,20 @@ import { test as base, expect } from '@playwright/test'
 
 export { expect }
 
+/**
+ * Browser noise that isn't a defect. Keep each entry exact and explained.
+ * - Firefox logs an aborted font download (NS_BINDING_ABORTED = 2152398850)
+ *   when a reload or navigation cancels Monaco's icon font mid-download.
+ */
+const BENIGN = [/downloadable font: download failed .*status=2152398850/]
+
 export const test = base.extend<{ allowConsoleErrors: boolean; consoleGuard: void }>({
   allowConsoleErrors: [false, { option: true }],
   consoleGuard: [
     async ({ page, allowConsoleErrors }, use) => {
       const problems: string[] = []
       page.on('console', (m) => {
-        if (m.type() === 'error') problems.push(m.text())
+        if (m.type() === 'error' && !BENIGN.some((re) => re.test(m.text()))) problems.push(m.text())
       })
       page.on('pageerror', (e) => problems.push(e.message))
       await use()
