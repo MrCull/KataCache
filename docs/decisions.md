@@ -1,0 +1,43 @@
+# Decisions
+
+Agreed at kickoff on 12 December 2026. The project brief (spec pack v3) remains the base specification; these decisions pin or override it. Add new entries at the bottom with a date, the trade-off and the evidence.
+
+## Product
+
+- **Name:** KataCache. It appears only in `apps/web/src/config.ts`. Routes, storage keys and package names (`@practice/*`) stay brand-neutral so a rename never loses saved work.
+- **Licence:** MIT for code and original challenge content.
+- **Analytics:** none. Nothing leaves the learner's device.
+- **Phones:** browsing, reading and a plain textarea editor with Run, Submit and drafts. Full completion is desktop-only. *Revisit later.*
+- **EF Core:** high priority. If relational EF can't run in the browser, ship clearly labelled LINQ-to-Objects exercises, keep EF as the next fix and document the failure. The launch doesn't wait for it.
+
+## Stack
+
+- Vue 3, TypeScript, Vite and Vue Router. Plain CSS variables provide light, dark and high-contrast themes, with no component library.
+- npm workspaces. Node 26 LTS is tooling only; nothing runs on a server in production.
+- TypeScript is pinned to 6.0 because `vue-tsc` 3.4 can't drive the native TypeScript 7 compiler yet (`ERR_PACKAGE_PATH_NOT_EXPORTED: ./lib/tsc`). Retry when vue-tsc supports 7.
+- Tests: Vitest for unit tests. Playwright runs the production build in Chromium, Firefox and WebKit on every PR, served by `scripts/serve-dist.mjs` with the exact headers that get deployed. Real Safari is checked by hand before releases.
+
+## Hosting
+
+- There are two Azure Static Web Apps on the free tier:
+  - **app** on `kata-cache.com`, the primary address, with `www` redirecting to it. Make the apex the SWA *default domain* so other hostnames redirect.
+  - **runner** on its default `*.azurestaticapps.net` hostname. `azurestaticapps.net` is on the Public Suffix List, so the runner is a different *site*. That keeps it in a separate browser process and storage partition from the app.
+- Cloudflare provides DNS only (grey cloud).
+- One workflow tests, then deploys the **runner first, then the app**. The app is built with the deployed runner's origin, and the runner's `frame-ancestors` lists only the app.
+- PR previews deploy both sites for owner PRs. Preview runners accept `https://*.azurestaticapps.net` as a parent, while production stays exact. Fork PRs get CI only.
+- Claude opens PRs and the owner merges.
+
+## Content
+
+- Claude writes the challenges: first the brief's recommended ten, then batches of about five per PR, with every reference solution verified in CI.
+- Material is reused only under MIT or CC-BY (e.g. Exercism problem-specifications), with provenance and `THIRD-PARTY-NOTICES`. Nothing is copied from LeetCode, NeetCode, HackerRank or similar sites.
+
+## Order of work
+
+1. Static shell: two origins, versioned handshake, rejection of a stranger or the wrong protocol, deep links and refresh, SWA configs, CI. *(PR 1)*
+2. C# Pair sum, once the .NET hosts are reachable from the agent workspace, then JS/TS.
+3. Semantic completion, plus Stop and recovery.
+4. EF feasibility test.
+5. Offline.
+
+Then the first ten challenges, then batches.

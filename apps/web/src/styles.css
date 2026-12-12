@@ -1,0 +1,132 @@
+/* Minimal, brand-neutral base. Themes are just swapped variables. */
+:root {
+  --bg: #ffffff;
+  --surface: #f4f5f7;
+  --text: #16181d;
+  --muted: #555b66;
+  --border: #d6d9df;
+  --accent: #1f5fbf;
+  --ok: #1d7a3a;
+  --bad: #b3261e;
+  --radius: 6px;
+  --space: 1rem;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #121418;
+    --surface: #1c1f25;
+    --text: #e8eaee;
+    --muted: #a3a9b4;
+    --border: #333843;
+    --accent: #7fb0ff;
+    --ok: #6fd08c;
+    --bad: #ff8a80;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='high-contrast'] {
+  --bg: #000;
+  --surface: #000;
+  --text: #fff;
+  --muted: #fff;
+  --border: #fff;
+  --accent: #ffd400;
+  --ok: #00ff6a;
+  --bad: #ff5c5c;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font);
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: var(--space);
+  top: var(--space);
+  background: var(--bg);
+  padding: 0.5rem;
+  z-index: 10;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  padding: 0.75rem var(--space);
+  border-bottom: 1px solid var(--border);
+}
+.site-header nav {
+  display: flex;
+  gap: var(--space);
+}
+.brand {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+.router-link-active {
+  font-weight: 600;
+}
+
+main {
+  padding: var(--space);
+  max-width: 72rem;
+  margin: 0 auto;
+}
+main:focus {
+  outline: none;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space);
+}
+
+.status-ok {
+  color: var(--ok);
+}
+.status-bad {
+  color: var(--bad);
+}
+
+code,
+pre {
+  font-family: var(--mono);
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
