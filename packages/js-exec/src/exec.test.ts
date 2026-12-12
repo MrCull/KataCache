@@ -85,6 +85,11 @@ describe('runCase', () => {
     expect(run('export function solve() { return 7 }')).toMatchObject({ outcome: 'returned', value: 7 })
   })
 
+  it('allows at least 2,000 nested calls (challenges budget 1,000; see docs/authoring.md)', () => {
+    const out = run('export function solve(n) { const f = (k) => (k === 0 ? 0 : 1 + f(k - 1)); return f(n) }', [2000], 3000)
+    expect(out).toMatchObject({ outcome: 'returned', value: 2000 })
+  })
+
   it('isolates state between cases', () => {
     const source = 'globalThis.count = (globalThis.count ?? 0) + 1; export function solve() { return globalThis.count }'
     expect(run(source)).toMatchObject({ value: 1 })

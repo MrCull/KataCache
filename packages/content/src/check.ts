@@ -1,12 +1,56 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
-import { codecsFor, declarationsFor, judgeSuite, starters, type CaseReport, type SuiteResult } from '@practice/judge'
+import { codecsFor, declarationsFor, judgeSuite, parseType, starters, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 import { compileTypeScript } from './typescript.ts'
 
 export type CheckLine = { level: 'ok' | 'error' | 'skip'; message: string }
 
 const SUITE_MS = 5_000
+
+/**
+ * The browser runner allows roughly 2,000 nested calls (QuickJS on WASM is
+ * limited by the host's stack). Keep list lengths and tree depths at or below
+ * this budget so a natural recursive solution passes. See docs/authoring.md.
+ */
+export const RECURSION_BUDGET = 1_000
+
+/** Depth of a level-order tree encoding (0 for []). */
+export function levelOrderDepth(values: unknown[]): number {
+  if (values.length === 0) return 0
+  let depth = 0
+  let level = [0] // indices of this level's nodes
+  let next = 1 // next unread array index
+  while (level.length > 0) {
+    depth++
+    const children: number[] = []
+    for (let n = 0; n < level.length; n++) {
+      for (let side = 0; side < 2; side++, next++) {
+        if (next < values.length && values[next] !== null) children.push(next)
+      }
+    }
+    level = children
+  }
+  return depth
+}
+
+/** Lists longer, or trees deeper, than the recursion budget, as "case: path is N deep". */
+export function overBudget(challenge: LoadedChallenge): string[] {
+  const out: string[] = []
+  const types = challenge.meta.entry.parameters.map((p) => parseType(p.type) as ValueType)
+  const returns = parseType(challenge.meta.entry.returns) as ValueType
+  const measure = (type: ValueType, value: unknown) =>
+    type.kind === 'list' ? (value as unknown[]).length : type.kind === 'tree' ? levelOrderDepth(value as unknown[]) : 0
+  for (const tc of challenge.cases) {
+    types.forEach((t, i) => {
+      const n = measure(t, tc.args[i])
+      if (n > RECURSION_BUDGET) out.push(`${tc.id}: argument ${challenge.meta.entry.parameters[i]!.name} is ${n} deep`)
+    })
+    const n = measure(returns, tc.expected)
+    if (n > RECURSION_BUDGET) out.push(`${tc.id}: expected result is ${n} deep`)
+  }
+  return out
+}
 
 let quickjsPromise: Promise<QuickJSWASMModule> | null = null
 const quickjs = () => (quickjsPromise ??= loadQuickJS(variant))
@@ -73,6 +117,16 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
   if (!tsStarter.js) lines.push({ level: 'error', message: `${id}: generated TypeScript starter does not compile – ${tsStarter.diagnostics.join('; ')}` })
   const jsStarter = await runJsSuite(challenge, starter.javascript)
   if (jsStarter.score === 100) lines.push({ level: 'error', message: `${id}: the empty starter already passes every case` })
+
+  for (const problem of overBudget(challenge))
+    lines.push({ level: 'error', message: `${id}: ${problem}; keep lists and trees within ${RECURSION_BUDGET} levels so recursive solutions pass` })
+
+  // Each alternative correct solution must pass too (e.g. the natural recursive one).
+  for (const accepted of challenge.accepted) {
+    const result = await runJsSuite(challenge, accepted.source)
+    if (result.score === 100) lines.push({ level: 'ok', message: `${id}: ${accepted.file} passes ${result.passed}/${result.total}` })
+    else lines.push({ level: 'error', message: `${id}: ${accepted.file} should pass but fails – ${describeFailures(result)}` })
+  }
 
   // Each deliberately wrong solution must be caught by at least one case.
   for (const wrong of challenge.wrong) {
