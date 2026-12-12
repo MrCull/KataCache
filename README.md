@@ -2,7 +2,7 @@
 
 Free coding practice in the browser, with C# as a first-class language alongside JavaScript and TypeScript. No account, no install, no server: code runs on your device and your progress stays there.
 
-> **Status:** early foundations. The app shell and the isolated runner boundary exist; no challenge is playable yet. See [docs/decisions.md](docs/decisions.md) for what's agreed and the order of work.
+> **Status:** early foundations. The app shell, the isolated runner and JavaScript execution exist. There's no editor yet, so no challenge is playable in the UI. See [docs/decisions.md](docs/decisions.md) for what's agreed and the order of work.
 
 ## How it fits together
 
@@ -18,8 +18,12 @@ Both are static sites. The runner lives on a different *site* so the browser its
 | Path | What |
 |---|---|
 | `apps/web` | Vue 3 app (catalogue, workspace, progress) |
-| `apps/runner` | Isolated runner page (future: Roslyn, QuickJS workers) |
-| `packages/contracts` | Wire protocol and origin rules shared by both |
+| `apps/runner` | Isolated runner page; a disposable QuickJS worker per run (Roslyn later) |
+| `packages/contracts` | Wire protocol (handshake + execution) and origin rules |
+| `packages/judge` | Challenge schema, value types, comparators, scoring, generated starters |
+| `packages/js-exec` | Runs one case in a fresh QuickJS runtime (browser worker and Node checker) |
+| `packages/content` | Challenge loader, checker CLI and content build |
+| `challenges` | One folder per challenge — see [docs/authoring.md](docs/authoring.md) |
 | `scripts` | Static Web Apps config generation, local SWA emulator, dev runner |
 | `e2e` | Playwright tests against the production build |
 

@@ -1,0 +1,210 @@
+/**
+ * Runs one JavaScript test case inside a fresh QuickJS runtime.
+ *
+ * The same code runs in the browser runner's worker and in the Node content
+ * checker, so reference solutions are verified on the engine learners use.
+ *
+ * Isolation: QuickJS has no host APIs unless we add them. We add only a
+ * bounded `console`. There is no fetch, timers, DOM, filesystem or module
+ * loader (imports fail). A fresh runtime per case means no state leaks
+ * between cases.
+ */
+import {
+  newQuickJSWASMModuleFromVariant,
+  type QuickJSContext,
+  type QuickJSHandle,
+  type QuickJSSyncVariant,
+  type QuickJSWASMModule,
+} from 'quickjs-emscripten-core'
+
+export type { QuickJSWASMModule }
+
+export function loadQuickJS(variant: QuickJSSyncVariant): Promise<QuickJSWASMModule> {
+  return newQuickJSWASMModuleFromVariant(variant)
+}
+
+export type CaseLimits = {
+  /** Absolute deadline, in `Date.now()` milliseconds. */
+  deadline: number
+  memoryBytes: number
+  outputBytes: number
+  stackBytes: number
+}
+
+export const DEFAULT_LIMITS = {
+  memoryBytes: 64 * 1024 * 1024,
+  outputBytes: 64 * 1024,
+  stackBytes: 512 * 1024,
+} as const
+
+export type CaseRun = {
+  source: string
+  /** Name of the exported function to call. */
+  entry: string
+  args: unknown[]
+  limits: CaseLimits
+}
+
+export type CaseOutcome =
+  | { outcome: 'returned'; value: unknown; stdout: string; durationMs: number }
+  | { outcome: 'threw'; error: string; stdout: string; durationMs: number }
+  | { outcome: 'timeout' | 'memory'; stdout: string; durationMs: number }
+
+const MAX_ERROR_CHARS = 4000
+
+const CONSOLE_PRELUDE = `
+(() => {
+  const write = globalThis.__hostWrite
+  delete globalThis.__hostWrite
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    try { const json = JSON.stringify(value); return json === undefined ? String(value) : json } catch { return String(value) }
+  }
+  const line = (...values) => write(values.map(show).join(' '))
+  globalThis.console = Object.freeze({ log: line, info: line, warn: line, error: line, debug: line })
+})()
+`
+
+class Output {
+  private chunks: string[] = []
+  private bytes = 0
+  private truncated = false
+  private readonly limit: number
+  constructor(limit: number) {
+    this.limit = limit
+  }
+  write(text: string) {
+    if (this.truncated) return
+    const size = new TextEncoder().encode(text + '\n').length
+    if (this.bytes + size > this.limit) {
+      this.truncated = true
+      this.chunks.push('… output truncated')
+      return
+    }
+    this.bytes += size
+    this.chunks.push(text)
+  }
+  toString() {
+    return this.chunks.join('\n')
+  }
+}
+
+function classify(error: unknown): 'timeout' | 'memory' | null {
+  if (typeof error === 'object' && error !== null) {
+    const { name, message } = error as { name?: unknown; message?: unknown }
+    if (name === 'InternalError' && message === 'interrupted') return 'timeout'
+    if (typeof message === 'string' && /out of memory/i.test(message)) return 'memory'
+  }
+  return null
+}
+
+function formatError(error: unknown): string {
+  let text: string
+  if (typeof error === 'object' && error !== null) {
+    const { name, message, stack } = error as { name?: unknown; message?: unknown; stack?: unknown }
+    text = `${String(name ?? 'Error')}: ${String(message ?? '')}`
+    if (typeof stack === 'string' && stack.trim()) text += `\n${stack.trimEnd()}`
+  } else text = `Thrown value: ${JSON.stringify(error) ?? String(error)}`
+  return text.length > MAX_ERROR_CHARS ? text.slice(0, MAX_ERROR_CHARS) + '…' : text
+}
+
+export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
+  const started = performance.now()
+  const elapsed = () => Math.round((performance.now() - started) * 100) / 100
+  const output = new Output(run.limits.outputBytes)
+  const runtime = quickjs.newRuntime()
+  runtime.setMemoryLimit(run.limits.memoryBytes)
+  runtime.setMaxStackSize(run.limits.stackBytes)
+  runtime.setInterruptHandler(() => Date.now() > run.limits.deadline)
+  const ctx = runtime.newContext()
+  const handles: QuickJSHandle[] = []
+  const keep = (h: QuickJSHandle) => (handles.push(h), h)
+
+  const fail = (error: unknown): CaseOutcome => {
+    const kind = Date.now() > run.limits.deadline ? 'timeout' : classify(error)
+    if (kind) return { outcome: kind, stdout: output.toString(), durationMs: elapsed() }
+    return { outcome: 'threw', error: formatError(error), stdout: output.toString(), durationMs: elapsed() }
+  }
+
+  try {
+    const write = keep(
+      ctx.newFunction('write', (text) => {
+        output.write(ctx.getString(text))
+      }),
+    )
+    ctx.setProp(ctx.global, '__hostWrite', write)
+    ctx.unwrapResult(ctx.evalCode(CONSOLE_PRELUDE, 'console.js')).dispose()
+
+    const loaded = ctx.evalCode(run.source, 'solution.js', { type: 'module' })
+    if (loaded.error) return fail(dumpAndDispose(ctx, loaded.error))
+    const namespace = keep(loaded.value)
+    const fn = keep(ctx.getProp(namespace, run.entry))
+    if (ctx.typeof(fn) !== 'function') {
+      return {
+        outcome: 'threw',
+        error: `Your code must export a function named ${run.entry}, e.g. "export function ${run.entry}(...)".`,
+        stdout: output.toString(),
+        durationMs: elapsed(),
+      }
+    }
+
+    const argsJson = keep(ctx.newString(JSON.stringify(run.args)))
+    const parse = keep(ctx.unwrapResult(ctx.evalCode('(json) => JSON.parse(json)', 'args.js')))
+    const args = keep(ctx.unwrapResult(ctx.callFunction(parse, ctx.undefined, argsJson)))
+    const spread = keep(ctx.unwrapResult(ctx.evalCode('(fn, args) => fn(...args)', 'call.js')))
+    const called = ctx.callFunction(spread, ctx.undefined, fn, args)
+    if (called.error) return fail(dumpAndDispose(ctx, called.error))
+    let result = keep(called.value)
+
+    // Async solutions: pump the job queue until the promise settles or time runs out.
+    let state = ctx.getPromiseState(result)
+    while (state.type === 'pending') {
+      if (Date.now() > run.limits.deadline) return { outcome: 'timeout', stdout: output.toString(), durationMs: elapsed() }
+      const jobs = runtime.executePendingJobs()
+      if (jobs.error) return fail(dumpAndDispose(ctx, jobs.error))
+      if (jobs.value === 0) {
+        state = ctx.getPromiseState(result)
+        if (state.type === 'pending') {
+          return { outcome: 'threw', error: 'The returned promise never settled.', stdout: output.toString(), durationMs: elapsed() }
+        }
+        break
+      }
+      state = ctx.getPromiseState(result)
+    }
+    if (state.type === 'rejected') return fail(dumpAndDispose(ctx, state.error))
+    if (state.type === 'fulfilled' && state.value !== result) result = keep(state.value)
+
+    // Serialise inside the VM so the host never walks guest objects.
+    const serialise = keep(
+      ctx.unwrapResult(ctx.evalCode('(v) => JSON.stringify({ v: v === undefined ? "__undefined__" : v })', 'out.js')),
+    )
+    const json = ctx.callFunction(serialise, ctx.undefined, result)
+    if (json.error) return fail(dumpAndDispose(ctx, json.error))
+    const text = ctx.getString(json.value)
+    json.value.dispose()
+    const value = (JSON.parse(text) as { v?: unknown }).v
+    if (value === '__undefined__') {
+      return { outcome: 'threw', error: `${run.entry} returned undefined. Did you forget a return statement?`, stdout: output.toString(), durationMs: elapsed() }
+    }
+    return { outcome: 'returned', value, stdout: output.toString(), durationMs: elapsed() }
+  } catch (error) {
+    return fail(error)
+  } finally {
+    for (const h of handles.reverse()) if (h.alive) h.dispose()
+    try {
+      ctx.dispose()
+      runtime.dispose()
+    } catch {
+      // A runtime that hit its memory limit may refuse a clean teardown; the
+      // whole worker is discarded after the run anyway.
+    }
+  }
+}
+
+function dumpAndDispose(ctx: QuickJSContext, handle: QuickJSHandle): unknown {
+  try {
+    return ctx.dump(handle)
+  } finally {
+    handle.dispose()
+  }
+}

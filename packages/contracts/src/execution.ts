@@ -1,0 +1,157 @@
+/**
+ * Execution messages carried over the handshake's dedicated MessagePort.
+ * Both sides validate every message; the runner never grades or scores.
+ */
+import { MAX_ID_LENGTH, PROTOCOL_VERSION } from './protocol.ts'
+
+export const EXEC_LIMITS = {
+  maxSourceBytes: 128 * 1024,
+  maxCases: 500,
+  maxArgsBytes: 2 * 1024 * 1024,
+  maxValueBytes: 1024 * 1024,
+  maxStdoutBytes: 64 * 1024,
+  maxErrorChars: 4000,
+  maxExecutionMs: 30_000,
+  maxMemoryBytes: 256 * 1024 * 1024,
+  maxJsonDepth: 32,
+} as const
+
+export type ExecLanguage = 'javascript'
+
+export type ExecuteRequest = {
+  kind: 'execute'
+  protocolVersion: number
+  runId: string
+  language: ExecLanguage
+  /** Plain JavaScript module. TypeScript is checked and emitted by the app first. */
+  source: string
+  entry: string
+  cases: { caseId: string; args: unknown[] }[]
+  limits: { executionMs: number; outputBytes: number; memoryBytes: number }
+}
+
+export type CancelRequest = { kind: 'cancel'; protocolVersion: number; runId: string }
+
+export type CaseOutcomeKind = 'returned' | 'threw' | 'timeout' | 'memory' | 'not-run'
+
+export type CaseResultMessage = {
+  kind: 'caseResult'
+  protocolVersion: number
+  runId: string
+  caseId: string
+  outcome: CaseOutcomeKind
+  /** Only for `returned`. */
+  value?: unknown
+  /** Only for `threw`. */
+  error?: string
+  stdout: string
+  durationMs: number
+}
+
+export type RunEndMessage =
+  | { kind: 'runComplete'; protocolVersion: number; runId: string }
+  | { kind: 'cancelled'; protocolVersion: number; runId: string }
+  | { kind: 'runFailed'; protocolVersion: number; runId: string; reason: RunFailure }
+
+export type RunFailure = 'busy' | 'invalid-request' | 'infrastructure' | 'watchdog'
+
+type Rec = Record<string, unknown>
+const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isId = (v: unknown): v is string =>
+  typeof v === 'string' && v.length > 0 && v.length <= MAX_ID_LENGTH && /^[A-Za-z0-9_-]+$/.test(v)
+const isIdent = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/.test(v)
+const isCount = (v: unknown, max: number): v is number =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max
+const isDuration = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 3_600_000
+const hasOnly = (v: Rec, allowed: string[]) => Object.keys(v).every((k) => allowed.includes(k))
+const utf8 = (s: string) => new TextEncoder().encode(s).length
+
+/** Plain JSON data only (what JSON.parse could produce), bounded in depth. */
+export function isJsonData(value: unknown, depth = 0): boolean {
+  if (depth > EXEC_LIMITS.maxJsonDepth) return false
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return true
+  if (typeof value === 'number') return Number.isFinite(value)
+  if (Array.isArray(value)) return value.every((v) => isJsonData(v, depth + 1))
+  if (isRec(value)) {
+    if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return false
+    return Object.values(value).every((v) => isJsonData(v, depth + 1))
+  }
+  return false
+}
+
+function jsonBytes(value: unknown): number {
+  return utf8(JSON.stringify(value) ?? '')
+}
+
+export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelRequest | null {
+  if (!isRec(value) || value.protocolVersion !== PROTOCOL_VERSION) return null
+  if (value.kind === 'cancel') {
+    if (!hasOnly(value, ['kind', 'protocolVersion', 'runId']) || !isId(value.runId)) return null
+    return { kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId: value.runId }
+  }
+  if (value.kind !== 'execute') return null
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits'])) return null
+  const { runId, language, source, entry, cases, limits } = value
+  if (!isId(runId) || language !== 'javascript' || !isIdent(entry)) return null
+  if (typeof source !== 'string' || utf8(source) > EXEC_LIMITS.maxSourceBytes) return null
+  if (!Array.isArray(cases) || cases.length === 0 || cases.length > EXEC_LIMITS.maxCases) return null
+  const ids = new Set<string>()
+  for (const c of cases) {
+    if (!isRec(c) || !hasOnly(c, ['caseId', 'args']) || !isId(c.caseId) || ids.has(c.caseId)) return null
+    if (!Array.isArray(c.args) || !isJsonData(c.args)) return null
+    ids.add(c.caseId)
+  }
+  if (jsonBytes(cases) > EXEC_LIMITS.maxArgsBytes) return null
+  if (!isRec(limits) || !hasOnly(limits, ['executionMs', 'outputBytes', 'memoryBytes'])) return null
+  if (!isCount(limits.executionMs, EXEC_LIMITS.maxExecutionMs) || limits.executionMs < 1) return null
+  if (!isCount(limits.outputBytes, EXEC_LIMITS.maxStdoutBytes)) return null
+  if (!isCount(limits.memoryBytes, EXEC_LIMITS.maxMemoryBytes) || limits.memoryBytes < 1024 * 1024) return null
+  return {
+    kind: 'execute',
+    protocolVersion: PROTOCOL_VERSION,
+    runId,
+    language,
+    source,
+    entry,
+    cases: cases.map((c) => ({ caseId: (c as Rec).caseId as string, args: (c as Rec).args as unknown[] })),
+    limits: { executionMs: limits.executionMs, outputBytes: limits.outputBytes, memoryBytes: limits.memoryBytes },
+  }
+}
+
+const OUTCOMES: CaseOutcomeKind[] = ['returned', 'threw', 'timeout', 'memory', 'not-run']
+const FAILURES: RunFailure[] = ['busy', 'invalid-request', 'infrastructure', 'watchdog']
+
+/** Validates messages coming back from the runner (or its worker). */
+export function parseExecutionEvent(value: unknown): CaseResultMessage | RunEndMessage | null {
+  if (!isRec(value) || value.protocolVersion !== PROTOCOL_VERSION || !isId(value.runId)) return null
+  const base = { protocolVersion: PROTOCOL_VERSION, runId: value.runId }
+  switch (value.kind) {
+    case 'runComplete':
+    case 'cancelled':
+      return hasOnly(value, ['kind', 'protocolVersion', 'runId']) ? { kind: value.kind, ...base } : null
+    case 'runFailed':
+      if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'reason'])) return null
+      return FAILURES.includes(value.reason as RunFailure) ? { kind: 'runFailed', ...base, reason: value.reason as RunFailure } : null
+    case 'caseResult': {
+      if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'caseId', 'outcome', 'value', 'error', 'stdout', 'durationMs']))
+        return null
+      const { caseId, outcome, stdout, durationMs } = value
+      if (!isId(caseId) || !OUTCOMES.includes(outcome as CaseOutcomeKind)) return null
+      if (typeof stdout !== 'string' || utf8(stdout) > EXEC_LIMITS.maxStdoutBytes + 64) return null
+      if (!isDuration(durationMs)) return null
+      const message: CaseResultMessage = { kind: 'caseResult', ...base, caseId, outcome: outcome as CaseOutcomeKind, stdout, durationMs }
+      if (outcome === 'returned') {
+        if (!Object.hasOwn(value, 'value') || !isJsonData(value.value) || jsonBytes(value.value) > EXEC_LIMITS.maxValueBytes)
+          return null
+        message.value = value.value
+      } else if (Object.hasOwn(value, 'value')) return null
+      if (outcome === 'threw') {
+        if (typeof value.error !== 'string' || value.error.length > EXEC_LIMITS.maxErrorChars + 1) return null
+        message.error = value.error
+      } else if (Object.hasOwn(value, 'error')) return null
+      return message
+    }
+    default:
+      return null
+  }
+}

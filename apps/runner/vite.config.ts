@@ -16,5 +16,6 @@ export default defineConfig({
     __RUNNER_BUILD__: JSON.stringify(runnerBuild),
   },
   build: { target: 'es2023', sourcemap: true },
+  worker: { format: 'es' },
   plugins: [emitSwaConfig(() => runnerConfig({ appOrigins }))],
 })

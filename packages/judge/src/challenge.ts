@@ -1,0 +1,175 @@
+import { checkValue, parseType, type ValueType } from './types.ts'
+
+export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
+export type Language = (typeof LANGUAGES)[number]
+export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
+export type Difficulty = (typeof DIFFICULTIES)[number]
+export const TRACKS = ['algorithms'] as const
+export type Track = (typeof TRACKS)[number]
+export const COMPARATORS = ['exact'] as const
+export type ComparatorKind = (typeof COMPARATORS)[number]
+export const CASE_GROUPS = ['example', 'submit'] as const
+export type CaseGroup = (typeof CASE_GROUPS)[number]
+
+export type Parameter = { name: string; type: string }
+
+export type ChallengeMeta = {
+  schemaVersion: 1
+  id: string
+  revision: number
+  track: Track
+  title: string
+  summary: string
+  aliases: string[]
+  difficulty: Difficulty
+  topics: string[]
+  languages: Language[]
+  entry: { kind: 'function'; name: string; parameters: Parameter[]; returns: string }
+  comparison: { kind: ComparatorKind }
+  provenance:
+    | { kind: 'original'; licence: string }
+    | { kind: 'adapted'; licence: string; source: string; notes: string }
+}
+
+export type TestCase = { id: string; group: CaseGroup; args: unknown[]; expected: unknown }
+
+export type Problem = { path: string; message: string }
+
+const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const IDENT = /^[a-zA-Z_][a-zA-Z0-9_]*$/
+const LICENCES = ['MIT', 'CC-BY-4.0']
+
+type Rec = Record<string, unknown>
+const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+class Collector {
+  problems: Problem[] = []
+  add(path: string, message: string) {
+    this.problems.push({ path, message })
+  }
+  keys(path: string, value: Rec, required: string[], optional: string[] = []) {
+    for (const key of required) if (!Object.hasOwn(value, key)) this.add(`${path}.${key}`, 'is required')
+    for (const key of Object.keys(value))
+      if (!required.includes(key) && !optional.includes(key)) this.add(`${path}.${key}`, 'is not a known field')
+  }
+  string(path: string, value: unknown, opts: { max: number; pattern?: RegExp }): value is string {
+    if (typeof value !== 'string' || value.trim() === '') return this.add(path, 'must be a non-empty string'), false
+    if (value.length > opts.max) return this.add(path, `must be at most ${opts.max} characters`), false
+    if (opts.pattern && !opts.pattern.test(value)) return this.add(path, `must match ${opts.pattern}`), false
+    return true
+  }
+  oneOf<T extends string>(path: string, value: unknown, allowed: readonly T[]): value is T {
+    if (typeof value !== 'string' || !allowed.includes(value as T))
+      return this.add(path, `must be one of ${allowed.join(', ')}`), false
+    return true
+  }
+  stringList(path: string, value: unknown, opts: { max: number; pattern?: RegExp; min?: number }) {
+    if (!Array.isArray(value)) return this.add(path, 'must be an array'), false
+    if (value.length < (opts.min ?? 0)) this.add(path, `needs at least ${opts.min} entries`)
+    const seen = new Set<string>()
+    value.forEach((v, i) => {
+      if (this.string(`${path}[${i}]`, v, opts)) {
+        if (seen.has(v)) this.add(`${path}[${i}]`, 'is duplicated')
+        seen.add(v)
+      }
+    })
+    return true
+  }
+}
+
+/** Validates challenge.json. Unknown fields are errors, so typos never pass silently. */
+export function validateMeta(value: unknown, folderId?: string): { meta: ChallengeMeta | null; problems: Problem[] } {
+  const c = new Collector()
+  if (!isRec(value)) return { meta: null, problems: [{ path: '$', message: 'must be an object' }] }
+  c.keys('$', value, [
+    'schemaVersion', 'id', 'revision', 'track', 'title', 'summary', 'aliases', 'difficulty',
+    'topics', 'languages', 'entry', 'comparison', 'provenance',
+  ])
+  if (value.schemaVersion !== 1) c.add('$.schemaVersion', 'must be 1')
+  if (c.string('$.id', value.id, { max: 64, pattern: ID }) && folderId && value.id !== folderId)
+    c.add('$.id', `must match its folder name "${folderId}"`)
+  if (!Number.isSafeInteger(value.revision) || (value.revision as number) < 1) c.add('$.revision', 'must be a positive integer')
+  c.oneOf('$.track', value.track, TRACKS)
+  c.string('$.title', value.title, { max: 80 })
+  c.string('$.summary', value.summary, { max: 160 })
+  c.stringList('$.aliases', value.aliases, { max: 60 })
+  c.oneOf('$.difficulty', value.difficulty, DIFFICULTIES)
+  c.stringList('$.topics', value.topics, { max: 40, pattern: ID, min: 1 })
+  if (Array.isArray(value.languages)) {
+    if (value.languages.length === 0) c.add('$.languages', 'needs at least one language')
+    value.languages.forEach((l, i) => c.oneOf(`$.languages[${i}]`, l, LANGUAGES))
+    if (new Set(value.languages).size !== value.languages.length) c.add('$.languages', 'has duplicates')
+  } else c.add('$.languages', 'must be an array')
+
+  const entry = value.entry
+  if (isRec(entry)) {
+    c.keys('$.entry', entry, ['kind', 'name', 'parameters', 'returns'])
+    if (entry.kind !== 'function') c.add('$.entry.kind', 'must be "function"')
+    c.string('$.entry.name', entry.name, { max: 64, pattern: IDENT })
+    if (Array.isArray(entry.parameters)) {
+      const names = new Set<string>()
+      entry.parameters.forEach((p, i) => {
+        const path = `$.entry.parameters[${i}]`
+        if (!isRec(p)) return c.add(path, 'must be an object')
+        c.keys(path, p, ['name', 'type'])
+        if (c.string(`${path}.name`, p.name, { max: 64, pattern: IDENT })) {
+          if (names.has(p.name)) c.add(`${path}.name`, 'is duplicated')
+          names.add(p.name)
+        }
+        if (typeof p.type !== 'string' || !parseType(p.type)) c.add(`${path}.type`, 'is not a supported type')
+      })
+    } else c.add('$.entry.parameters', 'must be an array')
+    if (typeof entry.returns !== 'string' || !parseType(entry.returns)) c.add('$.entry.returns', 'is not a supported type')
+  } else c.add('$.entry', 'must be an object')
+
+  if (isRec(value.comparison)) {
+    c.keys('$.comparison', value.comparison, ['kind'])
+    c.oneOf('$.comparison.kind', value.comparison.kind, COMPARATORS)
+  } else c.add('$.comparison', 'must be an object')
+
+  const prov = value.provenance
+  if (isRec(prov)) {
+    if (prov.kind === 'original') c.keys('$.provenance', prov, ['kind', 'licence'])
+    else if (prov.kind === 'adapted') {
+      c.keys('$.provenance', prov, ['kind', 'licence', 'source', 'notes'])
+      c.string('$.provenance.source', prov.source, { max: 300, pattern: /^https:\/\// })
+      c.string('$.provenance.notes', prov.notes, { max: 500 })
+    } else c.add('$.provenance.kind', 'must be "original" or "adapted"')
+    c.oneOf('$.provenance.licence', prov.licence, LICENCES)
+  } else c.add('$.provenance', 'must be an object')
+
+  return { meta: c.problems.length ? null : (value as ChallengeMeta), problems: c.problems }
+}
+
+/** Validates cases.json against a valid challenge's signature. */
+export function validateCases(value: unknown, meta: ChallengeMeta): { cases: TestCase[] | null; problems: Problem[] } {
+  const c = new Collector()
+  if (!Array.isArray(value)) return { cases: null, problems: [{ path: '$', message: 'must be an array' }] }
+  const paramTypes = meta.entry.parameters.map((p) => parseType(p.type) as ValueType)
+  const returnType = parseType(meta.entry.returns) as ValueType
+  const ids = new Set<string>()
+  let examples = 0
+  value.forEach((tc, i) => {
+    const path = `$[${i}]`
+    if (!isRec(tc)) return c.add(path, 'must be an object')
+    c.keys(path, tc, ['id', 'group', 'args', 'expected'])
+    if (c.string(`${path}.id`, tc.id, { max: 64, pattern: ID })) {
+      if (ids.has(tc.id)) c.add(`${path}.id`, 'is duplicated')
+      ids.add(tc.id)
+    }
+    if (c.oneOf(`${path}.group`, tc.group, CASE_GROUPS) && tc.group === 'example') examples++
+    if (!Array.isArray(tc.args) || tc.args.length !== paramTypes.length) {
+      c.add(`${path}.args`, `must be an array of ${paramTypes.length} arguments`)
+    } else {
+      tc.args.forEach((arg, j) => {
+        const problem = checkValue(paramTypes[j]!, arg, `${path}.args[${j}]`)
+        if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
+      })
+    }
+    const problem = checkValue(returnType, tc.expected, `${path}.expected`)
+    if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
+  })
+  if (examples < 2) c.add('$', 'needs at least two cases in the "example" group')
+  if (value.length - examples < 8) c.add('$', 'needs at least eight cases in the "submit" group')
+  return { cases: c.problems.length ? null : (value as TestCase[]), problems: c.problems }
+}

@@ -1,0 +1,149 @@
+import { readFile, readdir, stat } from 'node:fs/promises'
+import { basename, dirname, join, relative } from 'node:path'
+import {
+  validateCases,
+  validateMeta,
+  type ChallengeMeta,
+  type Language,
+  type Problem,
+  type TestCase,
+} from '@practice/judge'
+
+export type LoadedChallenge = {
+  dir: string
+  meta: ChallengeMeta
+  cases: TestCase[]
+  problem: string
+  hints: string[]
+  explanation: string
+  references: Partial<Record<Language, string>>
+  /** Deliberately wrong JS solutions that must fail at least one case. */
+  wrong: { file: string; source: string }[]
+}
+
+export type LoadResult = { challenge: LoadedChallenge | null; problems: (Problem & { file: string })[] }
+
+const REFERENCE_FILES: Record<Language, string> = {
+  csharp: 'solution.cs',
+  javascript: 'solution.js',
+  typescript: 'solution.ts',
+}
+
+const RAW_HTML = /<\/?[a-z][a-z0-9-]*(\s[^>]*)?>/i
+
+/** Recursively finds every folder that contains a challenge.json. */
+export async function findChallengeDirs(root: string): Promise<string[]> {
+  const found: string[] = []
+  async function walk(dir: string) {
+    const entries = await readdir(dir, { withFileTypes: true })
+    if (entries.some((e) => e.isFile() && e.name === 'challenge.json')) found.push(dir)
+    for (const e of entries) if (e.isDirectory() && !e.name.startsWith('.')) await walk(join(dir, e.name))
+  }
+  await walk(root)
+  return found.sort()
+}
+
+async function readText(path: string): Promise<string | null> {
+  try {
+    return (await readFile(path, 'utf8')).replace(/\r\n/g, '\n')
+  } catch {
+    return null
+  }
+}
+
+/** Splits a numbered Markdown list ("1. …") into separate progressive hints. */
+export function parseHints(markdown: string): string[] {
+  return markdown
+    .split(/^\d+\.\s+/m)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+export async function loadChallenge(root: string, dir: string): Promise<LoadResult> {
+  const problems: LoadResult['problems'] = []
+  const rel = (f: string) => relative(root, join(dir, f)).replaceAll('\\', '/')
+  const add = (file: string, list: Problem[]) => problems.push(...list.map((p) => ({ ...p, file: rel(file) })))
+
+  let metaJson: unknown
+  let casesJson: unknown
+  try {
+    metaJson = JSON.parse((await readText(join(dir, 'challenge.json'))) ?? '')
+  } catch (e) {
+    add('challenge.json', [{ path: '$', message: `is not valid JSON (${(e as Error).message})` }])
+    return { challenge: null, problems }
+  }
+  const { meta, problems: metaProblems } = validateMeta(metaJson, basename(dir))
+  add('challenge.json', metaProblems)
+  if (!meta) return { challenge: null, problems }
+
+  const trackDir = basename(dirname(dir))
+  if (trackDir !== meta.track) add('challenge.json', [{ path: '$.track', message: `folder is under "${trackDir}"` }])
+
+  try {
+    casesJson = JSON.parse((await readText(join(dir, 'cases.json'))) ?? '')
+  } catch (e) {
+    add('cases.json', [{ path: '$', message: `is missing or not valid JSON (${(e as Error).message})` }])
+    return { challenge: null, problems }
+  }
+  const { cases, problems: caseProblems } = validateCases(casesJson, meta)
+  add('cases.json', caseProblems)
+
+  const markdown: Record<string, string> = {}
+  for (const file of ['problem.md', 'hints.md', 'explanation.md']) {
+    const text = await readText(join(dir, file))
+    if (text === null || !text.trim()) add(file, [{ path: '$', message: 'is required and must not be empty' }])
+    else if (RAW_HTML.test(text)) add(file, [{ path: '$', message: 'must not contain raw HTML' }])
+    else markdown[file] = text
+  }
+
+  const references: LoadedChallenge['references'] = {}
+  for (const language of meta.languages) {
+    const file = `reference/${REFERENCE_FILES[language]}`
+    const text = await readText(join(dir, file))
+    if (text === null) add(file, [{ path: '$', message: `is required because "${language}" is declared` }])
+    else references[language] = text
+  }
+
+  const wrong: LoadedChallenge['wrong'] = []
+  const checksDir = join(dir, 'checks')
+  if ((await stat(checksDir).catch(() => null))?.isDirectory()) {
+    for (const name of (await readdir(checksDir)).sort()) {
+      if (/^wrong-[a-z0-9-]+\.js$/.test(name)) wrong.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
+    }
+  }
+
+  if (problems.length || !cases) return { challenge: null, problems }
+  const hints = parseHints(markdown['hints.md']!)
+  if (hints.length === 0) add('hints.md', [{ path: '$', message: 'must be a numbered list of hints' }])
+  if (problems.length) return { challenge: null, problems }
+  return {
+    challenge: {
+      dir,
+      meta,
+      cases,
+      problem: markdown['problem.md']!,
+      hints,
+      explanation: markdown['explanation.md']!,
+      references,
+      wrong,
+    },
+    problems,
+  }
+}
+
+export async function loadAll(root: string) {
+  const dirs = await findChallengeDirs(root)
+  const results = await Promise.all(dirs.map((d) => loadChallenge(root, d)))
+  const challenges = results.flatMap((r) => (r.challenge ? [r.challenge] : []))
+  const problems = results.flatMap((r) => r.problems)
+  const seen = new Map<string, string>()
+  for (const c of challenges) {
+    for (const key of [c.meta.id, ...c.meta.aliases.map((a) => a.toLowerCase())]) {
+      const other = seen.get(key)
+      if (other && other !== c.meta.id)
+        problems.push({ file: relative(root, c.dir), path: '$', message: `"${key}" collides with ${other}` })
+      seen.set(key, c.meta.id)
+    }
+  }
+  return { challenges, problems }
+}
