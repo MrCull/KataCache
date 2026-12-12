@@ -30,7 +30,10 @@ const meta: ChallengeMeta = {
 
 describe('types', () => {
   it('parses supported types only', () => {
-    expect(parseType('int32[][]')).toEqual({ scalar: 'int32', depth: 2 })
+    expect(parseType('int32[][]')).toEqual({ kind: 'json', scalar: 'int32', depth: 2 })
+    expect(parseType('list<int32>')).toEqual({ kind: 'list', scalar: 'int32' })
+    expect(parseType('tree<int32>')).toEqual({ kind: 'tree', scalar: 'int32' })
+    expect(parseType('list<int32[]>')).toBeNull()
     expect(parseType('float')).toBeNull()
     expect(parseType('int32[')).toBeNull()
   })
@@ -40,6 +43,19 @@ describe('types', () => {
     expect(checkValue(t, [1.5])).toContain('$[0]')
     expect(checkValue(t, [2 ** 31])).toContain('$[0]')
     expect(checkValue(t, 'nope')).toContain('expected int32[]')
+  })
+})
+
+describe('tree values', () => {
+  const tree = parseType('tree<int32>')!
+  it('accepts canonical level order', () => {
+    for (const t of [[], [1], [1, null, 2], [5, 3, 8, null, 4, 7]]) expect(checkValue(tree, t)).toBeNull()
+  })
+  it('rejects a null root, trailing nulls and orphans', () => {
+    expect(checkValue(tree, [null])).toContain('root')
+    expect(checkValue(tree, [1, 2, null])).toContain('trailing')
+    expect(checkValue(tree, [1, null, null, 4])).toContain('no parent')
+    expect(checkValue(tree, [1, 'x'])).toContain('expected int32 or null')
   })
 })
 

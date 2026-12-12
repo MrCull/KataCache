@@ -60,6 +60,7 @@ const execute = (runId: string, source: string, opts: { executionMs?: number; ca
   entry: 'pairSum',
   cases: (opts.cases ?? cases).map((c) => ({ caseId: c.id, args: c.args })),
   limits: { executionMs: opts.executionMs ?? 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
+  codecs: { params: ['json', 'json'], returns: 'json' },
 })
 
 test.beforeEach(async ({ page }) => {

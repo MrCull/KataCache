@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { LANGUAGES, type Language } from '@practice/judge'
+import { LANGUAGES, declarationsFor, type Language } from '@practice/judge'
 import { findEntry, loadPack, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import MarkdownBlock from '../components/MarkdownBlock.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
@@ -244,6 +244,7 @@ function switchLanguage(next: Language) {
           :model-uri="modelUri"
           :language="editorLanguage"
           :value="source"
+          :declarations="declarationsFor(load.pack.meta)"
           class="editor"
           @change="onChange"
           @run="go('examples')"

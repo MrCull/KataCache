@@ -23,10 +23,23 @@ Starter code for every language comes from the signature in `challenge.json`, so
 
 - `id` is kebab-case and matches the folder name. The folder sits under its `track`.
 - Unknown fields are errors, so a typo can't pass silently.
-- Supported types are `boolean`, `int32` and `string`, plus arrays of them (`int32[]`, `string[][]`, …). Every case argument and expected value is checked against the signature.
+- Every case argument and expected value is checked against the signature (see Value types below).
 - Markdown must not contain raw HTML.
 - Every reference solution must pass every case. The generated starter must *not* pass every case. Each `checks/wrong-*.js` must fail at least one case.
 - `provenance` is `original`, or `adapted` with an `https://` source and notes. The licence must be MIT or CC-BY-4.0. Never copy text, examples or tests from interview sites.
+
+## Engine limits to design around
+
+- **Recursion:** the browser runner allows only about **2,000 nested calls** (QuickJS on WASM, limited by the host's stack). Keep any case where a natural recursive solution recurses once per element at **1,000 or fewer** levels, and say so in the bounds. If you deliberately exceed it, as Count islands does, the problem or hints must tell learners to use an explicit stack.
+- **Time:** 5 seconds for the whole suite, measured from engine start.
+
+## Value types
+
+- `boolean`, `int32` and `string`, plus arrays of them (`int32[]`, `string[]`, `int32[][]`, …).
+- `list<int32>`: a singly linked list. Learners get `ListNode { val, next }` objects. In `cases.json` a list is written as its values from head to tail (`[]` is empty).
+- `tree<int32>`: a binary tree. Learners get `TreeNode { val, left, right }`. In `cases.json` it's written in level order with `null` for missing children and trailing nulls trimmed (`[]` is empty). The checker rejects non-canonical arrays.
+
+Returned lists and trees are encoded the same way, and cycles or shared nodes are reported as errors.
 
 ## Commands
 

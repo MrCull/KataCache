@@ -106,6 +106,18 @@ test('typing a dot suggests members and narrows as you type', async ({ page }) =
   await expect(label('filter')).toHaveCount(0)
 })
 
+test('helper classes are known to the editor: TreeNode members complete', async ({ page }) => {
+  await page.goto('/solve/tree-depth/typescript')
+  await expect.poll(() => editorText(page)).toContain('export function treeDepth(root: TreeNode | null): number')
+  await setCode(page, 'export function treeDepth(root: TreeNode | null): number {\n  if (root === null) return 0\n  return root')
+  await page.getByTestId('code-editor').locator('.view-line').last().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type('.le')
+  const suggest = page.locator('.suggest-widget')
+  await expect(suggest).toBeVisible({ timeout: 15_000 })
+  await expect(suggest.locator('.monaco-list-row .label-name', { hasText: /^left$/ })).toBeVisible()
+})
+
 test('C# is listed but explained as coming soon', async ({ page }) => {
   await page.goto('/solve/pair-sum/csharp')
   await expect(page.getByTestId('language-coming')).toContainText('C# support is on its way')

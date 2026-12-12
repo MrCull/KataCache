@@ -36,6 +36,7 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
       source: request.source,
       entry: request.entry,
       args: testCase.args,
+      codecs: request.codecs,
       limits: {
         ...DEFAULT_LIMITS,
         deadline,

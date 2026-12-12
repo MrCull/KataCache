@@ -10,6 +10,7 @@ const request = {
   entry: 'f',
   cases: [{ caseId: 'a', args: [[1, 2], 3] }],
   limits: { executionMs: 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
+  codecs: { params: ['json', 'json'], returns: 'json' },
 }
 
 describe('execute requests', () => {
@@ -25,6 +26,9 @@ describe('execute requests', () => {
     ['limit too high', { limits: { ...request.limits, executionMs: 60_000 } }],
     ['oversized source', { source: 'x'.repeat(129 * 1024) }],
     ['extra field', { score: 100 }],
+    ['unknown codec', { codecs: { params: ['json', 'graph'], returns: 'json' } }],
+    ['codec count differs from args', { codecs: { params: ['list'], returns: 'json' } }],
+    ['missing codecs', { codecs: undefined }],
   ])('rejects %s', (_label, patch) => {
     expect(parseExecuteOrCancel({ ...request, ...patch })).toBeNull()
   })

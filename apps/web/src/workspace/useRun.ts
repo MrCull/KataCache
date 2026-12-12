@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { codecsFor, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt } from '../storage/db.ts'
@@ -81,7 +81,13 @@ export function useRun() {
     state.value = { kind: 'running', mode, done: 0, total: cases.length }
     handle = startRun(
       connection,
-      { runId: newRunId(), source: js, entry: pack.meta.entry.name, cases: cases.map((c) => ({ caseId: c.id, args: c.args })) },
+      {
+        runId: newRunId(),
+        source: js,
+        entry: pack.meta.entry.name,
+        cases: cases.map((c) => ({ caseId: c.id, args: c.args })),
+        codecs: codecsFor(pack.meta),
+      },
       (m) => {
         const { caseId, outcome, stdout, durationMs } = m
         if (outcome === 'returned') reports.push({ caseId, outcome, value: m.value, stdout, durationMs })
