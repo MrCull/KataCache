@@ -85,6 +85,21 @@ describe('runCase', () => {
     expect(run('export function solve() { return 7 }')).toMatchObject({ outcome: 'returned', value: 7 })
   })
 
+  it('keeps a safety margin above the 1,000-level recursion budget (see docs/authoring.md)', () => {
+    // The ceiling depends on the host's stack (it differs between Node builds and browsers).
+    const reaches = (n: number) =>
+      run('export function solve(n) { const f = (k) => (k === 0 ? 0 : 1 + f(k - 1)); return f(n) }', [n], 3000).outcome === 'returned'
+    let low = 0
+    let high = 20_000
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2)
+      if (reaches(mid)) low = mid
+      else high = mid - 1
+    }
+    console.log(`QuickJS recursion ceiling on this host: ${low} nested calls`)
+    expect(low).toBeGreaterThanOrEqual(1_250)
+  })
+
   it('isolates state between cases', () => {
     const source = 'globalThis.count = (globalThis.count ?? 0) + 1; export function solve() { return globalThis.count }'
     expect(run(source)).toMatchObject({ value: 1 })

@@ -19,6 +19,8 @@ export type LoadedChallenge = {
   references: Partial<Record<Language, string>>
   /** Deliberately wrong JS solutions that must fail at least one case. */
   wrong: { file: string; source: string }[]
+  /** Other correct JS solutions (e.g. the natural recursive one) that must also pass every case. */
+  accepted: { file: string; source: string }[]
 }
 
 export type LoadResult = { challenge: LoadedChallenge | null; problems: (Problem & { file: string })[] }
@@ -105,10 +107,13 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   }
 
   const wrong: LoadedChallenge['wrong'] = []
+  const accepted: LoadedChallenge['accepted'] = []
   const checksDir = join(dir, 'checks')
   if ((await stat(checksDir).catch(() => null))?.isDirectory()) {
     for (const name of (await readdir(checksDir)).sort()) {
-      if (/^wrong-[a-z0-9-]+\.js$/.test(name)) wrong.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
+      const list = /^wrong-[a-z0-9-]+\.js$/.test(name) ? wrong : /^accepted-[a-z0-9-]+\.js$/.test(name) ? accepted : null
+      if (list) list.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
+      else add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js or accepted-<name>.js' }])
     }
   }
 
@@ -126,6 +131,7 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
       explanation: markdown['explanation.md']!,
       references,
       wrong,
+      accepted,
     },
     problems,
   }

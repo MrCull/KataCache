@@ -128,3 +128,10 @@ test('malformed requests are refused without running anything', async ({ page })
   expect(events.map((e) => e.data)).toContainEqual({ kind: 'runFailed', protocolVersion: 1, runId: 'r8', reason: 'invalid-request' })
   expect(events.filter((e) => e.data.kind === 'caseResult')).toEqual([])
 })
+
+test('the browser runner keeps a margin above the 1,000-level recursion budget', async ({ page }) => {
+  const deep = 'export function pairSum(n) { const f = (k) => (k === 0 ? 0 : 1 + f(k - 1)); return [f(n), 0] }'
+  const events = await session(page, [{ send: execute('r9', deep, { cases: [{ id: 'deep', args: [1250, 0], expected: [1250, 0] }] }) }], 1)
+  const result = events.find((e) => e.data.kind === 'caseResult')!.data
+  expect(result).toMatchObject({ outcome: 'returned', value: [1250, 0] })
+})

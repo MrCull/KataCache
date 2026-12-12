@@ -14,7 +14,8 @@ challenges/algorithms/pair-sum/
 │   ├── solution.js
 │   └── solution.ts
 └── checks/               optional but encouraged
-    └── wrong-*.js        plausible mistakes that the tests must catch
+    ├── wrong-*.js        plausible mistakes that the tests must catch
+    └── accepted-*.js     other correct approaches that must pass
 ```
 
 Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself.
@@ -25,12 +26,13 @@ Starter code for every language comes from the signature in `challenge.json`, so
 - Unknown fields are errors, so a typo can't pass silently.
 - Every case argument and expected value is checked against the signature (see Value types below).
 - Markdown must not contain raw HTML.
-- Every reference solution must pass every case. The generated starter must *not* pass every case. Each `checks/wrong-*.js` must fail at least one case.
+- Every reference solution must pass every case. The generated starter must *not* pass every case. Each `checks/wrong-*.js` must fail at least one case, and each `checks/accepted-*.js` (another correct approach, such as the natural recursive one) must pass every case.
+- No list or tree in a case may be longer or deeper than 1,000 (the recursion budget).
 - `provenance` is `original`, or `adapted` with an `https://` source and notes. The licence must be MIT or CC-BY-4.0. Never copy text, examples or tests from interview sites.
 
 ## Engine limits to design around
 
-- **Recursion:** the browser runner allows only about **2,000 nested calls** (QuickJS on WASM, limited by the host's stack). Keep any case where a natural recursive solution recurses once per element at **1,000 or fewer** levels, and say so in the bounds. If you deliberately exceed it, as Count islands does, the problem or hints must tell learners to use an explicit stack.
+- **Recursion:** the browser runner allows only about **2,000 nested calls** (QuickJS on WASM, limited by the host's stack). The checker enforces **1,000** as the maximum list length and tree depth, and a unit test pins the engine at 2,000 or more. Add the natural recursive solution as `checks/accepted-recursive.js` so it stays passing. For other structures (such as grids), keep recursion depth within 1,000 yourself, or say so in the bounds. If you deliberately exceed it, as Count islands does, the problem or hints must tell learners to use an explicit stack.
 - **Time:** 5 seconds for the whole suite, measured from engine start.
 
 ## Value types
