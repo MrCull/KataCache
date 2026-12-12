@@ -16,20 +16,26 @@ export const COMPILER_OPTIONS: ts.CompilerOptions = {
   isolatedModules: true,
 }
 
-export function compileTypeScript(source: string): { js: string | null; diagnostics: string[] } {
+/** `declarations` are ambient helper classes (ListNode, TreeNode) visible to the solution. */
+export function compileTypeScript(source: string, declarations = ''): { js: string | null; diagnostics: string[] } {
   const fileName = '/solution.ts'
+  const helpersName = '/helpers.d.ts'
   const host = ts.createCompilerHost(COMPILER_OPTIONS)
   const readFile = host.readFile.bind(host)
   const getSourceFile = host.getSourceFile.bind(host)
-  host.readFile = (f) => (f === fileName ? source : readFile(f))
-  host.fileExists = (f) => f === fileName || ts.sys.fileExists(f)
+  host.readFile = (f) => (f === fileName ? source : f === helpersName ? declarations : readFile(f))
+  host.fileExists = (f) => f === fileName || f === helpersName || ts.sys.fileExists(f)
   host.getSourceFile = (f, lang, ...rest) =>
-    f === fileName ? ts.createSourceFile(f, source, lang, true) : getSourceFile(f, lang, ...rest)
+    f === fileName
+      ? ts.createSourceFile(f, source, lang, true)
+      : f === helpersName
+        ? ts.createSourceFile(f, declarations, lang, true)
+        : getSourceFile(f, lang, ...rest)
   let js: string | null = null
   host.writeFile = (name, text) => {
     if (name.endsWith('.js')) js = text
   }
-  const program = ts.createProgram([fileName], COMPILER_OPTIONS, host)
+  const program = ts.createProgram([fileName, helpersName], COMPILER_OPTIONS, host)
   const diagnostics = ts.getPreEmitDiagnostics(program).map((d) => {
     const text = ts.flattenDiagnosticMessageText(d.messageText, '\n')
     if (d.file && d.start !== undefined) {

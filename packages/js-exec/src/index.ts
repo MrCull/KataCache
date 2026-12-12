@@ -16,6 +16,9 @@ import {
   type QuickJSSyncVariant,
   type QuickJSWASMModule,
 } from 'quickjs-emscripten-core'
+import { codecPrelude, type Codecs } from './codecs.ts'
+
+export { MAX_NODES, codecPrelude, type Codec, type Codecs } from './codecs.ts'
 
 export type { QuickJSWASMModule }
 
@@ -43,6 +46,8 @@ export type CaseRun = {
   entry: string
   args: unknown[]
   limits: CaseLimits
+  /** How each argument and the result cross the boundary. Defaults to plain JSON. */
+  codecs?: Codecs
 }
 
 export type CaseOutcome =
@@ -135,6 +140,9 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     )
     ctx.setProp(ctx.global, '__hostWrite', write)
     ctx.unwrapResult(ctx.evalCode(CONSOLE_PRELUDE, 'console.js')).dispose()
+    // Helper classes must exist before the learner's module is evaluated.
+    const codecs: Codecs = run.codecs ?? { params: run.args.map(() => 'json'), returns: 'json' }
+    const codec = keep(ctx.unwrapResult(ctx.evalCode(codecPrelude(codecs), 'codecs.js')))
 
     const loaded = ctx.evalCode(run.source, 'solution.js', { type: 'module' })
     if (loaded.error) return fail(dumpAndDispose(ctx, loaded.error))
@@ -150,8 +158,8 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     }
 
     const argsJson = keep(ctx.newString(JSON.stringify(run.args)))
-    const parse = keep(ctx.unwrapResult(ctx.evalCode('(json) => JSON.parse(json)', 'args.js')))
-    const args = keep(ctx.unwrapResult(ctx.callFunction(parse, ctx.undefined, argsJson)))
+    const decodeArgs = keep(ctx.getProp(codec, 'decodeArgs'))
+    const args = keep(ctx.unwrapResult(ctx.callFunction(decodeArgs, ctx.undefined, argsJson)))
     const spread = keep(ctx.unwrapResult(ctx.evalCode('(fn, args) => fn(...args)', 'call.js')))
     const called = ctx.callFunction(spread, ctx.undefined, fn, args)
     if (called.error) return fail(dumpAndDispose(ctx, called.error))
@@ -177,9 +185,11 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
 
     // Serialise inside the VM so the host never walks guest objects.
     const serialise = keep(
-      ctx.unwrapResult(ctx.evalCode('(v) => JSON.stringify({ v: v === undefined ? "__undefined__" : v })', 'out.js')),
+      ctx.unwrapResult(
+        ctx.evalCode('(codec, v) => JSON.stringify({ v: v === undefined ? "__undefined__" : codec.encode(v) })', 'out.js'),
+      ),
     )
-    const json = ctx.callFunction(serialise, ctx.undefined, result)
+    const json = ctx.callFunction(serialise, ctx.undefined, codec, result)
     if (json.error) return fail(dumpAndDispose(ctx, json.error))
     const text = ctx.getString(json.value)
     json.value.dispose()

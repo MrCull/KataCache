@@ -18,6 +18,10 @@ export const EXEC_LIMITS = {
 
 export type ExecLanguage = 'javascript'
 
+/** How a value crosses into the learner's code: plain JSON, or decoded into list/tree nodes. */
+export type WireCodec = 'json' | 'list' | 'tree'
+const CODECS: WireCodec[] = ['json', 'list', 'tree']
+
 export type ExecuteRequest = {
   kind: 'execute'
   protocolVersion: number
@@ -28,6 +32,7 @@ export type ExecuteRequest = {
   entry: string
   cases: { caseId: string; args: unknown[] }[]
   limits: { executionMs: number; outputBytes: number; memoryBytes: number }
+  codecs: { params: WireCodec[]; returns: WireCodec }
 }
 
 export type CancelRequest = { kind: 'cancel'; protocolVersion: number; runId: string }
@@ -90,8 +95,8 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     return { kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   }
   if (value.kind !== 'execute') return null
-  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits'])) return null
-  const { runId, language, source, entry, cases, limits } = value
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs'])) return null
+  const { runId, language, source, entry, cases, limits, codecs } = value
   if (!isId(runId) || language !== 'javascript' || !isIdent(entry)) return null
   if (typeof source !== 'string' || utf8(source) > EXEC_LIMITS.maxSourceBytes) return null
   if (!Array.isArray(cases) || cases.length === 0 || cases.length > EXEC_LIMITS.maxCases) return null
@@ -106,6 +111,11 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
   if (!isCount(limits.executionMs, EXEC_LIMITS.maxExecutionMs) || limits.executionMs < 1) return null
   if (!isCount(limits.outputBytes, EXEC_LIMITS.maxStdoutBytes)) return null
   if (!isCount(limits.memoryBytes, EXEC_LIMITS.maxMemoryBytes) || limits.memoryBytes < 1024 * 1024) return null
+  if (!isRec(codecs) || !hasOnly(codecs, ['params', 'returns'])) return null
+  const params = codecs.params
+  if (!Array.isArray(params) || params.length > 16 || !params.every((c) => CODECS.includes(c as WireCodec))) return null
+  if (!CODECS.includes(codecs.returns as WireCodec)) return null
+  if (!cases.every((c) => ((c as Rec).args as unknown[]).length === params.length)) return null
   return {
     kind: 'execute',
     protocolVersion: PROTOCOL_VERSION,
@@ -115,6 +125,7 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     entry,
     cases: cases.map((c) => ({ caseId: (c as Rec).caseId as string, args: (c as Rec).args as unknown[] })),
     limits: { executionMs: limits.executionMs, outputBytes: limits.outputBytes, memoryBytes: limits.memoryBytes },
+    codecs: { params: params as WireCodec[], returns: codecs.returns as WireCodec },
   }
 }
 

@@ -1,4 +1,4 @@
-import { checkValue, parseType, type ValueType } from './types.ts'
+import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
 
 export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
 export type Language = (typeof LANGUAGES)[number]
@@ -172,4 +172,20 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
   if (examples < 2) c.add('$', 'needs at least two cases in the "example" group')
   if (value.length - examples < 8) c.add('$', 'needs at least eight cases in the "submit" group')
   return { cases: c.problems.length ? null : (value as TestCase[]), problems: c.problems }
+}
+
+/** How each argument and the result cross into the learner's code. */
+export function codecsFor(meta: ChallengeMeta): { params: Codec[]; returns: Codec } {
+  return {
+    params: meta.entry.parameters.map((p) => codecOf(parseType(p.type) as ValueType)),
+    returns: codecOf(parseType(meta.entry.returns) as ValueType),
+  }
+}
+
+/** Ambient TypeScript declarations for the helper classes this challenge uses ('' if none). */
+export function declarationsFor(meta: ChallengeMeta): string {
+  const types = [...meta.entry.parameters.map((p) => p.type), meta.entry.returns].map((t) => parseType(t) as ValueType)
+  return helpersFor(types)
+    .map((h) => HELPER_DECLARATIONS[h])
+    .join('\n\n')
 }

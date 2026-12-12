@@ -1,4 +1,4 @@
-import type { CaseResultMessage, RunEndMessage } from '@practice/contracts'
+import type { CaseResultMessage, RunEndMessage, WireCodec } from '@practice/contracts'
 import { siteConfig } from '../config.ts'
 import { RunnerConnection, type RunnerStatus } from './connection.ts'
 
@@ -71,7 +71,13 @@ export function newRunId(): string {
  */
 export function startRun(
   connection: RunnerConnection,
-  request: { runId: string; source: string; entry: string; cases: { caseId: string; args: unknown[] }[] },
+  request: {
+    runId: string
+    source: string
+    entry: string
+    cases: { caseId: string; args: unknown[] }[]
+    codecs: { params: WireCodec[]; returns: WireCodec }
+  },
   onCase: (m: CaseResultMessage) => void,
 ): RunHandle {
   let stopping = false

@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { monaco as Monaco } from './monaco.ts'
 
-const props = defineProps<{ modelUri: string; language: 'javascript' | 'typescript'; value: string }>()
+const props = defineProps<{ modelUri: string; language: 'javascript' | 'typescript'; value: string; declarations: string }>()
 const emit = defineEmits<{ change: [value: string]; run: []; submit: []; ready: [] }>()
 
 const container = ref<HTMLDivElement>()
@@ -21,7 +21,8 @@ onMounted(async () => {
     loading.value = false
     return
   }
-  const { monaco, themeFor } = api
+  const { monaco, themeFor, setHelperDeclarations } = api
+  setHelperDeclarations(props.declarations)
   const uri = monaco.Uri.parse(props.modelUri)
   model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(props.value, props.language, uri)
   if (model.getValue() !== props.value) model.setValue(props.value)

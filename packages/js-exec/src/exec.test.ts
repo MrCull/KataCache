@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import variant from '@jitl/quickjs-wasmfile-release-sync'
-import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from './index.ts'
+import { DEFAULT_LIMITS, loadQuickJS, runCase, type Codecs, type QuickJSWASMModule } from './index.ts'
 
 let quickjs: QuickJSWASMModule
 beforeAll(async () => {
@@ -96,4 +96,49 @@ describe('runCase', () => {
     run('export function solve(a) { a.sort(); return a }', args)
     expect(args).toEqual([[3, 1, 2]])
   })
+
+  describe('linked lists and trees', () => {
+    const go = (source: string, args: unknown[], codecs: Codecs) =>
+      runCase(quickjs, { source, entry: 'solve', args, codecs, limits: { ...DEFAULT_LIMITS, deadline: Date.now() + 1000 } })
+    const list: Codecs = { params: ['list'], returns: 'list' }
+    const tree: Codecs = { params: ['tree'], returns: 'tree' }
+
+    it('builds a real linked list and encodes the returned one', () => {
+      const reverse = `export function solve(head) {
+        let prev = null
+        while (head) { const next = head.next; head.next = prev; prev = head; head = next }
+        return prev
+      }`
+      expect(go(reverse, [[1, 2, 3]], list)).toMatchObject({ outcome: 'returned', value: [3, 2, 1] })
+      expect(go(reverse, [[]], list)).toMatchObject({ outcome: 'returned', value: [] })
+      expect(go('export function solve(h) { return new ListNode(7, h) }', [[8]], list)).toMatchObject({ value: [7, 8] })
+    })
+
+    it('reports a returned cycle or a non-node instead of hanging', () => {
+      const cyclic = go('export function solve(h) { h.next.next = h; return h }', [[1, 2]], list)
+      expect(cyclic.outcome === 'threw' && cyclic.error).toContain('cycle')
+      const wrong = go('export function solve(h) { return [1, 2] }', [[1, 2]], list)
+      expect(wrong.outcome === 'threw' && wrong.error).toContain('Expected a ListNode or null')
+    })
+
+    it('round-trips level-order trees with gaps', () => {
+      const identity = 'export function solve(root) { return root }'
+      for (const t of [[], [1], [1, 2], [1, null, 3], [5, 3, 8, null, 4, 7], [1, 2, 3, 4, null, null, 7]])
+        expect(go(identity, [t], tree)).toMatchObject({ outcome: 'returned', value: t })
+      const depth = `export function solve(root) { return root === null ? 0 : 1 + Math.max(solve(root.left), solve(root.right)) }`
+      expect(go(depth, [[1, null, 2, null, 3]], { params: ['tree'], returns: 'json' })).toMatchObject({ value: 3 })
+    })
+
+    it('only defines the helpers a signature uses', () => {
+      const probe = 'export function solve() { return [typeof ListNode, typeof TreeNode] }'
+      expect(run(probe)).toMatchObject({ value: ['undefined', 'undefined'] })
+      expect(go(probe, [[]], { params: ['list'], returns: 'json' })).toMatchObject({ value: ['function', 'undefined'] })
+    })
+
+    it('a returned tree that shares a node is rejected', () => {
+      const out = go('export function solve(r) { r.left = r.right = new TreeNode(2); return r }', [[1]], tree)
+      expect(out.outcome === 'threw' && out.error).toContain('same node twice')
+    })
+  })
 })
+

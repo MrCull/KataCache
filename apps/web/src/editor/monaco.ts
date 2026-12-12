@@ -38,6 +38,13 @@ javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxV
 
 export { monaco }
 
+/** Ambient helper classes (ListNode, TreeNode) for the open challenge, in both languages. */
+export function setHelperDeclarations(declarations: string) {
+  const libs = declarations ? [{ content: declarations, filePath: 'file:///helpers.d.ts' }] : []
+  typescriptDefaults.setExtraLibs(libs)
+  javascriptDefaults.setExtraLibs(libs)
+}
+
 export type Diagnostic = { line: number; column: number; message: string }
 
 function flatten(message: string | { messageText: string; next?: unknown[] }): string {

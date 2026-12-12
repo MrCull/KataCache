@@ -1,6 +1,6 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
-import { judgeSuite, starters, type CaseReport, type SuiteResult } from '@practice/judge'
+import { codecsFor, declarationsFor, judgeSuite, starters, type CaseReport, type SuiteResult } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 import { compileTypeScript } from './typescript.ts'
 
@@ -22,6 +22,7 @@ export async function runJsSuite(challenge: LoadedChallenge, js: string): Promis
       continue
     }
     const out = runCase(module, {
+      codecs: codecsFor(challenge.meta),
       source: js,
       entry: challenge.meta.entry.name,
       args: tc.args,
@@ -58,7 +59,7 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     const source = challenge.references[language]!
     if (language === 'javascript') pass('JavaScript reference', await runJsSuite(challenge, source))
     else if (language === 'typescript') {
-      const { js, diagnostics } = compileTypeScript(source)
+      const { js, diagnostics } = compileTypeScript(source, declarationsFor(challenge.meta))
       if (!js) lines.push({ level: 'error', message: `${id}: TypeScript reference does not compile – ${diagnostics.join('; ')}` })
       else pass('TypeScript reference', await runJsSuite(challenge, js))
     } else {
@@ -68,7 +69,7 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
 
   // Generated starters must compile but must not already solve the problem.
   const starter = starters(challenge.meta)
-  const tsStarter = compileTypeScript(starter.typescript.replace('// Your code here', 'throw new Error("todo")'))
+  const tsStarter = compileTypeScript(starter.typescript.replace('// Your code here', 'throw new Error("todo")'), declarationsFor(challenge.meta))
   if (!tsStarter.js) lines.push({ level: 'error', message: `${id}: generated TypeScript starter does not compile – ${tsStarter.diagnostics.join('; ')}` })
   const jsStarter = await runJsSuite(challenge, starter.javascript)
   if (jsStarter.score === 100) lines.push({ level: 'error', message: `${id}: the empty starter already passes every case` })
