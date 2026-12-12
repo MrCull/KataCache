@@ -1,0 +1,1 @@
+Each lookup sees only positions strictly to the right. Overwriting each index on a reverse scan ensures the nearest valid second position wins. Replacing the answer on every match leaves the smallest possible first index. Average O(n) time, O(n) auxiliary storage. Check before storing so a single entry never pairs with itself.

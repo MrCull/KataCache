@@ -1,0 +1,51 @@
+/// <reference lib="webworker" />
+/**
+ * Disposable execution worker: one per run, terminated by the frame on Stop.
+ * Runs each case in a fresh QuickJS runtime with a shared suite deadline.
+ */
+import baseVariant from '@jitl/quickjs-wasmfile-release-sync'
+import wasmUrl from '@jitl/quickjs-wasmfile-release-sync/wasm?url'
+import { newVariant } from 'quickjs-emscripten-core'
+import { DEFAULT_LIMITS, loadQuickJS, runCase } from '@practice/js-exec'
+import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage } from '@practice/contracts'
+
+declare const self: DedicatedWorkerGlobalScope
+
+const variant = newVariant(baseVariant, { wasmLocation: wasmUrl })
+
+self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
+  // The frame validated this request before handing it over.
+  const request = event.data
+  const post = (m: CaseResultMessage | RunEndMessage) => self.postMessage(m)
+  let quickjs
+  try {
+    quickjs = await loadQuickJS(variant)
+  } catch {
+    post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
+    return
+  }
+  // The suite deadline starts after the engine has loaded: downloads don't count.
+  const deadline = Date.now() + request.limits.executionMs
+  for (const testCase of request.cases) {
+    const base = { kind: 'caseResult', protocolVersion: PROTOCOL_VERSION, runId: request.runId, caseId: testCase.caseId } as const
+    if (Date.now() > deadline) {
+      post({ ...base, outcome: 'not-run', stdout: '', durationMs: 0 })
+      continue
+    }
+    const out = runCase(quickjs, {
+      source: request.source,
+      entry: request.entry,
+      args: testCase.args,
+      limits: {
+        ...DEFAULT_LIMITS,
+        deadline,
+        memoryBytes: request.limits.memoryBytes,
+        outputBytes: request.limits.outputBytes,
+      },
+    })
+    if (out.outcome === 'returned' && new TextEncoder().encode(JSON.stringify(out.value)).length > EXEC_LIMITS.maxValueBytes) {
+      post({ ...base, outcome: 'threw', error: 'The return value is larger than 1 MiB.', stdout: out.stdout, durationMs: out.durationMs })
+    } else post({ ...base, ...out })
+  }
+  post({ kind: 'runComplete', protocolVersion: PROTOCOL_VERSION, runId: request.runId })
+}

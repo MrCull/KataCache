@@ -1,27 +1,93 @@
 import {
   PROTOCOL_VERSION,
   originMatches,
-  parseAppToRunner,
+  parseExecuteOrCancel,
+  parseExecutionEvent,
   parseHello,
+  parseAppToRunner,
   parseOriginList,
+  type CaseResultMessage,
+  type ExecuteRequest,
+  type RunEndMessage,
+  type RunFailure,
   type RunnerToApp,
 } from '@practice/contracts'
 
 const allowedParents = parseOriginList(__APP_ORIGINS__)
+/** Extra time beyond the suite limit before the frame kills a silent worker. */
+const WATCHDOG_GRACE_MS = 15_000
+
 let port: MessagePort | null = null
 
-function send(message: RunnerToApp) {
+type ActiveRun = { runId: string; worker: Worker; seen: Set<string>; expected: Set<string>; watchdog: number }
+let active: ActiveRun | null = null
+
+function send(message: RunnerToApp | CaseResultMessage | RunEndMessage) {
   port?.postMessage(message)
 }
 
-function onPortMessage(event: MessageEvent) {
-  const message = parseAppToRunner(event.data)
-  if (!message) return // drop anything malformed
-  switch (message.kind) {
-    case 'ping':
-      send({ kind: 'pong', protocolVersion: PROTOCOL_VERSION, seq: message.seq })
-      break
+function end(runId: string, message: RunEndMessage['kind'], reason?: RunFailure) {
+  if (!active || active.runId !== runId) return
+  clearTimeout(active.watchdog)
+  active.worker.terminate()
+  active = null
+  if (message === 'runFailed') send({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId, reason: reason! })
+  else send({ kind: message, protocolVersion: PROTOCOL_VERSION, runId })
+}
+
+function startRun(request: ExecuteRequest) {
+  const worker = new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+  const run: ActiveRun = {
+    runId: request.runId,
+    worker,
+    seen: new Set(),
+    expected: new Set(request.cases.map((c) => c.caseId)),
+    // Generous: covers engine download + suite limit. QuickJS normally stops itself first.
+    watchdog: window.setTimeout(() => end(request.runId, 'runFailed', 'watchdog'), request.limits.executionMs + WATCHDOG_GRACE_MS),
   }
+  active = run
+  worker.onmessage = (event) => {
+    if (active !== run) return
+    const message = parseExecutionEvent(event.data)
+    // The worker is ours, but it hosts untrusted code: validate everything.
+    if (!message || message.runId !== run.runId) return end(run.runId, 'runFailed', 'infrastructure')
+    if (message.kind === 'caseResult') {
+      if (!run.expected.has(message.caseId) || run.seen.has(message.caseId)) return end(run.runId, 'runFailed', 'infrastructure')
+      run.seen.add(message.caseId)
+      send(message)
+    } else if (message.kind === 'runComplete') {
+      end(run.runId, run.seen.size === run.expected.size ? 'runComplete' : 'runFailed', 'infrastructure')
+    } else if (message.kind === 'runFailed') {
+      end(run.runId, 'runFailed', message.reason)
+    }
+  }
+  worker.onerror = () => end(run.runId, 'runFailed', 'infrastructure')
+  worker.postMessage(request)
+}
+
+function onPortMessage(event: MessageEvent) {
+  const ping = parseAppToRunner(event.data)
+  if (ping) {
+    send({ kind: 'pong', protocolVersion: PROTOCOL_VERSION, seq: ping.seq })
+    return
+  }
+  const request = parseExecuteOrCancel(event.data)
+  if (!request) {
+    const runId = (event.data as { runId?: unknown } | null)?.runId
+    if (typeof runId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(runId))
+      send({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId, reason: 'invalid-request' })
+    return
+  }
+  if (request.kind === 'cancel') {
+    // Stop = terminate the worker. Pending output is dropped with it.
+    if (active?.runId === request.runId) end(request.runId, 'cancelled')
+    return
+  }
+  if (active) {
+    send({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'busy' })
+    return
+  }
+  startRun(request)
 }
 
 function onWindowMessage(event: MessageEvent) {

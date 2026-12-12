@@ -14,6 +14,8 @@ const COMMON_HEADERS = {
 
 const CACHE_ROUTES = [
   { route: '/assets/*', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
+  { route: '/content/packs/*', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
+  { route: '/content/index.json', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/index.html', headers: { 'Cache-Control': 'no-cache' } },
 ]
@@ -38,7 +40,7 @@ export function webConfig(opts: { runnerOrigin: string }) {
   return {
     navigationFallback: {
       rewrite: '/index.html',
-      exclude: ['/assets/*', '/*.{ico,png,svg,txt,json,webmanifest,js,css,wasm,map}'],
+      exclude: ['/assets/*', '/content/*', '/*.{ico,png,svg,txt,json,webmanifest,js,css,wasm,map}'],
     },
     routes: CACHE_ROUTES,
     globalHeaders: {

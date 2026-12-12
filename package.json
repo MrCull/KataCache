@@ -12,11 +12,13 @@
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "npm run build -w @practice/runner -w @practice/web",
+    "build": "npm run content:build && npm run build -w @practice/runner -w @practice/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "serve:dist": "node scripts/serve-dist.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "content:build": "node packages/content/src/cli.ts build",
+    "challenge:check": "node packages/content/src/cli.ts check"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
