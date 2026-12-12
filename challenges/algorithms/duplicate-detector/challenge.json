@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "duplicate-detector",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Duplicate detector",
+  "summary": "Report whether any value appears more than once in a list of integers.",
+  "aliases": [
+    "contains duplicate",
+    "repeated value"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "arrays",
+    "hashing"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "hasDuplicate",
+    "parameters": [
+      {
+        "name": "numbers",
+        "type": "int32[]"
+      }
+    ],
+    "returns": "boolean"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
