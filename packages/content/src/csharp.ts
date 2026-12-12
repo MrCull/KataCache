@@ -131,7 +131,7 @@ ${body}
 }
 
 export function programSource(challenges: LoadedChallenge[]): string {
-  const usings = [...CSHARP_USINGS, 'System.Text.Json', 'System.Text.Json.Nodes'].map((u) => `using ${u};`).join('\n')
+  const usings = [...CSHARP_USINGS, 'System.IO', 'System.Text.Json', 'System.Text.Json.Nodes'].map((u) => `using ${u};`).join('\n')
   const table = challenges.map((c) => `    ["${c.meta.id}"] = ${ns(c.meta.id)}.Runner.Run,`).join('\n')
   return `${usings}
 
