@@ -56,6 +56,12 @@ CI (`.github/workflows/ci.yml`) tests every PR, then deploys the runner followed
 | `AZURE_SWA_TOKEN_APP` | secret | Deployment token of the `katacache-app` Static Web App |
 | `APP_ORIGINS` | variable (optional) | Origins allowed to frame the production runner. Default `https://kata-cache.com` |
 
+## Docs
+
+- [docs/brief/](docs/brief/README.md): the original product brief
+- [docs/decisions.md](docs/decisions.md): what we've agreed since (wins over the brief)
+- [docs/authoring.md](docs/authoring.md): adding a challenge
+
 ## Licence
 
 [MIT](LICENSE)

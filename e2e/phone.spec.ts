@@ -1,4 +1,5 @@
-import { devices, expect, test } from '@playwright/test'
+import { devices } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 
 test.use({ viewport: devices['Pixel 7'].viewport, hasTouch: true, isMobile: devices['Pixel 7'].isMobile })
 

@@ -79,17 +79,10 @@ describe('runCase', () => {
   })
 
   it('keeps working after abnormal endings (no module abort)', () => {
-    const errors: string[] = []
-    const original = console.error
-    console.error = (...a: unknown[]) => void errors.push(a.join(' '))
-    try {
-      run('export function solve() { const f = (n) => f(n + 1) + 1; return f(0) }')
-      run('export function solve() { while (true) {} }', [], 100)
-      expect(run('export function solve() { return 7 }')).toMatchObject({ outcome: 'returned', value: 7 })
-    } finally {
-      console.error = original
-    }
-    expect(errors.filter((e) => e.includes('Aborted'))).toEqual([])
+    // The shared test setup fails this test if QuickJS prints "Aborted(...)".
+    run('export function solve() { const f = (n) => f(n + 1) + 1; return f(0) }')
+    run('export function solve() { while (true) {} }', [], 100)
+    expect(run('export function solve() { return 7 }')).toMatchObject({ outcome: 'returned', value: 7 })
   })
 
   it('isolates state between cases', () => {

@@ -1,0 +1,1922 @@
+[
+  {
+    "order": 1,
+    "id": "duplicate-detector",
+    "title": "Duplicate detector",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 2,
+    "id": "anagram-test",
+    "title": "Anagram test",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 3,
+    "id": "pair-sum",
+    "title": "Pair sum",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 4,
+    "id": "group-anagrams",
+    "title": "Group anagrams",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 5,
+    "id": "most-frequent-k-values",
+    "title": "Most frequent K values",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 6,
+    "id": "encode-and-decode-strings",
+    "title": "Encode and decode strings",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 7,
+    "id": "product-excluding-self",
+    "title": "Product excluding self",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 8,
+    "id": "validate-a-sudoku-board",
+    "title": "Validate a Sudoku board",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 9,
+    "id": "longest-consecutive-run",
+    "title": "Longest consecutive run",
+    "topic": "Arrays and hashing",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 10,
+    "id": "normalised-palindrome",
+    "title": "Normalised palindrome",
+    "topic": "Two pointers",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 11,
+    "id": "pair-sum-in-sorted-input",
+    "title": "Pair sum in sorted input",
+    "topic": "Two pointers",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 12,
+    "id": "zero-sum-triples",
+    "title": "Zero-sum triples",
+    "topic": "Two pointers",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 13,
+    "id": "largest-water-container",
+    "title": "Largest water container",
+    "topic": "Two pointers",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 14,
+    "id": "rainwater-between-bars",
+    "title": "Rainwater between bars",
+    "topic": "Two pointers",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 15,
+    "id": "single-trade-profit",
+    "title": "Single-trade profit",
+    "topic": "Sliding windows",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 16,
+    "id": "longest-distinct-substring",
+    "title": "Longest distinct substring",
+    "topic": "Sliding windows",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 17,
+    "id": "longest-run-after-replacements",
+    "title": "Longest run after replacements",
+    "topic": "Sliding windows",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 18,
+    "id": "permutation-inside-a-string",
+    "title": "Permutation inside a string",
+    "topic": "Sliding windows",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 19,
+    "id": "smallest-covering-substring",
+    "title": "Smallest covering substring",
+    "topic": "Sliding windows",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 20,
+    "id": "rolling-maximum",
+    "title": "Rolling maximum",
+    "topic": "Sliding windows",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 21,
+    "id": "exact-sorted-lookup",
+    "title": "Exact sorted lookup",
+    "topic": "Binary search",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 22,
+    "id": "find-in-a-sorted-matrix",
+    "title": "Find in a sorted matrix",
+    "topic": "Binary search",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 23,
+    "id": "minimum-processing-rate",
+    "title": "Minimum processing rate",
+    "topic": "Binary search",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 24,
+    "id": "minimum-in-a-rotated-array",
+    "title": "Minimum in a rotated array",
+    "topic": "Binary search",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 25,
+    "id": "search-a-rotated-array",
+    "title": "Search a rotated array",
+    "topic": "Binary search",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 26,
+    "id": "timestamped-key-store",
+    "title": "Timestamped key store",
+    "topic": "Binary search",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 27,
+    "id": "median-of-two-sorted-arrays",
+    "title": "Median of two sorted arrays",
+    "topic": "Binary search",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 28,
+    "id": "reverse-a-list",
+    "title": "Reverse a list",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 29,
+    "id": "merge-sorted-lists",
+    "title": "Merge sorted lists",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 30,
+    "id": "detect-a-cycle",
+    "title": "Detect a cycle",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 31,
+    "id": "interleave-ends",
+    "title": "Interleave ends",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 32,
+    "id": "remove-nth-from-end",
+    "title": "Remove Nth from end",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 33,
+    "id": "copy-random-pointers",
+    "title": "Copy random pointers",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 34,
+    "id": "add-reversed-digit-lists",
+    "title": "Add reversed digit lists",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 35,
+    "id": "find-the-repeated-number-via-a-cycle",
+    "title": "Find the repeated number via a cycle",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 36,
+    "id": "lru-cache",
+    "title": "LRU cache",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 37,
+    "id": "merge-k-sorted-lists",
+    "title": "Merge K sorted lists",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 38,
+    "id": "reverse-groups-of-k",
+    "title": "Reverse groups of K",
+    "topic": "Linked lists",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 39,
+    "id": "balanced-brackets",
+    "title": "Balanced brackets",
+    "topic": "Stacks",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 40,
+    "id": "minimum-stack",
+    "title": "Minimum stack",
+    "topic": "Stacks",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 41,
+    "id": "postfix-calculator",
+    "title": "Postfix calculator",
+    "topic": "Stacks",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 42,
+    "id": "next-warmer-day",
+    "title": "Next warmer day",
+    "topic": "Stacks",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 43,
+    "id": "catch-up-fleets",
+    "title": "Catch-up fleets",
+    "topic": "Stacks",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 44,
+    "id": "largest-histogram-rectangle",
+    "title": "Largest histogram rectangle",
+    "topic": "Stacks",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 45,
+    "id": "mirror-a-tree",
+    "title": "Mirror a tree",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 46,
+    "id": "tree-depth",
+    "title": "Tree depth",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 47,
+    "id": "tree-diameter",
+    "title": "Tree diameter",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 48,
+    "id": "height-balance",
+    "title": "Height balance",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 49,
+    "id": "tree-equality",
+    "title": "Tree equality",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 50,
+    "id": "subtree-match",
+    "title": "Subtree match",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 51,
+    "id": "lowest-shared-ancestor-in-a-bst",
+    "title": "Lowest shared ancestor in a BST",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 52,
+    "id": "level-traversal",
+    "title": "Level traversal",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 53,
+    "id": "right-side-view",
+    "title": "Right-side view",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 54,
+    "id": "record-high-nodes",
+    "title": "Record-high nodes",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 55,
+    "id": "validate-a-bst",
+    "title": "Validate a BST",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 56,
+    "id": "kth-smallest-bst-key",
+    "title": "Kth smallest BST key",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 57,
+    "id": "rebuild-from-preorder-and-inorder",
+    "title": "Rebuild from preorder and inorder",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 58,
+    "id": "maximum-tree-path-sum",
+    "title": "Maximum tree path sum",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 59,
+    "id": "tree-serialisation",
+    "title": "Tree serialisation",
+    "topic": "Trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 60,
+    "id": "prefix-dictionary",
+    "title": "Prefix dictionary",
+    "topic": "Prefix trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 61,
+    "id": "wildcard-word-lookup",
+    "title": "Wildcard word lookup",
+    "topic": "Prefix trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 62,
+    "id": "find-dictionary-words-on-a-board",
+    "title": "Find dictionary words on a board",
+    "topic": "Prefix trees",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 63,
+    "id": "all-subsets",
+    "title": "All subsets",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 64,
+    "id": "target-combinations-with-reuse",
+    "title": "Target combinations with reuse",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 65,
+    "id": "permutations",
+    "title": "Permutations",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 66,
+    "id": "distinct-subsets-with-duplicates",
+    "title": "Distinct subsets with duplicates",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 67,
+    "id": "target-combinations-without-reuse",
+    "title": "Target combinations without reuse",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 68,
+    "id": "grid-word-path",
+    "title": "Grid word path",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 69,
+    "id": "palindrome-partitions",
+    "title": "Palindrome partitions",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 70,
+    "id": "phone-keypad-strings",
+    "title": "Phone keypad strings",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 71,
+    "id": "non-attacking-queens",
+    "title": "Non-attacking queens",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 72,
+    "id": "generate-balanced-parentheses",
+    "title": "Generate balanced parentheses",
+    "topic": "Backtracking",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 73,
+    "id": "kth-largest-in-a-stream",
+    "title": "Kth largest in a stream",
+    "topic": "Heaps",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 74,
+    "id": "repeated-stone-collisions",
+    "title": "Repeated stone collisions",
+    "topic": "Heaps",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 75,
+    "id": "closest-k-points",
+    "title": "Closest K points",
+    "topic": "Heaps",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 76,
+    "id": "kth-largest-by-selection",
+    "title": "Kth largest by selection",
+    "topic": "Heaps",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 77,
+    "id": "task-cooldown-schedule",
+    "title": "Task cooldown schedule",
+    "topic": "Heaps",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 78,
+    "id": "merge-social-feeds",
+    "title": "Merge social feeds",
+    "topic": "Heaps",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 79,
+    "id": "running-median",
+    "title": "Running median",
+    "topic": "Heaps",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 80,
+    "id": "count-islands",
+    "title": "Count islands",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 81,
+    "id": "largest-connected-land-area",
+    "title": "Largest connected land area",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 82,
+    "id": "deep-copy-a-graph",
+    "title": "Deep-copy a graph",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 83,
+    "id": "distances-to-nearest-gates",
+    "title": "Distances to nearest gates",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 84,
+    "id": "grid-contagion-time",
+    "title": "Grid contagion time",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 85,
+    "id": "drainage-to-both-coasts",
+    "title": "Drainage to both coasts",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 86,
+    "id": "capture-enclosed-regions",
+    "title": "Capture enclosed regions",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 87,
+    "id": "course-feasibility",
+    "title": "Course feasibility",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 88,
+    "id": "course-scheduling-order",
+    "title": "Course scheduling order",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 89,
+    "id": "is-the-graph-a-tree",
+    "title": "Is the graph a tree",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 90,
+    "id": "count-components",
+    "title": "Count components",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 91,
+    "id": "redundant-undirected-edge",
+    "title": "Redundant undirected edge",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 92,
+    "id": "shortest-word-transformation",
+    "title": "Shortest word transformation",
+    "topic": "Graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 93,
+    "id": "reconstruct-a-ticket-itinerary",
+    "title": "Reconstruct a ticket itinerary",
+    "topic": "Advanced graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 94,
+    "id": "minimum-cost-to-connect-points",
+    "title": "Minimum cost to connect points",
+    "topic": "Advanced graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 95,
+    "id": "network-propagation-delay",
+    "title": "Network propagation delay",
+    "topic": "Advanced graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 96,
+    "id": "earliest-flooded-grid-crossing",
+    "title": "Earliest flooded-grid crossing",
+    "topic": "Advanced graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 97,
+    "id": "infer-alphabet-order",
+    "title": "Infer alphabet order",
+    "topic": "Advanced graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 98,
+    "id": "cheapest-route-with-a-stop-limit",
+    "title": "Cheapest route with a stop limit",
+    "topic": "Advanced graphs",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 99,
+    "id": "staircase-counts",
+    "title": "Staircase counts",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 100,
+    "id": "minimum-climbing-cost",
+    "title": "Minimum climbing cost",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 101,
+    "id": "non-adjacent-maximum-sum",
+    "title": "Non-adjacent maximum sum",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 102,
+    "id": "circular-non-adjacent-sum",
+    "title": "Circular non-adjacent sum",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 103,
+    "id": "longest-palindromic-substring",
+    "title": "Longest palindromic substring",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 104,
+    "id": "count-palindromic-substrings",
+    "title": "Count palindromic substrings",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 105,
+    "id": "decode-digit-messages",
+    "title": "Decode digit messages",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 106,
+    "id": "fewest-coins",
+    "title": "Fewest coins",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 107,
+    "id": "maximum-product-subarray",
+    "title": "Maximum product subarray",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 108,
+    "id": "word-segmentation",
+    "title": "Word segmentation",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 109,
+    "id": "longest-increasing-subsequence",
+    "title": "Longest increasing subsequence",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 110,
+    "id": "equal-sum-partition",
+    "title": "Equal-sum partition",
+    "topic": "One-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 111,
+    "id": "count-grid-paths",
+    "title": "Count grid paths",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 112,
+    "id": "longest-common-subsequence",
+    "title": "Longest common subsequence",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 113,
+    "id": "stock-trading-with-cooldown",
+    "title": "Stock trading with cooldown",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 114,
+    "id": "count-coin-combinations",
+    "title": "Count coin combinations",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 115,
+    "id": "signed-target-sum",
+    "title": "Signed target sum",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 116,
+    "id": "interleaving-strings",
+    "title": "Interleaving strings",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 117,
+    "id": "increasing-paths-in-a-matrix",
+    "title": "Increasing paths in a matrix",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 118,
+    "id": "count-distinct-subsequences",
+    "title": "Count distinct subsequences",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 119,
+    "id": "edit-distance",
+    "title": "Edit distance",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 120,
+    "id": "optimal-balloon-removal",
+    "title": "Optimal balloon removal",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 121,
+    "id": "pattern-matching-with-dot-and-star",
+    "title": "Pattern matching with dot and star",
+    "topic": "Two-dimensional DP",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 122,
+    "id": "maximum-subarray",
+    "title": "Maximum subarray",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 123,
+    "id": "reach-the-final-position",
+    "title": "Reach the final position",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 124,
+    "id": "minimum-jumps",
+    "title": "Minimum jumps",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 125,
+    "id": "circular-fuel-route",
+    "title": "Circular fuel route",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 126,
+    "id": "merge-triples-to-a-target",
+    "title": "Merge triples to a target",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 127,
+    "id": "partition-by-last-occurrence",
+    "title": "Partition by last occurrence",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 128,
+    "id": "brackets-with-wildcards",
+    "title": "Brackets with wildcards",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 129,
+    "id": "distribute-rewards-by-rating",
+    "title": "Distribute rewards by rating",
+    "topic": "Greedy",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 130,
+    "id": "insert-an-interval",
+    "title": "Insert an interval",
+    "topic": "Intervals",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 131,
+    "id": "merge-overlaps",
+    "title": "Merge overlaps",
+    "topic": "Intervals",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 132,
+    "id": "minimum-overlap-removals",
+    "title": "Minimum overlap removals",
+    "topic": "Intervals",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 133,
+    "id": "can-one-person-attend-all-meetings",
+    "title": "Can one person attend all meetings",
+    "topic": "Intervals",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 134,
+    "id": "minimum-rooms",
+    "title": "Minimum rooms",
+    "topic": "Intervals",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 135,
+    "id": "smallest-interval-covering-each-query",
+    "title": "Smallest interval covering each query",
+    "topic": "Intervals",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 136,
+    "id": "unpaired-value",
+    "title": "Unpaired value",
+    "topic": "Bits",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 137,
+    "id": "population-count",
+    "title": "Population count",
+    "topic": "Bits",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 138,
+    "id": "bit-counts-up-to-n",
+    "title": "Bit counts up to N",
+    "topic": "Bits",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 139,
+    "id": "reverse-32-bits",
+    "title": "Reverse 32 bits",
+    "topic": "Bits",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 140,
+    "id": "missing-value",
+    "title": "Missing value",
+    "topic": "Bits",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 141,
+    "id": "add-using-bit-operations",
+    "title": "Add using bit operations",
+    "topic": "Bits",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 142,
+    "id": "reverse-signed-decimal-digits",
+    "title": "Reverse signed decimal digits",
+    "topic": "Bits",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 143,
+    "id": "rotate-square-matrix",
+    "title": "Rotate square matrix",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 144,
+    "id": "spiral-traversal",
+    "title": "Spiral traversal",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 145,
+    "id": "zero-rows-and-columns",
+    "title": "Zero rows and columns",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 146,
+    "id": "happy-number",
+    "title": "Happy number",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 147,
+    "id": "increment-digit-array",
+    "title": "Increment digit array",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 148,
+    "id": "fast-exponentiation",
+    "title": "Fast exponentiation",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 149,
+    "id": "multiply-decimal-strings",
+    "title": "Multiply decimal strings",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 150,
+    "id": "count-axis-aligned-squares",
+    "title": "Count axis-aligned squares",
+    "topic": "Maths and geometry",
+    "languages": [
+      "csharp",
+      "javascript",
+      "typescript"
+    ],
+    "track": "algorithms"
+  },
+  {
+    "order": 151,
+    "id": "filter-active-customers",
+    "title": "Filter active customers",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 152,
+    "id": "project-order-summaries",
+    "title": "Project order summaries",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 153,
+    "id": "stable-paged-results",
+    "title": "Stable paged results",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 154,
+    "id": "customers-without-orders",
+    "title": "Customers without orders",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 155,
+    "id": "highest-spending-customers",
+    "title": "Highest spending customers",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 156,
+    "id": "product-quantities-by-category",
+    "title": "Product quantities by category",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 157,
+    "id": "orders-above-average",
+    "title": "Orders above average",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 158,
+    "id": "latest-order-per-customer",
+    "title": "Latest order per customer",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 159,
+    "id": "left-join-optional-contacts",
+    "title": "Left join optional contacts",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 160,
+    "id": "date-range-with-exclusive-end",
+    "title": "Date range with exclusive end",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 161,
+    "id": "count-distinct-buyers-per-shop",
+    "title": "Count distinct buyers per shop",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  },
+  {
+    "order": 162,
+    "id": "avoid-n-1-with-a-single-projection",
+    "title": "Avoid N+1 with a single projection",
+    "topic": "EF Core and SQLite",
+    "languages": [
+      "csharp"
+    ],
+    "track": "ef-core"
+  }
+]

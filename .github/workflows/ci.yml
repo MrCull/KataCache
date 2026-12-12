@@ -27,6 +27,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run challenge:check
@@ -40,40 +41,52 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  # Decides whether this run deploys, so skipped deploys show as skipped (not green).
+  deploy-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+      close: ${{ steps.gate.outputs.close }}
+    steps:
+      - id: gate
+        env:
+          HAS_TOKENS: ${{ secrets.AZURE_SWA_TOKEN_APP != '' && secrets.AZURE_SWA_TOKEN_RUNNER != '' }}
+          SAME_REPO: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+          CLOSED: ${{ github.event.action == 'closed' }}
+        run: |
+          deploy=false; close=false
+          if [ "$HAS_TOKENS" = true ] && [ "$SAME_REPO" = true ]; then
+            if [ "$CLOSED" = true ]; then close=true; else deploy=true; fi
+          fi
+          [ "$HAS_TOKENS" = true ] || echo "::notice::Azure deployment tokens are not configured; deploy jobs are skipped."
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "close=$close" >> "$GITHUB_OUTPUT"
+
   # Production on main; a preview pair (runner + app) for PRs from this repo.
-  # Fork PRs and runs without Azure tokens skip deployment (CI still runs).
   deploy:
-    needs: test
-    if: >-
-      github.event.action != 'closed' &&
-      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    needs: [test, deploy-gate]
+    if: needs.deploy-gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       pull-requests: write # the SWA action comments the preview URL on the PR
     env:
-      HAS_TOKENS: ${{ secrets.AZURE_SWA_TOKEN_APP != '' && secrets.AZURE_SWA_TOKEN_RUNNER != '' }}
       IS_PRODUCTION: ${{ github.event_name == 'push' }}
     steps:
-      - if: env.HAS_TOKENS != 'true'
-        run: echo "::notice::Azure deployment tokens are not configured; skipping deployment."
-
-      - if: env.HAS_TOKENS == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: env.HAS_TOKENS == 'true'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: env.HAS_TOKENS == 'true'
-        run: npm ci
+      - run: npm ci
+      - run: npm run content:build
 
       # 1. Runner first, so a new app never points at an older runner.
       - name: Build runner
-        if: env.HAS_TOKENS == 'true'
         env:
           # Production: only the real app may frame the runner.
           # Previews: any azurestaticapps.net page (throwaway preview sites only).
@@ -82,7 +95,6 @@ jobs:
         run: npm run build -w @practice/runner
       - name: Deploy runner
         id: runner
-        if: env.HAS_TOKENS == 'true'
         uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN_RUNNER }}
@@ -95,17 +107,14 @@ jobs:
 
       # 2. App, built against the runner origin that was just deployed.
       - name: Resolve runner origin
-        if: env.HAS_TOKENS == 'true'
         env:
           RUNNER_URL: ${{ steps.runner.outputs.static_web_app_url }}
         run: echo "RUNNER_ORIGIN=$(node -e 'console.log(new URL(process.env.RUNNER_URL).origin)')" >> "$GITHUB_ENV"
       - name: Build app
-        if: env.HAS_TOKENS == 'true'
         env:
           BUILD_ID: ${{ github.sha }}
         run: npm run build -w @practice/web
       - name: Deploy app
-        if: env.HAS_TOKENS == 'true'
         uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN_APP }}
@@ -117,20 +126,17 @@ jobs:
           skip_api_build: true
 
   close-previews:
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: deploy-gate
+    if: needs.deploy-gate.outputs.close == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      HAS_TOKENS: ${{ secrets.AZURE_SWA_TOKEN_APP != '' && secrets.AZURE_SWA_TOKEN_RUNNER != '' }}
     steps:
-      - if: env.HAS_TOKENS == 'true'
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+      - uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN_APP }}
           action: close
           app_location: ''
-      - if: env.HAS_TOKENS == 'true'
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+      - uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN_RUNNER }}
           action: close

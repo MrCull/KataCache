@@ -37,6 +37,7 @@ const { state, resultSource, run, stop, busy } = useRun()
 const usePlainEditor = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches
 
 const language = computed(() => props.language as Language)
+const editorLanguage = computed(() => (language.value === 'typescript' ? 'typescript' : 'javascript'))
 const knownLanguage = computed(() => (LANGUAGES as readonly string[]).includes(props.language))
 const pack = computed(() => (load.value.kind === 'ready' ? load.value.pack : null))
 const declared = computed(() => pack.value?.meta.languages ?? [])
@@ -241,7 +242,7 @@ function switchLanguage(next: Language) {
           :key="modelUri"
           ref="editorRef"
           :model-uri="modelUri"
-          :language="language as 'javascript' | 'typescript'"
+          :language="editorLanguage"
           :value="source"
           class="editor"
           @change="onChange"
