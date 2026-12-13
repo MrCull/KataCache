@@ -5,7 +5,7 @@ import { starters, type Difficulty } from '@practice/judge'
 import { CONTENT_FORMAT, type ChallengePack, type ContentIndex, type IndexEntry } from './format.ts'
 import type { LoadedChallenge } from './load.ts'
 
-const DIFFICULTY_ORDER: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 }
+const DIFFICULTY_ORDER: Record<Difficulty, number> = { 'warm-up': 0, easy: 1, medium: 2, hard: 3 }
 
 export function toPack(c: LoadedChallenge): ChallengePack {
   return {

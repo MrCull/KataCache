@@ -88,6 +88,9 @@ PRs took about 5 minutes to go green and 7 to 8 minutes including the preview de
 - **The app's CSP adds `'wasm-unsafe-eval'`** to `script-src` so .NET WebAssembly can start there. It allows compiling WebAssembly only, not JavaScript `eval`. The runner already had it.
 - The app now also serves a .NET build (about the same size as the runner's), loaded only when a C# editor opens.
 
+## 13 December 2026: warm-up challenges
+
+- **A `warm-up` difficulty sorts before `easy`**, asked for by the owner so newcomers can learn the site (reading the problem, the editor, Run examples, Submit) on something trivial. The catalogue sorts by difficulty then title, so a new level was the simplest way to put these first; it also gets its own filter option and badge. The first three, in catalogue order, are Add up two numbers, Biggest value and Reverse a string.
 ## 13 December 2026: completion stats
 
 - **A passing Submit shows a completion panel** (owner request): time, example runs, submits, language and personal best, plus **Next challenge**, which opens the next challenge in catalogue order (difficulty, then title, as the catalogue lists them) that offers the same language. After the last one it links back to the catalogue. This fills the brief's "After success" row (`03-interface.md`).

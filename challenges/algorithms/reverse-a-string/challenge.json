@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "reverse-a-string",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Reverse a string",
+  "summary": "A warm-up with text: return the characters of a string in reverse order.",
+  "aliases": [],
+  "difficulty": "warm-up",
+  "topics": [
+    "warm-up",
+    "strings"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "reverseText",
+    "parameters": [
+      {
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "returns": "string"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

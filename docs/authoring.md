@@ -22,6 +22,8 @@ challenges/algorithms/pair-sum/
 
 Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself.
 
+Use `--difficulty warm-up` only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
+
 C# references start with their own `using` lines, as a learner's code does. Nothing is imported implicitly, and the C# starter has only `using System;`.
 
 To stop learners using a namespace (for example, "implement it without LINQ"), add `"bannedNamespaces": ["System.Linq"]` to `challenge.json`. The C# reference must not use it either. `System` can't be banned.
