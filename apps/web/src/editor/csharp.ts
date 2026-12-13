@@ -84,8 +84,12 @@ function registerCompletion(monaco: Api) {
   })
 }
 
-/** Starts live C# analysis for a model. Returns a function that stops it. */
-export function attachCSharp(monaco: Api, model: Monaco.editor.ITextModel, harness: string): () => void {
+/**
+ * Starts live C# analysis for a model. `onFirstResult` fires once the first
+ * check has answered (or failed), i.e. once .NET has finished loading.
+ * Returns a function that stops it.
+ */
+export function attachCSharp(monaco: Api, model: Monaco.editor.ITextModel, harness: string, onFirstResult?: () => void): () => void {
   registerCompletion(monaco)
   const key = model.uri.toString()
   harnesses.set(key, harness)
@@ -118,7 +122,7 @@ export function attachCSharp(monaco: Api, model: Monaco.editor.ITextModel, harne
     clearTimeout(timer)
     timer = window.setTimeout(check, DIAGNOSTICS_DELAY_MS)
   })
-  void check() // also warms .NET and Roslyn as the editor opens
+  void check().finally(() => onFirstResult?.()) // also warms .NET and Roslyn as the editor opens
   return () => {
     disposed = true
     clearTimeout(timer)

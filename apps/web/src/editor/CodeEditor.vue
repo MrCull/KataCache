@@ -20,6 +20,8 @@ const editor = shallowRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
 let model: Monaco.editor.ITextModel | null = null
 let applying = false
 let detachCSharp: (() => void) | null = null
+/** C# only: whether live analysis has loaded (exposed for tests as data-analysis). */
+const analysis = ref<'off' | 'loading' | 'ready'>(props.language === 'csharp' && props.csharpHarness ? 'loading' : 'off')
 
 onMounted(async () => {
   try {
@@ -27,6 +29,7 @@ onMounted(async () => {
   } catch {
     failed.value = true
     loading.value = false
+    analysis.value = 'off'
     return
   }
   const { monaco, themeFor, setHelperDeclarations } = api
@@ -57,7 +60,8 @@ onMounted(async () => {
   emit('ready')
   if (props.language === 'csharp' && props.csharpHarness) {
     const { attachCSharp } = await import('./csharp.ts')
-    if (editor.value) detachCSharp = attachCSharp(monaco, model, props.csharpHarness)
+    if (editor.value) detachCSharp = attachCSharp(monaco, model, props.csharpHarness, () => (analysis.value = 'ready'))
+    else analysis.value = 'off'
   }
 })
 
@@ -94,7 +98,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="code-editor">
+  <div class="code-editor" :data-analysis="analysis">
     <p v-if="loading" class="editor-status" role="status">Loading the editor…</p>
     <p v-if="failed" class="editor-status status-bad" role="alert">The editor failed to load. Check your connection and reload.</p>
     <div ref="container" class="editor-surface" data-testid="code-editor"></div>
