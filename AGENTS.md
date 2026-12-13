@@ -13,3 +13,17 @@
 - Drive Monaco in e2e by seeding a draft in IndexedDB and reloading (see `setCode` in `e2e/workspace.spec.ts`). Typing long code triggers auto-closing brackets, and synthetic paste only works in Chromium.
 - `.ts` files run directly in Node (type stripping): use only erasable syntax. `erasableSyntaxOnly` enforces this.
 - After pushing, `npm run ci:report` waits for CI and prints only the failures.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `MrCull/KataCache`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `CONTEXT.md`, with `docs/decisions.md` as the decision record. See `docs/agents/domain.md`.
