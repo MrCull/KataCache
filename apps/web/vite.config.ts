@@ -14,6 +14,7 @@ export default defineConfig({
   define: {
     __RUNNER_ORIGIN__: JSON.stringify(runnerOrigin),
     __APP_BUILD__: JSON.stringify(process.env.BUILD_ID ?? 'dev'),
+    __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
   },
   build: { target: 'es2023', sourcemap: true },
   plugins: [vue(), emitSwaConfig(() => webConfig({ runnerOrigin }))],
