@@ -21,6 +21,11 @@ test('the catalogue finds Pair sum by its alias and shows an empty state', async
   await expect(page.getByRole('link', { name: 'Pair sum' })).toHaveAttribute('href', '/solve/pair-sum/csharp')
 })
 
+test('every page shows which build is running', async ({ page }) => {
+  await page.goto('/challenges')
+  await expect(page.getByTestId('build-version')).toHaveText(/^\S{1,7} · \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/)
+})
+
 test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()

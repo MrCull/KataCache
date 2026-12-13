@@ -98,6 +98,14 @@ main {
   max-width: 72rem;
   margin: 0 auto;
 }
+.site-footer {
+  padding: 1.5rem var(--space) 0.75rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.7rem;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
 main:focus {
   outline: none;
 }
