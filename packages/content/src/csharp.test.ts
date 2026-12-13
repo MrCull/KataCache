@@ -24,4 +24,12 @@ describe('C# reference harness generation', async () => {
     for (const c of challenges) expect(program).toContain(`["${c.meta.id}"] =`)
     expect(program).toContain('using System.Collections.Generic;')
   })
+
+  it('compiles each starter style beside the reference', () => {
+    const src = challengeSource(byId('pair-sum'))
+    expect(src).toContain('public class Starter_standard')
+    expect(src).toContain('public class Starter_arrow')
+    expect(src).toContain('public int[] PairSum(int[] numbers, int target) =>')
+    expect(src).toMatch(/\{\n\s*throw new NotImplementedException\(\);\n\s*\}/)
+  })
 })
