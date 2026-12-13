@@ -21,6 +21,19 @@ test('the catalogue finds Pair sum by its alias and shows an empty state', async
   await expect(page.getByRole('link', { name: 'Pair sum' })).toHaveAttribute('href', '/solve/pair-sum/csharp')
 })
 
+test('the catalogue offers Language before Difficulty, and a language filter hides each card\'s languages', async ({ page }) => {
+  await page.goto('/challenges')
+  const filters = page.getByRole('search').getByRole('combobox')
+  await expect(filters.nth(0)).toHaveAccessibleName('Language')
+  await expect(filters.nth(1)).toHaveAccessibleName('Difficulty')
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Pair sum' }) })
+  await expect(card).toContainText('C# / JavaScript / TypeScript')
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('csharp')
+  await expect(page).toHaveURL(/lang=csharp/)
+  await expect(card).toBeVisible()
+  await expect(card).not.toContainText('JavaScript')
+})
+
 test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()

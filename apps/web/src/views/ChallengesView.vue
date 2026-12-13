@@ -105,7 +105,10 @@ onMounted(async () => {
           </span>
         </div>
         <p class="summary">{{ e.summary }}</p>
-        <p class="meta">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(' / ') }} · {{ e.topics.join(', ') }}</p>
+        <p class="meta">
+          <!-- A language filter already says which language every card supports. -->
+          <template v-if="!lang">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(' / ') }} · </template>{{ e.topics.join(', ') }}
+        </p>
       </li>
     </ul>
   </template>
