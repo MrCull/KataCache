@@ -2,13 +2,12 @@
  * C# IntelliSense for Monaco: live diagnostics (squiggles) and completion,
  * computed by Roslyn in a worker on the app origin (see cs-analysis.worker.ts).
  */
+import { parseAnalysisCompletions, parseAnalysisDiagnostics, type AnalysisCompletionKind } from '@practice/contracts'
 import { csharpSolution } from '@practice/judge'
 import type { AnalysisReply, AnalysisRequest } from './cs-analysis.worker.ts'
 import type { monaco as Monaco } from './monaco.ts'
 
 type Api = typeof Monaco
-type AnalysisDiagnostic = { line: number; column: number; endLine: number; endColumn: number; severity: 'error' | 'warning'; message: string }
-type AnalysisCompletion = { label: string; kind: string; detail: string }
 
 const DIAGNOSTICS_DELAY_MS = 400
 const OWNER = 'csharp-analysis'
@@ -42,7 +41,7 @@ function request(model: Monaco.editor.ITextModel) {
   return { harness: harnesses.get(model.uri.toString()) ?? '', source: wrapped.text, lineOffset: wrapped.lineOffset }
 }
 
-const KINDS: Record<string, keyof typeof Monaco.languages.CompletionItemKind> = {
+const KINDS: Record<AnalysisCompletionKind, keyof typeof Monaco.languages.CompletionItemKind> = {
   method: 'Method',
   property: 'Property',
   constant: 'Constant',
@@ -69,12 +68,13 @@ function registerCompletion(monaco: Api) {
     async provideCompletionItems(model, position) {
       if (!harnesses.has(model.uri.toString())) return { suggestions: [] }
       const reply = await analyse({ kind: 'complete', ...request(model), line: position.lineNumber, column: position.column })
-      if (!reply.ok) return { suggestions: [] }
+      const items = reply.ok ? parseAnalysisCompletions(reply.result) : null
+      if (!items) return { suggestions: [] }
       const word = model.getWordUntilPosition(position)
       const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn)
-      const suggestions = (reply.result as AnalysisCompletion[]).map((c) => ({
+      const suggestions = items.map((c) => ({
         label: c.label,
-        kind: monaco.languages.CompletionItemKind[KINDS[c.kind] ?? 'Text'],
+        kind: monaco.languages.CompletionItemKind[KINDS[c.kind]],
         detail: c.detail,
         insertText: c.label,
         range,
@@ -95,13 +95,15 @@ export function attachCSharp(monaco: Api, model: Monaco.editor.ITextModel, harne
   async function check() {
     const version = model.getVersionId()
     const reply = await analyse({ kind: 'diagnostics', ...request(model) })
-    if (disposed || model.isDisposed() || model.getVersionId() !== version || !reply.ok) return
+    if (disposed || model.isDisposed() || model.getVersionId() !== version) return
+    const diagnostics = reply.ok ? parseAnalysisDiagnostics(reply.result) : null
+    if (!diagnostics) return
     const lines = model.getLineCount()
     const clamp = (line: number) => Math.min(Math.max(line, 1), lines)
     monaco.editor.setModelMarkers(
       model,
       OWNER,
-      (reply.result as AnalysisDiagnostic[]).map((d) => ({
+      diagnostics.map((d) => ({
         startLineNumber: clamp(d.line),
         startColumn: d.column,
         endLineNumber: clamp(d.endLine),
