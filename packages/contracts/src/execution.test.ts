@@ -34,6 +34,18 @@ describe('execute requests', () => {
   })
 })
 
+describe('C# requests', () => {
+  const cs = { ...request, language: 'csharp', csharp: { harness: 'public static class __Harness {}', lineOffset: 9 } }
+  it('accepts a C# request with its harness', () => {
+    expect(parseExecuteOrCancel(cs)).toEqual(cs)
+  })
+  it('requires the harness for C# and forbids it for JavaScript', () => {
+    const { csharp: _harness, ...noHarness } = cs
+    expect(parseExecuteOrCancel(noHarness)).toBeNull()
+    expect(parseExecuteOrCancel({ ...request, csharp: cs.csharp })).toBeNull()
+  })
+})
+
 describe('execution events', () => {
   const result = { kind: 'caseResult', protocolVersion: 1, runId: 'r1', caseId: 'a', outcome: 'returned', value: [0, 1], stdout: '', durationMs: 1.5 }
   it('accepts a returned result and requires its value', () => {
@@ -50,6 +62,12 @@ describe('execution events', () => {
     expect(parseExecutionEvent({ ...rest, outcome: 'threw', error: 'TypeError: x' })?.kind).toBe('caseResult')
     expect(parseExecutionEvent({ ...rest, outcome: 'threw' })).toBeNull()
   })
+  it('accepts bounded compile diagnostics', () => {
+    const ok = { kind: 'compileFailed', protocolVersion: 1, runId: 'r1', diagnostics: [{ line: 2, column: 5, message: 'CS0029: nope' }] }
+    expect(parseExecutionEvent(ok)).toEqual(ok)
+    expect(parseExecutionEvent({ ...ok, diagnostics: [{ line: -1, column: 1, message: 'x' }] })).toBeNull()
+  })
+
   it('only accepts known failure reasons', () => {
     expect(parseExecutionEvent({ kind: 'runFailed', protocolVersion: 1, runId: 'r1', reason: 'busy' })?.kind).toBe('runFailed')
     expect(parseExecutionEvent({ kind: 'runFailed', protocolVersion: 1, runId: 'r1', reason: 'other' })).toBeNull()

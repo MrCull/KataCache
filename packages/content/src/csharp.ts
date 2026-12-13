@@ -11,109 +11,14 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { csType, judgeSuite, parseType, pascal, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
+import { CSHARP_HELPERS, CSHARP_USINGS, csharpInvocation, judgeSuite, type CaseReport, type SuiteResult } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
-
-export const CSHARP_USINGS = ['System', 'System.Collections.Generic', 'System.Linq', 'System.Text']
-
-const HELPERS = `
-public class ListNode
-{
-    public int val;
-    public ListNode? next;
-    public ListNode(int val = 0, ListNode? next = null) { this.val = val; this.next = next; }
-}
-
-public class TreeNode
-{
-    public int val;
-    public TreeNode? left;
-    public TreeNode? right;
-    public TreeNode(int val = 0, TreeNode? left = null, TreeNode? right = null) { this.val = val; this.left = left; this.right = right; }
-}
-
-public static class Codec
-{
-    const int MaxNodes = 200_000;
-
-    public static T Json<T>(JsonElement e) => JsonSerializer.Deserialize<T>(e.GetRawText())!;
-
-    public static ListNode? List(JsonElement e)
-    {
-        var values = e.EnumerateArray().Select(v => v.GetInt32()).ToArray();
-        ListNode? head = null;
-        for (int i = values.Length - 1; i >= 0; i--) head = new ListNode(values[i], head);
-        return head;
-    }
-
-    public static TreeNode? Tree(JsonElement e)
-    {
-        var values = e.EnumerateArray().ToArray();
-        if (values.Length == 0) return null;
-        var root = new TreeNode(values[0].GetInt32());
-        var queue = new List<TreeNode> { root };
-        int i = 1;
-        for (int q = 0; q < queue.Count && i < values.Length; q++)
-        {
-            var node = queue[q];
-            if (i < values.Length && values[i].ValueKind != JsonValueKind.Null) queue.Add(node.left = new TreeNode(values[i].GetInt32()));
-            i++;
-            if (i < values.Length && values[i].ValueKind != JsonValueKind.Null) queue.Add(node.right = new TreeNode(values[i].GetInt32()));
-            i++;
-        }
-        return root;
-    }
-
-    public static JsonNode? Out<T>(T value) => JsonSerializer.SerializeToNode(value);
-
-    public static JsonNode Out(ListNode? head)
-    {
-        var array = new JsonArray();
-        var seen = new HashSet<ListNode>(ReferenceEqualityComparer.Instance);
-        for (var node = head; node != null; node = node.next)
-        {
-            if (!seen.Add(node)) throw new InvalidOperationException("The returned list has a cycle.");
-            if (seen.Count > MaxNodes) throw new InvalidOperationException("The returned list is too long.");
-            array.Add(node.val);
-        }
-        return array;
-    }
-
-    public static JsonNode Out(TreeNode? root)
-    {
-        var values = new List<int?>();
-        var seen = new HashSet<TreeNode>(ReferenceEqualityComparer.Instance);
-        var queue = new List<TreeNode?> { root };
-        for (int q = 0; q < queue.Count; q++)
-        {
-            var node = queue[q];
-            if (node == null) { values.Add(null); continue; }
-            if (!seen.Add(node)) throw new InvalidOperationException("The returned tree reaches the same node twice.");
-            if (seen.Count > MaxNodes) throw new InvalidOperationException("The returned tree is too large.");
-            values.Add(node.val);
-            queue.Add(node.left);
-            queue.Add(node.right);
-        }
-        while (values.Count > 0 && values[^1] == null) values.RemoveAt(values.Count - 1);
-        var array = new JsonArray();
-        foreach (var v in values) array.Add(v is int n ? JsonValue.Create(n) : null);
-        return array;
-    }
-}
-`
-
-function decoder(type: ValueType, arg: string): string {
-  if (type.kind === 'list') return `Codec.List(${arg})`
-  if (type.kind === 'tree') return `Codec.Tree(${arg})`
-  return `Codec.Json<${csType(type)}>(${arg})`
-}
 
 const ns = (id: string) => 'Challenge_' + id.replaceAll('-', '_')
 
 /** C# source for one challenge: its reference inside a Solution class, plus a runner. */
 export function challengeSource(challenge: LoadedChallenge): string {
   const { meta } = challenge
-  const args = meta.entry.parameters.map((p, i) => decoder(parseType(p.type) as ValueType, `a[${i}]`)).join(', ')
   const body = challenge.references.csharp!.trimEnd().replace(/^/gm, '        ')
   return `namespace ${ns(meta.id)}
 {
@@ -124,7 +29,7 @@ ${body}
 
     public static class Runner
     {
-        public static JsonNode? Run(JsonElement[] a) => Codec.Out(new Solution().${pascal(meta.entry.name)}(${args}));
+        public static JsonNode? Run(JsonElement[] a) => ${csharpInvocation(meta, 'Solution')};
     }
 }
 `
@@ -159,7 +64,7 @@ foreach (var challenge in manifest.RootElement.EnumerateObject())
 }
 File.WriteAllText(args[1], output.ToJsonString());
 
-${HELPERS}
+${CSHARP_HELPERS}
 
 ${challenges.map(challengeSource).join('\n')}`
 }

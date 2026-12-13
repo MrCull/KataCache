@@ -23,7 +23,8 @@
     "prepare": "husky",
     "ci:report": "bash scripts/ci-report.sh",
     "challenge:check:csharp": "node packages/content/src/cli.ts check-csharp",
-    "challenge:new": "node packages/content/src/cli.ts new"
+    "challenge:new": "node packages/content/src/cli.ts new",
+    "build:dotnet": "node scripts/build-dotnet.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
