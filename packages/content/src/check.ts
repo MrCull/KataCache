@@ -1,6 +1,6 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
-import { codecsFor, declarationsFor, judgeSuite, parseType, starters, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
+import { FUNCTION_STYLES, codecsFor, convertStyle, declarationsFor, judgeSuite, parseType, starterFor, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 import { compileTypeScript } from './typescript.ts'
 
@@ -111,12 +111,26 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     }
   }
 
-  // Generated starters must compile but must not already solve the problem.
-  const starter = starters(challenge.meta)
-  const tsStarter = compileTypeScript(starter.typescript.replace('// Your code here', 'throw new Error("todo")'), declarationsFor(challenge.meta))
-  if (!tsStarter.js) lines.push({ level: 'error', message: `${id}: generated TypeScript starter does not compile – ${tsStarter.diagnostics.join('; ')}` })
-  const jsStarter = await runJsSuite(challenge, starter.javascript)
-  if (jsStarter.score === 100) lines.push({ level: 'error', message: `${id}: the empty starter already passes every case` })
+  // Generated starters, in every style, must compile but must not already solve the problem.
+  for (const { style, label: name } of FUNCTION_STYLES.typescript) {
+    const label = style === 'standard' ? '' : ` ${name}`
+    const ts = starterFor(challenge.meta, 'typescript', style)
+    const tsStarter = compileTypeScript(ts.replace('// Your code here', 'throw new Error("todo")'), declarationsFor(challenge.meta))
+    if (!tsStarter.js) lines.push({ level: 'error', message: `${id}: generated TypeScript${label} starter does not compile – ${tsStarter.diagnostics.join('; ')}` })
+    const jsStarter = await runJsSuite(challenge, starterFor(challenge.meta, 'javascript', style))
+    if (jsStarter.score === 100) lines.push({ level: 'error', message: `${id}: the empty${label} starter already passes every case` })
+  }
+
+  // The style toggle's conversion keeps the references working as arrow functions.
+  for (const language of ['javascript', 'typescript'] as const) {
+    const source = challenge.references[language]
+    if (!source) continue
+    const arrow = convertStyle(source, language, challenge.meta.entry.name, 'arrow')
+    if (arrow === null) continue
+    const js = language === 'typescript' ? compileTypeScript(arrow, declarationsFor(challenge.meta)).js : arrow
+    const result = js ? await runJsSuite(challenge, js) : null
+    if (result?.score !== 100) lines.push({ level: 'error', message: `${id}: the ${language} reference fails once converted to an arrow function` })
+  }
 
   for (const problem of overBudget(challenge))
     lines.push({ level: 'error', message: `${id}: ${problem}; keep lists and trees within ${RECURSION_BUDGET} levels so recursive solutions pass` })

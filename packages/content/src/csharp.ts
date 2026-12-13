@@ -11,22 +11,37 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CSHARP_HELPERS, CSHARP_USINGS, csharpInvocation, judgeSuite, type CaseReport, type SuiteResult } from '@practice/judge'
+import { CSHARP_HELPERS, CSHARP_USINGS, FUNCTION_STYLES, csharpInvocation, judgeSuite, starterFor, type CaseReport, type SuiteResult } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 
 const ns = (id: string) => 'Challenge_' + id.replaceAll('-', '_')
 
-/** C# source for one challenge: its reference inside a Solution class, plus a runner. */
+const indent = (code: string) => code.trimEnd().replace(/^/gm, '        ')
+
+/** Each starter style in its own class, so the build proves they compile (the block one with a throw added). */
+function starterClasses(challenge: LoadedChallenge): string {
+  return FUNCTION_STYLES.csharp.map(({ style }) => {
+    const code = starterFor(challenge.meta, 'csharp', style).replace(/^(\s*)\/\/ Your code here$/m, '$1throw new NotImplementedException();')
+    return `
+    public class Starter_${style}
+    {
+${indent(code)}
+    }
+`
+  }).join('')
+}
+
+/** C# source for one challenge: its reference inside a Solution class, the starters, plus a runner. */
 export function challengeSource(challenge: LoadedChallenge): string {
   const { meta } = challenge
-  const body = challenge.references.csharp!.trimEnd().replace(/^/gm, '        ')
+  const body = indent(challenge.references.csharp!)
   return `namespace ${ns(meta.id)}
 {
     public class Solution
     {
 ${body}
     }
-
+${starterClasses(challenge)}
     public static class Runner
     {
         public static JsonNode? Run(JsonElement[] a) => ${csharpInvocation(meta, 'Solution')};

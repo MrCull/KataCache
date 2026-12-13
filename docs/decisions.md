@@ -66,6 +66,22 @@ Then the first ten challenges, then batches.
 
 - C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience.
 
+## 13 December 2026: function style toggle
+
+- **The solve page has a function style toggle**, asked for by the owner. JavaScript and TypeScript switch between `export function f(…) {…}` and `export const f = (…) => {…}`. C# switches between a block-bodied method and an expression-bodied one (`public T F(…) => …;`), which is the idiomatic C# "lambda" for a member and keeps recursion and the harness call unchanged. A `Func<…>` field was rejected: a field initialiser can't call itself, so recursive solutions would break. Styles are listed per language in `FUNCTION_STYLES` (`packages/judge/src/starters.ts`), so a future language adds its own.
+- **Conversion is offered only when it keeps the code's meaning.** An untouched starter swaps for the other starter. Otherwise the entry point is rewritten in place (JS/TS: not when the body uses `this` or `arguments`; C#: only a single `return` or `throw`, with no comments). Anything else asks before replacing the code with the starter. The last choice per language is saved on the device and used for new starters and Reset.
+- **No harness change.** The JS runner reads the export by name and the C# harness calls `new Solution().F(…)`, both indifferent to the style. `challenge:check` runs every JS/TS reference converted to an arrow function, `challenge:check:csharp` compiles both C# starters, and e2e runs an expression-bodied C# solution in the browser runner.
+
+## 13 December 2026: faster CI
+
+PRs took about 5 minutes to go green and 7 to 8 minutes including the preview deploy, all in one serial `test` job.
+
+- **Parallel jobs.** `checks` (lint, typecheck, unit tests, challenge check), one `e2e` job per browser and `csharp` run side by side. Each runner has 4 vCPUs and Playwright uses 2 workers, so three browser jobs run e2e about three times as wide. A small `test` job aggregates `checks` and `e2e`, so the ruleset's required `test` and `csharp` checks are unchanged.
+- **All three browsers still run on every PR.** In parallel they cost no extra wall time, and WebKit and Firefox have caught real bugs, so nothing was cut.
+- **Caching.** The published C# builds (`apps/runner/public/dotnet`, and since the IntelliSense PR `apps/web/public/dotnet`) are cached by a hash of `src/dotnet/**` and `scripts/build-dotnet.mjs` (`.github/actions/dotnet-runner`), which skips the ~45 s .NET publish and the SDK install. A new 11.0.x patch SDK is picked up only when those files change; bump the key's SDK line to force a rebuild. Playwright browsers are cached per browser and version; their system packages are still installed each run.
+- **PR previews deploy beside the tests**, not after them, and reuse the cached C# runner. They are throwaway sites, so an untested preview is acceptable. Production still deploys only after `test` and `csharp` pass. The deploy steps live in the reusable `.github/workflows/deploy.yml`.
+- **Not done:** path filters for docs-only PRs (rare here, and a filter job would delay every other PR), and Chromium-only PRs (no time saved once browsers run in parallel).
+
 ## 13 December 2026: C# IntelliSense on the app origin
 
 - **Live C# diagnostics and completion** come from Roslyn in a worker on the app origin (`src/dotnet/CSharpAnalysis`, `apps/web/src/editor/cs-analysis.worker.ts`), as the brief asks. It only analyses: it has no emit, load or run path. Completion uses Roslyn's semantic model directly (members after a dot, including LINQ extension methods; names in scope and keywords otherwise) rather than the heavier Roslyn Features/Workspaces completion service.

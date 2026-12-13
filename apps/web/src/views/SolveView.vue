@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { LANGUAGES, csharpHarness, declarationsFor, type Language } from '@practice/judge'
+import { LANGUAGES, csharpHarness, declarationsFor, starterFor, type FunctionStyle, type Language } from '@practice/judge'
 import { findEntry, loadPack, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import MarkdownBlock from '../components/MarkdownBlock.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
+import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
 import PlainEditor from '../editor/PlainEditor.vue'
 import { deleteDraft, getDraft, getProgress, requestPersistence, saveDraft, setSetting, storageAvailable } from '../storage/db.ts'
 import { useRun, type RunMode } from '../workspace/useRun.ts'
+import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { runner } from '../runner/session.ts'
 
 const props = defineProps<{ id: string; language: string }>()
@@ -65,8 +67,9 @@ async function open() {
     hintsShown.value = 0
     if (runnable.value || (LANGUAGES as readonly string[]).includes(props.language)) {
       const key: [string, number, Language] = [loaded.meta.id, loaded.meta.revision, props.language as Language]
-      const [draft, progress] = await Promise.all([getDraft(key), getProgress(key)])
-      source.value = draft?.source ?? loaded.starters[props.language as Language] ?? ''
+      const lang = props.language as Language
+      const [draft, progress, style] = await Promise.all([getDraft(key), getProgress(key), preferredStyle(lang)])
+      source.value = draft?.source ?? starterFor(loaded.meta, lang, style)
       best.value = progress?.best ?? null
     }
     load.value = { kind: 'ready', entry, pack: loaded }
@@ -112,8 +115,16 @@ async function reset() {
   if (!pack.value || !draftKey.value) return
   if (!confirm('Replace your code with the starter? Your current code will be lost.')) return
   await deleteDraft(draftKey.value)
-  source.value = pack.value.starters[language.value]
+  source.value = starterFor(pack.value.meta, language.value, await preferredStyle(language.value))
   await persist()
+}
+
+function chooseStyle(style: FunctionStyle) {
+  if (!pack.value) return
+  const next = switchStyle(source.value, pack.value.meta, language.value, style, (message) => confirm(message))
+  if (next === null) return
+  void rememberStyle(language.value, style)
+  if (next !== source.value) onChange(next)
 }
 
 function go(mode: RunMode) {
@@ -224,6 +235,7 @@ function switchLanguage(next: Language) {
           <button type="button" :disabled="busy()" class="primary" data-testid="submit" title="Ctrl/Cmd+Shift+Enter" @click="go('submit')">Submit</button>
           <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
           <button type="button" :disabled="busy()" @click="reset">Reset</button>
+          <FunctionStyleToggle :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
           <span class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">{{ saveText }}</span>
         </div>
         <p v-if="usePlainEditor" class="muted">

@@ -137,6 +137,39 @@ test('C# compile errors are shown on the learner’s line, then the reference pa
   await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 60_000 })
 })
 
+test('the function style toggle switches between a function and an arrow function', async ({ page }) => {
+  await page.goto('/solve/pair-sum/typescript')
+  const asFunction = page.getByTestId('function-style-standard')
+  const asArrow = page.getByTestId('function-style-arrow')
+  await expect(asFunction).toHaveAttribute('aria-pressed', 'true')
+
+  // An untouched starter swaps for the other starter, and the choice is remembered.
+  await asArrow.click()
+  await expect.poll(() => editorText(page)).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
+  await expect(asArrow).toHaveAttribute('aria-pressed', 'true')
+  page.once('dialog', (d) => void d.accept())
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await expect.poll(() => editorText(page)).toContain('export const pairSum = (')
+
+  // A working solution converts in place and still passes.
+  await setCode(page, referenceTs)
+  await expect(asFunction).toHaveAttribute('aria-pressed', 'true')
+  await asArrow.click()
+  await expect.poll(() => editorText(page)).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
+  await expect.poll(() => editorText(page)).toContain('const next = new Map<number, number>()')
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Score 100')
+
+  // Code that can't be converted safely is only replaced if the learner agrees.
+  const expressionBody = 'export const pairSum = (numbers: number[], target: number): number[] => [numbers.length, target]\n'
+  await setCode(page, expressionBody)
+  let asked = ''
+  page.once('dialog', (d) => ((asked = d.message()), void d.dismiss()))
+  await asFunction.click()
+  await expect.poll(() => asked).toContain('can’t be converted')
+  await expect.poll(() => editorText(page)).toContain('=> [numbers.length, target]')
+})
+
 test.describe('C# IntelliSense', () => {
   test.skip(!existsSync('apps/web/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'App built without .NET.')
 

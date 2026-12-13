@@ -24,7 +24,8 @@
     "ci:report": "bash scripts/ci-report.sh",
     "challenge:check:csharp": "node packages/content/src/cli.ts check-csharp",
     "challenge:new": "node packages/content/src/cli.ts new",
-    "build:dotnet": "node scripts/build-dotnet.mjs"
+    "build:dotnet": "node scripts/build-dotnet.mjs",
+    "smoke": "playwright test -c playwright.live.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

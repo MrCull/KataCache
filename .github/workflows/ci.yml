@@ -14,10 +14,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  # Fast checks that need no build. e2e and csharp run beside it, not after it.
+  checks:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,27 +32,64 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run challenge:check
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+
+  # One job per browser, so the three run side by side (each runner has 2 Playwright workers).
+  e2e:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: '11.0.x'
-      - run: npm run build:dotnet
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/dotnet-runner
       - run: npm run build
+      - id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.pw.outputs.version }}
       # The runner image lists packages.microsoft.com as an apt source, which sometimes
       # answers 403 and fails the whole install. Playwright's deps come from Ubuntu's own mirrors.
       - name: Drop the Microsoft apt source
         run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f || true
-      - run: npx playwright install --with-deps
-      - run: npm run e2e
+      # Downloads the browser only on a cache miss; the system packages it needs are always installed.
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.browser }}
         env:
           REQUIRE_CSHARP: '1'
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.browser }}
           path: test-results/
           retention-days: 7
 
-  # C# references: built and run with the .NET SDK (the browser C# runtime comes later).
+  # The required status check: passes only when the checks and every browser passed.
+  test:
+    needs: [checks, e2e]
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHECKS: ${{ needs.checks.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "checks: $CHECKS, e2e: $E2E"
+          [ "$CHECKS" = success ] && [ "$E2E" = success ]
+
+  # C# references: built and run with the .NET SDK.
   csharp:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
@@ -92,17 +130,36 @@ jobs:
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           echo "close=$close" >> "$GITHUB_OUTPUT"
 
-  # Production on main; a preview pair (runner + app) for PRs from this repo.
-  deploy:
-    needs: [test, csharp, deploy-gate]
-    if: needs.deploy-gate.outputs.deploy == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  # PR previews are throwaway, so they deploy beside the tests instead of after them.
+  preview:
+    needs: deploy-gate
+    if: needs.deploy-gate.outputs.deploy == 'true' && github.event_name == 'pull_request'
     permissions:
       contents: read
       pull-requests: write # the SWA action comments the preview URL on the PR
-    env:
-      IS_PRODUCTION: ${{ github.event_name == 'push' }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      production: false
+    secrets: inherit
+
+  # Production deploys only once everything passed.
+  deploy:
+    needs: [test, csharp, deploy-gate]
+    if: needs.deploy-gate.outputs.deploy == 'true' && github.event_name == 'push'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      production: true
+    secrets: inherit
+
+  # Solves one challenge per runtime on kata-cache.com once production has deployed.
+  smoke:
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,51 +169,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run content:build
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: Drop the Microsoft apt source
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f || true
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          dotnet-version: '11.0.x'
-      - run: npm run build:dotnet
-
-      # 1. Runner first, so a new app never points at an older runner.
-      - name: Build runner
-        env:
-          # Production: only the real app may frame the runner.
-          # Previews: any azurestaticapps.net page (throwaway preview sites only).
-          APP_ORIGINS: ${{ env.IS_PRODUCTION == 'true' && (vars.APP_ORIGINS || 'https://kata-cache.com') || 'https://*.azurestaticapps.net' }}
-          BUILD_ID: ${{ github.sha }}
-        run: npm run build -w @practice/runner
-      - name: Deploy runner
-        id: runner
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN_RUNNER }}
-          repo_token: ${{ github.token }}
-          action: upload
-          app_location: apps/runner/dist
-          output_location: ''
-          skip_app_build: true
-          skip_api_build: true
-
-      # 2. App, built against the runner origin that was just deployed.
-      - name: Resolve runner origin
-        env:
-          RUNNER_URL: ${{ steps.runner.outputs.static_web_app_url }}
-        run: echo "RUNNER_ORIGIN=$(node -e 'console.log(new URL(process.env.RUNNER_URL).origin)')" >> "$GITHUB_ENV"
-      - name: Build app
-        env:
-          BUILD_ID: ${{ github.sha }}
-        run: npm run build -w @practice/web
-      - name: Deploy app
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN_APP }}
-          repo_token: ${{ github.token }}
-          action: upload
-          app_location: apps/web/dist
-          output_location: ''
-          skip_app_build: true
-          skip_api_build: true
+          name: smoke-results
+          path: test-results/
+          retention-days: 7
 
   close-previews:
     needs: deploy-gate
