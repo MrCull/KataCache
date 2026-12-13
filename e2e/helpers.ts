@@ -7,6 +7,8 @@ import { expect } from './fixtures.ts'
  * between Chromium, Firefox and WebKit; long typing triggers auto-closing.)
  */
 export async function setCode(page: Page, code: string, revision = 1) {
+  // Let C# analysis finish loading first: reloading mid-download makes WebKit log the aborted fetches as errors.
+  await expect(page.locator('.code-editor[data-analysis="loading"]')).toHaveCount(0, { timeout: 60_000 })
   const match = /\/solve\/([^/]+)\/([^/?#]+)/.exec(page.url())!
   await page.evaluate(
     ([challengeId, language, source, revision]) =>
