@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
 import { editorText, setCode } from './helpers.ts'
 
 const reference = readFileSync('challenges/algorithms/pair-sum/reference/solution.js', 'utf8')
 const referenceTs = readFileSync('challenges/algorithms/pair-sum/reference/solution.ts', 'utf8')
+const referenceCs = readFileSync('challenges/algorithms/pair-sum/reference/solution.cs', 'utf8')
 const reusesIndex = readFileSync('challenges/algorithms/pair-sum/checks/wrong-reuses-index.js', 'utf8')
 
 
@@ -118,8 +119,18 @@ test('helper classes are known to the editor: TreeNode members complete', async 
   await expect(suggest.locator('.monaco-list-row .label-name', { hasText: /^left$/ })).toBeVisible()
 })
 
-test('C# is listed but explained as coming soon', async ({ page }) => {
+test('C# compile errors are shown on the learner’s line, then the reference passes', async ({ page }) => {
+  test.skip(!existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'Runner built without .NET.')
   await page.goto('/solve/pair-sum/csharp')
-  await expect(page.getByTestId('language-coming')).toContainText('C# support is on its way')
-  await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
+  await expect.poll(() => editorText(page)).toContain('public int[] PairSum(int[] numbers, int target)')
+  await setCode(page, 'public int[] PairSum(int[] numbers, int target)\n{\n    int total = "ten";\n    return [];\n}')
+  await page.getByTestId('run-examples').click()
+  const errors = page.getByTestId('compile-errors')
+  await expect(errors).toContainText('nothing ran', { timeout: 60_000 })
+  await expect(errors.getByRole('button', { name: 'Line 3' })).toBeVisible()
+  await expect(errors).toContainText('CS0029')
+
+  await setCode(page, referenceCs)
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 60_000 })
 })

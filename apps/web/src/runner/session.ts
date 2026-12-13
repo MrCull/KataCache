@@ -73,10 +73,13 @@ export function startRun(
   connection: RunnerConnection,
   request: {
     runId: string
+    language: 'javascript' | 'csharp'
     source: string
     entry: string
     cases: { caseId: string; args: unknown[] }[]
     codecs: { params: WireCodec[]; returns: WireCodec }
+    /** C# only: the generated harness and the wrapper's line offset. */
+    csharp?: { harness: string; lineOffset: number }
   },
   onCase: (m: CaseResultMessage) => void,
 ): RunHandle {
@@ -85,7 +88,6 @@ export function startRun(
   const done = connection.execute(
     {
       ...request,
-      language: 'javascript',
       limits: { executionMs: LIMITS.executionMs, outputBytes: LIMITS.outputBytes, memoryBytes: LIMITS.memoryBytes },
     },
     onCase,

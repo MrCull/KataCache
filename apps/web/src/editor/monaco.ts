@@ -1,9 +1,10 @@
 /**
  * Monaco, loaded only when a workspace opens. Self-hosted workers, only the
- * editor features and the JS/TS language service we use.
+ * editor features, the JS/TS language service and C# syntax highlighting.
  */
 import * as monaco from 'monaco-editor/editor/editor.api'
 import 'monaco-editor/features/register.all'
+import 'monaco-editor/languages/definitions/csharp/register'
 import 'monaco-editor/languages/definitions/javascript/register'
 import 'monaco-editor/languages/definitions/typescript/register'
 import {

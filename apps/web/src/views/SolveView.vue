@@ -15,8 +15,9 @@ const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
 const LANGUAGE_NAMES: Record<Language, string> = { csharp: 'C#', javascript: 'JavaScript', typescript: 'TypeScript' }
-/** Languages that can run today. C# joins when the .NET pipeline lands. */
-const RUNNABLE: Language[] = ['javascript', 'typescript']
+/** Languages that can run today. */
+const RUNNABLE: Language[] = ['csharp', 'javascript', 'typescript']
+const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', typescript: 'ts' }
 
 type Load =
   | { kind: 'loading' }
@@ -37,7 +38,7 @@ const { state, resultSource, run, stop, busy } = useRun()
 const usePlainEditor = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches
 
 const language = computed(() => props.language as Language)
-const editorLanguage = computed(() => (language.value === 'typescript' ? 'typescript' : 'javascript'))
+const editorLanguage = computed(() => (knownLanguage.value ? language.value : 'javascript'))
 const knownLanguage = computed(() => (LANGUAGES as readonly string[]).includes(props.language))
 const pack = computed(() => (load.value.kind === 'ready' ? load.value.pack : null))
 const declared = computed(() => pack.value?.meta.languages ?? [])
@@ -52,7 +53,7 @@ const draftKey = computed(() =>
   pack.value ? ([pack.value.meta.id, pack.value.meta.revision, language.value] as [string, number, Language]) : null,
 )
 const modelUri = computed(() =>
-  pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${language.value === 'typescript' ? 'ts' : 'js'}` : '',
+  pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${EXTENSIONS[language.value] ?? 'js'}` : '',
 )
 
 async function open() {
@@ -123,11 +124,11 @@ function go(mode: RunMode) {
     mode,
     pack: current.pack,
     packHash: current.entry.pack,
-    language: language.value as 'javascript' | 'typescript',
+    language: language.value,
     source: source.value,
     compile: async () => {
       if (editor && 'compile' in editor) return editor.compile()
-      return { js: source.value, diagnostics: [] } // plain editor: JS runs as typed; TS needs the desktop editor
+      return { js: source.value, diagnostics: [] } // plain editor: JS runs as typed; TS needs the desktop editor (C# never gets here)
     },
     onRecorded: (b) => (best.value = b),
   })

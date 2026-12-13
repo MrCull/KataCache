@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { monaco as Monaco } from './monaco.ts'
 
-const props = defineProps<{ modelUri: string; language: 'javascript' | 'typescript'; value: string; declarations: string }>()
+const props = defineProps<{ modelUri: string; language: 'csharp' | 'javascript' | 'typescript'; value: string; declarations: string }>()
 const emit = defineEmits<{ change: [value: string]; run: []; submit: []; ready: [] }>()
 
 const container = ref<HTMLDivElement>()
@@ -32,7 +32,7 @@ onMounted(async () => {
     automaticLayout: true,
     minimap: { enabled: false },
     fontSize: 14,
-    tabSize: 2,
+    tabSize: props.language === 'csharp' ? 4 : 2,
     scrollBeyondLastLine: false,
     fixedOverflowWidgets: true,
     ariaLabel: `Code editor, ${props.language}. Press Ctrl+M (or Cmd+Ctrl+M) to let Tab move focus out of the editor.`,
