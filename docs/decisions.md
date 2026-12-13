@@ -48,7 +48,7 @@ Then the first ten challenges, then batches.
 - **JS/TS first.** JavaScript and TypeScript Pair sum ship before C#, because QuickJS comes from npm and the agent workspace can't reach .NET yet. C# plugs into the same runner protocol, judge and storage.
 - **TypeScript is checked and emitted in the app**, by Monaco's TS worker (TypeScript 5.9.3, bundled with Monaco 0.58). Only plain JavaScript crosses into the runner. The content checker uses the repo's TypeScript 6.0 with the same strict options. Analysis never executes code.
 - **Inline styles allowed in the app's CSP** (`style-src 'self' 'unsafe-inline'`), because Monaco creates styles at runtime. `script-src`, `img-src`, `font-src` and `connect-src` stay `'self'`, so injected CSS can't send data anywhere else. The runner's CSP is unchanged.
-- **The default language is JavaScript** until C# is runnable. The brief's default of C# applies once C# works.
+- **The default language is JavaScript** until C# is runnable. The brief's default of C# applies once C# works. *(C# became the default on 13 December 2026.)*
 - **Phones** get Problem and Code tabs and a plain editor. JS runs as typed; TypeScript needs the desktop editor for type checks.
 - **`npm audit`** reports DOMPurify via monaco-editor. Monaco vendors its own copy and never uses the affected `SAFE_FOR_TEMPLATES` mode. Re-check on each Monaco upgrade.
 
@@ -61,3 +61,7 @@ Then the first ten challenges, then batches.
 ## 13 December 2026: warm C# worker
 
 - **The C# worker stays warm between runs**, instead of the brief's disposable worker per run (`04-runtime.md` step 2). Loading .NET and Roslyn took about 4.5 s on every run. Each run still compiles into a fresh assembly, so the learner's statics start clean. Process-wide state the learner changes (for example `CultureInfo.CurrentCulture` or environment variables) can carry into their next run. The runner replaces the worker on Stop, a timeout or any failure, and after 25 runs, because loaded assemblies are never unloaded. JS/TS workers stay disposable per run.
+
+## 13 December 2026: C# is the default language
+
+- C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience.

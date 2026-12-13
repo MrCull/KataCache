@@ -17,6 +17,8 @@ test('the catalogue finds Pair sum by its alias and shows an empty state', async
   await expect(page.getByText('No challenges match these filters.')).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(page.getByRole('link', { name: 'Pair sum' })).toBeVisible()
+  // A first visit opens challenges in C#.
+  await expect(page.getByRole('link', { name: 'Pair sum' })).toHaveAttribute('href', '/solve/pair-sum/csharp')
 })
 
 test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
