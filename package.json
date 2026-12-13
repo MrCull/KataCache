@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "npm run content:build && npm run build -w @practice/runner -w @practice/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
     "test": "vitest run",
     "serve:dist": "node scripts/serve-dist.mjs",
     "e2e": "playwright test",
