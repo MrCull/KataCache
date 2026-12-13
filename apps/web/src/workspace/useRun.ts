@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { codecsFor, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { codecsFor, csharpHarness, csharpSolution, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt } from '../storage/db.ts'
@@ -16,6 +16,8 @@ export type RunState =
   | { kind: 'compile-error'; mode: RunMode; diagnostics: Diagnostic[] }
   | { kind: 'cancelled'; mode: RunMode }
   | { kind: 'failed'; mode: RunMode; message: string }
+
+export type RunLanguage = 'javascript' | 'typescript' | 'csharp'
 
 export type Compiler = () => Promise<{ js: string | null; diagnostics: Diagnostic[] }>
 
@@ -47,7 +49,7 @@ export function useRun() {
     mode: RunMode
     pack: ChallengePack
     packHash: string
-    language: 'javascript' | 'typescript'
+    language: RunLanguage
     source: string
     compile: Compiler
     onRecorded?: (best: number) => void
@@ -68,22 +70,31 @@ export function useRun() {
     }
     if (stopped) return void (state.value = { kind: 'cancelled', mode })
 
-    state.value = { kind: 'compiling', mode }
-    const { js, diagnostics } = await opts.compile()
-    if (stopped) return void (state.value = { kind: 'cancelled', mode })
-    if (!js) {
+    const compileError = async (diagnostics: Diagnostic[]) => {
       state.value = { kind: 'compile-error', mode, diagnostics }
       if (mode === 'submit') await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
-      return
+    }
+
+    state.value = { kind: 'compiling', mode }
+    // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
+    let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp'>
+    if (opts.language === 'csharp') {
+      const wrapped = csharpSolution(source)
+      program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset } }
+    } else {
+      const { js, diagnostics } = await opts.compile()
+      if (stopped) return void (state.value = { kind: 'cancelled', mode })
+      if (!js) return compileError(diagnostics)
+      program = { language: 'javascript', source: js }
     }
 
     const reports: CaseReport[] = []
-    state.value = { kind: 'running', mode, done: 0, total: cases.length }
+    if (opts.language !== 'csharp') state.value = { kind: 'running', mode, done: 0, total: cases.length }
     handle = startRun(
       connection,
       {
         runId: newRunId(),
-        source: js,
+        ...program,
         entry: pack.meta.entry.name,
         cases: cases.map((c) => ({ caseId: c.id, args: c.args })),
         codecs: codecsFor(pack.meta),
@@ -102,6 +113,7 @@ export function useRun() {
       state.value = { kind: 'cancelled', mode }
       return
     }
+    if (end.kind === 'compileFailed') return compileError(end.diagnostics)
     if (end.kind === 'runFailed' && end.reason !== 'watchdog') {
       state.value = { kind: 'failed', mode, message: FAILURE_TEXT[end.reason] }
       return
@@ -126,7 +138,7 @@ export function useRun() {
   }
 
   async function record(
-    opts: { pack: ChallengePack; packHash: string; language: 'javascript' | 'typescript'; source: string; onRecorded?: (best: number) => void },
+    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; onRecorded?: (best: number) => void },
     summary: Pick<Attempt, 'outcome' | 'score' | 'passed' | 'total' | 'cases'>,
   ): Promise<number | undefined> {
     const attempt: Attempt = {

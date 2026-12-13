@@ -40,7 +40,7 @@ function status(e: IndexEntry): { text: string; best: number | null } {
 
 function linkLanguage(e: IndexEntry): Language {
   const wanted = (lang.value || preferred.value) as Language
-  return e.languages.includes(wanted) ? wanted : (e.languages.find((l) => l !== 'csharp') ?? e.languages[0]!)
+  return e.languages.includes(wanted) ? wanted : e.languages[0]!
 }
 
 onMounted(async () => {
