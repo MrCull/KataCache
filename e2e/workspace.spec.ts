@@ -61,6 +61,38 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved · best 100')
 })
 
+test('the editor stays put while the save status changes', async ({ page }) => {
+  // The status flips between "Saving…" and "Saved on this device" as you type.
+  // It must not change the toolbar's height and push the editor up or down.
+  // Widths where the longer text used to wrap onto a new toolbar row.
+  for (const width of [1440, 760, 400]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/solve/pair-sum/javascript')
+    if (width <= 900) await page.getByRole('button', { name: 'Start coding →' }).click()
+    await expect.poll(() => editorText(page)).toContain('export function pairSum')
+    const editor = page.getByTestId('code-editor')
+    await page.evaluate(() => {
+      const w = window as unknown as { tops: Set<number> }
+      w.tops = new Set()
+      const el = document.querySelector('[data-testid="code-editor"]')!
+      const sample = () => {
+        w.tops.add(Math.round(el.getBoundingClientRect().top + window.scrollY))
+        requestAnimationFrame(sample)
+      }
+      sample()
+    })
+    await editor.locator('.view-line').last().click()
+    await page.keyboard.press('End')
+    await page.keyboard.type('// a')
+    await expect(page.getByTestId('save-state')).toHaveText('Saving…')
+    await expect(page.getByTestId('save-state')).toHaveText('Saved on this device')
+    await page.keyboard.type('b')
+    await expect(page.getByTestId('save-state')).toHaveText('Saved on this device')
+    const tops = await page.evaluate(() => [...(window as unknown as { tops: Set<number> }).tops])
+    expect(tops, `editor moved at ${width}px wide`).toHaveLength(1)
+  }
+})
+
 test('Stop ends an infinite loop, keeps the code, and the next run works', async ({ page }) => {
   await page.goto('/solve/pair-sum/javascript')
   await expect.poll(() => editorText(page)).toContain('export function pairSum')
