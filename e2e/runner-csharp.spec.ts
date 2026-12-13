@@ -131,4 +131,16 @@ test.describe('C# in the browser runner', () => {
     expect(results.some((r) => String(r.stdout).includes('n='))).toBe(true)
     expect(results.some((r) => r.outcome === 'threw' && String(r.error).includes('InvalidOperationException: empty'))).toBe(true)
   })
+
+  test('the C# worker stays warm between runs', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    const reference = challenges.find((c) => c.meta.id === 'pair-sum')!.references.csharp!
+    for (const runId of ['cs-warm-1', 'cs-warm-2']) {
+      const events = await run(page, request('pair-sum', reference, runId).message)
+      expect(events.at(-1)!.kind).toBe('runComplete')
+    }
+    expect(logs.filter((l) => l.includes('[cs-worker] loading .NET'))).toHaveLength(1)
+    expect(logs.filter((l) => l.includes('[cs-worker] reusing the loaded .NET'))).toHaveLength(1)
+  })
 })
