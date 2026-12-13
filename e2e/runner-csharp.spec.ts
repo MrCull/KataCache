@@ -15,8 +15,7 @@ const built = existsSync('apps/runner/dist/dotnet/_framework/dotnet.js')
 const { challenges } = await loadAll(resolve('challenges'))
 
 test.describe('C# in the browser runner', () => {
-  test.skip(!built && !process.env.REQUIRE_CSHARP, 'Runner built without .NET (run npm run build:dotnet with the .NET 10 SDK).')
-  test.skip(({ browserName }) => browserName !== 'chromium' && !process.env.CSHARP_ALL_BROWSERS, 'Spike: Chromium first.')
+  test.skip(!built && !process.env.REQUIRE_CSHARP, 'Runner built without .NET (run npm run build:dotnet with the .NET 11 SDK).')
 
   test('the build includes the C# runtime', () => {
     expect(built, 'apps/runner/dist/dotnet/_framework/dotnet.js').toBe(true)
