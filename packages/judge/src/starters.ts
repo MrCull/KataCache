@@ -1,27 +1,82 @@
-import type { ChallengeMeta } from './challenge.ts'
+import type { ChallengeMeta, Language } from './challenge.ts'
 import { csType, parseType, tsType, type ValueType } from './types.ts'
 
-const t = (text: string) => parseType(text) as ValueType
 
 export function pascal(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-/** Starter code generated from the signature, so authors write none by default. */
-export function starters(meta: ChallengeMeta): { javascript: string; typescript: string; csharp: string } {
+/** Add a style here and give each language that supports it a label below. */
+export type FunctionStyle = 'standard' | 'arrow'
+
+export interface StyleOption {
+  style: FunctionStyle
+  label: string
+  /** One line for a tooltip or screen reader. */
+  description: string
+}
+
+/** The styles each language offers, default first. A language with one style shows no toggle. */
+export const FUNCTION_STYLES: Record<Language, readonly StyleOption[]> = {
+  javascript: [
+    { style: 'standard', label: 'function', description: 'A function declaration: export function name(…) { … }' },
+    { style: 'arrow', label: '=> arrow', description: 'An arrow function: export const name = (…) => { … }' },
+  ],
+  typescript: [
+    { style: 'standard', label: 'function', description: 'A function declaration: export function name(…) { … }' },
+    { style: 'arrow', label: '=> arrow', description: 'An arrow function: export const name = (…) => { … }' },
+  ],
+  csharp: [
+    { style: 'standard', label: 'method', description: 'A method with a block body: public T Name(…) { … }' },
+    { style: 'arrow', label: '=> lambda', description: 'An expression-bodied method: public T Name(…) => …;' },
+  ],
+}
+
+export function defaultStyle(language: Language): FunctionStyle {
+  return FUNCTION_STYLES[language][0]!.style
+}
+
+export function supportsStyle(language: Language, style: unknown): style is FunctionStyle {
+  return FUNCTION_STYLES[language].some((o) => o.style === style)
+}
+
+const t = (text: string) => parseType(text) as ValueType
+export const TODO = '// Your code here'
+export const CS_TODO = `throw new NotImplementedException(); ${TODO}`
+
+/** Starter code for one language in one style, generated from the signature. */
+export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
   const { name, parameters, returns } = meta.entry
-  const jsdoc = [
-    '/**',
-    ...parameters.map((p) => ` * @param {${tsType(t(p.type))}} ${p.name}`),
-    ` * @returns {${tsType(t(returns))}}`,
-    ' */',
-  ].join('\n')
-  const jsParams = parameters.map((p) => p.name).join(', ')
-  const tsParams = parameters.map((p) => `${p.name}: ${tsType(t(p.type))}`).join(', ')
-  const csParams = parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')
+  if (language === 'csharp') {
+    const header = `public ${csType(t(returns))} ${pascal(name)}(${parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')})`
+    return style === 'arrow' ? `${header} =>\n    ${CS_TODO}\n` : `${header}\n{\n    ${TODO}\n}\n`
+  }
+  const params =
+    language === 'typescript'
+      ? parameters.map((p) => `${p.name}: ${tsType(t(p.type))}`).join(', ')
+      : parameters.map((p) => p.name).join(', ')
+  const ret = language === 'typescript' ? `: ${tsType(t(returns))}` : ''
+  const jsdoc =
+    language === 'javascript'
+      ? [
+          '/**',
+          ...parameters.map((p) => ` * @param {${tsType(t(p.type))}} ${p.name}`),
+          ` * @returns {${tsType(t(returns))}}`,
+          ' */',
+          '',
+        ].join('\n')
+      : ''
+  const body = `{\n  ${TODO}\n}\n`
+  return style === 'arrow'
+    ? `${jsdoc}export const ${name} = (${params})${ret} => ${body}`
+    : `${jsdoc}export function ${name}(${params})${ret} ${body}`
+}
+
+/** Starter code in each language's default style, generated from the signature, so authors write none by default. */
+export function starters(meta: ChallengeMeta): Record<Language, string> {
   return {
-    javascript: `${jsdoc}\nexport function ${name}(${jsParams}) {\n  // Your code here\n}\n`,
-    typescript: `export function ${name}(${tsParams}): ${tsType(t(returns))} {\n  // Your code here\n}\n`,
-    csharp: `public ${csType(t(returns))} ${pascal(name)}(${csParams})\n{\n    // Your code here\n}\n`,
+    javascript: starterFor(meta, 'javascript'),
+    typescript: starterFor(meta, 'typescript'),
+    csharp: starterFor(meta, 'csharp'),
   }
 }
