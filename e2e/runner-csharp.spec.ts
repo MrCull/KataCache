@@ -121,11 +121,25 @@ test.describe('C# in the browser runner', () => {
     expect(diagnostics[0]!.message).toContain('CS0029')
   })
 
+  test('nothing is imported implicitly, and the learner’s usings compile with lines intact', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    const body = 'public int[] PairSum(int[] numbers, int target)\n{\n    var seen = new List<int>(numbers);\n    return seen.Where(n => n > target).ToArray();\n}'
+    const missing = await run(page, request('pair-sum', body, 'cs-no-usings').message)
+    expect(missing.at(-1)!.kind).toBe('compileFailed')
+    expect((missing.at(-1)!.diagnostics as { line: number; message: string }[])[0]).toMatchObject({ line: 3, message: expect.stringContaining('CS0246') })
+
+    const withUsings = `using System.Collections.Generic;\n// LINQ\nusing System.Linq; // Where\n\n${body.replace('ToArray()', 'ToArray() + 1')}`
+    const error = await run(page, request('pair-sum', withUsings, 'cs-usings').message)
+    expect(error.at(-1)!.kind).toBe('compileFailed')
+    expect((error.at(-1)!.diagnostics as { line: number }[])[0]).toMatchObject({ line: 8 })
+  })
+
   test('console output and exceptions are reported per case', async ({ page }) => {
     test.setTimeout(3 * 60_000)
     await connect(page)
     const source =
-      'public int[] PairSum(int[] numbers, int target)\n{\n    Console.WriteLine($"n={numbers.Length}");\n    if (numbers.Length == 0) throw new InvalidOperationException("empty");\n    return new int[0];\n}'
+      'using System;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    Console.WriteLine($"n={numbers.Length}");\n    if (numbers.Length == 0) throw new InvalidOperationException("empty");\n    return new int[0];\n}'
     const events = await run(page, request('pair-sum', source, 'cs-console').message)
     const results = events.filter((e) => e.kind === 'caseResult')
     expect(results.some((r) => String(r.stdout).includes('n='))).toBe(true)
@@ -147,7 +161,7 @@ test.describe('C# in the browser runner', () => {
   test('an expression-bodied method (the "=> lambda" style) runs like a block-bodied one', async ({ page }) => {
     test.setTimeout(3 * 60_000)
     await connect(page)
-    const block = 'public bool HasDuplicate(int[] numbers)\n{\n    return numbers.Distinct().Count() != numbers.Length;\n}\n'
+    const block = 'using System.Linq;\n\npublic bool HasDuplicate(int[] numbers)\n{\n    return numbers.Distinct().Count() != numbers.Length;\n}\n'
     const arrow = convertStyle(block, 'csharp', 'hasDuplicate', 'arrow')!
     expect(arrow).toContain('public bool HasDuplicate(int[] numbers) =>')
     const { challenge, message } = request('duplicate-detector', arrow, 'cs-arrow')

@@ -48,7 +48,7 @@ export const CS_TODO = `throw new NotImplementedException(); ${TODO}`
 export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
   const { name, parameters, returns } = meta.entry
   if (language === 'csharp') {
-    const header = `public ${csType(t(returns))} ${pascal(name)}(${parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')})`
+    const header = `using System;\n\npublic ${csType(t(returns))} ${pascal(name)}(${parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')})`
     return style === 'arrow' ? `${header} =>\n    ${CS_TODO}\n` : `${header}\n{\n    ${TODO}\n}\n`
   }
   const params =

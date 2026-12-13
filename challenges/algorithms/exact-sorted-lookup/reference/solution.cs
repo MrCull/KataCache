@@ -1,3 +1,5 @@
+using System;
+
 public int FindIndex(int[] sorted, int target)
 {
     int low = 0, high = sorted.Length - 1;

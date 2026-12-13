@@ -23,7 +23,7 @@ const cs = (source: string, to: 'standard' | 'arrow') => convertStyle(source, 'c
 describe('starters', () => {
   it('keep the default style unchanged', () => {
     expect(starters(meta).typescript).toBe('export function pairSum(numbers: number[], target: number): number[] {\n  // Your code here\n}\n')
-    expect(starters(meta).csharp).toBe('public int[] PairSum(int[] numbers, int target)\n{\n    // Your code here\n}\n')
+    expect(starters(meta).csharp).toBe('using System;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    // Your code here\n}\n')
   })
 
   it('come in the arrow style for every language', () => {
@@ -32,7 +32,7 @@ describe('starters', () => {
       'export const pairSum = (numbers: number[], target: number): number[] => {\n  // Your code here\n}\n',
     )
     expect(starterFor(meta, 'csharp', 'arrow')).toBe(
-      'public int[] PairSum(int[] numbers, int target) =>\n    throw new NotImplementedException(); // Your code here\n',
+      'using System;\n\npublic int[] PairSum(int[] numbers, int target) =>\n    throw new NotImplementedException(); // Your code here\n',
     )
   })
 

@@ -1,3 +1,5 @@
+using System;
+
 public string ReverseText(string text)
 {
     var characters = new char[text.Length];

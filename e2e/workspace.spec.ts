@@ -21,6 +21,24 @@ test('the catalogue finds Pair sum by its alias and shows an empty state', async
   await expect(page.getByRole('link', { name: 'Pair sum' })).toHaveAttribute('href', '/solve/pair-sum/csharp')
 })
 
+test('every page shows which build is running', async ({ page }) => {
+  await page.goto('/challenges')
+  await expect(page.getByTestId('build-version')).toHaveText(/^\S{1,7} · \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/)
+})
+
+test('the catalogue offers Language before Difficulty, and a language filter hides each card\'s languages', async ({ page }) => {
+  await page.goto('/challenges')
+  const filters = page.getByRole('search').getByRole('combobox')
+  await expect(filters.nth(0)).toHaveAccessibleName('Language')
+  await expect(filters.nth(1)).toHaveAccessibleName('Difficulty')
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Pair sum' }) })
+  await expect(card).toContainText('C# / JavaScript / TypeScript')
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('csharp')
+  await expect(page).toHaveURL(/lang=csharp/)
+  await expect(card).toBeVisible()
+  await expect(card).not.toContainText('JavaScript')
+})
+
 test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
@@ -46,6 +64,9 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
   await expect(page.getByTestId('best-score')).toHaveText('Best: 100')
+  await expect(page.getByTestId('completion')).toContainText('Solved!')
+  await expect(page.getByTestId('solve-runs')).toHaveText('1')
+  await expect(page.getByTestId('solve-submits')).toHaveText('1')
 
   // Typing autosaves; a refresh keeps the draft and the best score.
   await page.getByTestId('code-editor').locator('.view-line').last().click()
@@ -61,11 +82,31 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved · best 100')
 })
 
+test('solving shows the stats and Next challenge opens the next one in the same language', async ({ page }) => {
+  await page.goto('/solve/pair-sum/javascript')
+  await setCode(page, reference)
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('completion')).toBeVisible()
+  await expect(page.getByTestId('solve-time')).toHaveText(/\d+ s|\d+ min/)
+
+  // Submitting the solved code again shows the same solve, not a new (faster) one.
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('completion')).toContainText('Solved again')
+  await expect(page.getByTestId('solve-submits')).toHaveText('1')
+
+  const next = page.getByTestId('next-challenge')
+  const href = await next.getAttribute('href')
+  expect(href).toMatch(/^\/solve\/(?!pair-sum\/)[^/]+\/javascript$/)
+  await next.click()
+  await expect(page).toHaveURL(href!)
+  await expect(page.getByTestId('completion')).toHaveCount(0)
+})
+
 test('the editor stays put while the save status changes', async ({ page }) => {
   // The status flips between "Saving…" and "Saved on this device" as you type.
   // It must not change the toolbar's height and push the editor up or down.
-  // Widths where the longer text used to wrap onto a new toolbar row.
-  for (const width of [1440, 760, 400]) {
+  // Desktop, narrow and phone widths.
+  for (const width of [1440, 1280, 1100, 760, 400]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/solve/pair-sum/javascript')
     if (width <= 900) await page.getByRole('button', { name: 'Start coding →' }).click()
@@ -214,7 +255,8 @@ test.describe('C# IntelliSense', () => {
     await expect(errors.first()).toBeVisible({ timeout: 60_000 })
 
     // Fix the line, then ask for members of the int[] parameter.
-    await setCode(page, 'public int[] PairSum(int[] numbers, int target)\n{\n    return [];\n}')
+    // LINQ's extension methods are offered once its using is written.
+    await setCode(page, 'using System.Linq;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    return [];\n}')
     await page.getByTestId('code-editor').getByText('return []', { exact: false }).click()
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')

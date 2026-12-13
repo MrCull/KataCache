@@ -1,3 +1,5 @@
+using System;
+
 public bool IsNormalisedPalindrome(string text)
 {
     int left = 0, right = text.Length - 1;

@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { CaseVerdict, Parameter } from '@practice/judge'
+import { usingFix, type CaseVerdict, type Parameter } from '@practice/judge'
 import type { RunState } from '../workspace/useRun.ts'
 
-const props = defineProps<{ state: RunState; parameters: Parameter[]; stale: boolean }>()
-const emit = defineEmits<{ reveal: [line: number, column: number] }>()
+const props = defineProps<{ state: RunState; parameters: Parameter[]; stale: boolean; source: string; banned: readonly string[] }>()
+const emit = defineEmits<{ reveal: [line: number, column: number]; addUsing: [namespace: string] }>()
+
+/** One "Add using" button per missing namespace, on the first error it would fix. */
+const fixes = computed(() => {
+  if (props.state.kind !== 'compile-error') return []
+  const seen = new Set<string>()
+  return props.state.diagnostics.map((d) => {
+    const ns = usingFix(d.message, props.source, props.banned)
+    if (!ns || seen.has(ns)) return null
+    seen.add(ns)
+    return ns
+  })
+})
 
 const VERDICT_TEXT: Record<CaseVerdict['verdict'], string> = {
   passed: 'Passed',
@@ -47,6 +59,9 @@ const show = (v: unknown) => JSON.stringify(v)
         <li v-for="(d, i) in state.diagnostics" :key="i">
           <button type="button" class="link" @click="emit('reveal', d.line, d.column)">Line {{ d.line }}</button>:
           {{ d.message }}
+          <button v-if="fixes[i]" type="button" class="fix" :data-testid="`fix-${fixes[i]}`" @click="emit('addUsing', fixes[i]!)">
+            Add <code>using {{ fixes[i] }};</code>
+          </button>
         </li>
       </ul>
     </div>
@@ -61,6 +76,7 @@ const show = (v: unknown) => JSON.stringify(v)
         <span v-if="state.mode === 'submit'"> · Score {{ state.result.score }}</span>
         <span v-if="state.mode === 'submit' && state.best !== undefined"> · Your best {{ state.best }}</span>
       </p>
+      <slot name="solved" />
       <p v-if="state.mode === 'examples' && state.result.passed === state.result.total" class="muted">
         Examples pass. Submit to run the full test suite.
       </p>
@@ -139,6 +155,10 @@ dd {
 pre {
   margin: 0;
   white-space: pre-wrap;
+}
+.fix {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
 }
 .link {
   background: none;

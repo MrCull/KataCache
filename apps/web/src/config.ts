@@ -6,4 +6,5 @@ export const siteConfig = {
   displayName: 'KataCache',
   runnerOrigin: __RUNNER_ORIGIN__,
   build: __APP_BUILD__,
+  builtAt: __APP_BUILT_AT__,
 } as const

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 public int[] PairSum(int[] numbers, int target)
 {
     var next = new Dictionary<int, int>();

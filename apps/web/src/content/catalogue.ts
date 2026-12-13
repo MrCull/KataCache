@@ -1,4 +1,5 @@
 import { CONTENT_FORMAT, type ChallengePack, type ContentIndex, type IndexEntry } from '@practice/content'
+import type { Language } from '@practice/judge'
 
 export type { ChallengePack, IndexEntry }
 
@@ -22,6 +23,13 @@ export function loadIndex(): Promise<ContentIndex> {
 
 export async function findEntry(id: string): Promise<IndexEntry | undefined> {
   return (await loadIndex()).challenges.find((c) => c.id === id)
+}
+
+/** The next challenge in catalogue order that offers this language, or null after the last. */
+export function nextChallenge(entries: IndexEntry[], id: string, language: Language): IndexEntry | null {
+  const at = entries.findIndex((e) => e.id === id)
+  if (at < 0) return null
+  return entries.slice(at + 1).find((e) => e.languages.includes(language)) ?? null
 }
 
 export function loadPack(entry: IndexEntry): Promise<ChallengePack> {

@@ -7,6 +7,7 @@ const props = defineProps<{
   language: 'csharp' | 'javascript' | 'typescript'
   value: string
   declarations: string
+  bannedNamespaces: readonly string[]
   /** C#: the challenge's generated harness, so live analysis sees the program the runner compiles. */
   csharpHarness?: string | undefined
 }>()
@@ -32,8 +33,9 @@ onMounted(async () => {
     analysis.value = 'off'
     return
   }
-  const { monaco, themeFor, setHelperDeclarations } = api
+  const { monaco, themeFor, setHelperDeclarations, setBannedNamespaces } = api
   setHelperDeclarations(props.declarations)
+  setBannedNamespaces(props.bannedNamespaces)
   const uri = monaco.Uri.parse(props.modelUri)
   model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(props.value, props.language, uri)
   if (model.getValue() !== props.value) model.setValue(props.value)
@@ -94,6 +96,14 @@ defineExpose({
     editor.value?.focus()
   },
   focus: () => editor.value?.focus(),
+  /** Inserts text as one undoable edit. */
+  insertText(offset: number, text: string) {
+    if (!api || !model || !editor.value) return
+    const at = model.getPositionAt(offset)
+    const range = new api.monaco.Range(at.lineNumber, at.column, at.lineNumber, at.column)
+    editor.value.executeEdits('add-using', [{ range, text, forceMoveMarkers: true }])
+    editor.value.focus()
+  },
 })
 </script>
 

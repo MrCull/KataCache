@@ -15,6 +15,7 @@ import {
   javascriptDefaults,
   typescriptDefaults,
 } from 'monaco-editor/languages/features/typescript/register'
+import { usingEdit, usingForWord } from '@practice/judge'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import TsWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 
@@ -58,6 +59,45 @@ typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntax
 javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false })
 
 export { monaco }
+
+let bannedNamespaces: readonly string[] = []
+
+/** Namespaces the open challenge bans, so the quick fix never offers them. */
+export function setBannedNamespaces(banned: readonly string[]) {
+  bannedNamespaces = banned
+}
+
+// Ctrl+. (or the light bulb) on a known type or LINQ method offers "Add using …".
+monaco.languages.registerCodeActionProvider('csharp', {
+  provideCodeActions(model, range) {
+    const none = { actions: [], dispose() {} }
+    const word = model.getWordAtPosition(range.getStartPosition())
+    const source = model.getValue()
+    const ns = word ? usingForWord(word.word, source, bannedNamespaces) : null
+    if (!ns) return none
+    const edit = usingEdit(source, ns)
+    const at = model.getPositionAt(edit.offset)
+    return {
+      actions: [
+        {
+          title: `Add using ${ns};`,
+          kind: 'quickfix',
+          isPreferred: true,
+          edit: {
+            edits: [
+              {
+                resource: model.uri,
+                versionId: model.getVersionId(),
+                textEdit: { range: new monaco.Range(at.lineNumber, at.column, at.lineNumber, at.column), text: edit.text },
+              },
+            ],
+          },
+        },
+      ],
+      dispose() {},
+    }
+  },
+})
 
 /** Ambient helper classes (ListNode, TreeNode) for the open challenge, in both languages. */
 export function setHelperDeclarations(declarations: string) {

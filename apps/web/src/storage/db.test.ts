@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { attemptsToPrune, nextProgress, type Attempt } from './db.ts'
+import { csharpSolution } from '@practice/judge'
+import { addEffort, attemptsToPrune, nextProgress, settleSubmission, withLegacyUsings, type Activity, type Attempt, type DraftKey, type Progress } from './db.ts'
 
 const attempt = (id: string, score: number, minute: number, pinned = false): Attempt => ({
   attemptId: id,
@@ -41,5 +42,50 @@ describe('retention', () => {
     for (let i = 0; i < 20; i++) list.push(attempt(`new-${i}`, 50, 10 + i))
     const progress = nextProgress(undefined, list[0]!)
     expect(attemptsToPrune(list, progress)).toEqual(['old'])
+  })
+})
+
+describe('completion stats', () => {
+  const key: DraftKey = ['pair-sum', 1, 'javascript']
+  const effort = (activeMs: number, runs = 0) => ({ activeMs, runs, submits: 0 })
+  const submit = (prev: { progress: Progress | undefined; activity: Activity | undefined }, id: string, score: number, ms: number) =>
+    settleSubmission(prev, attempt(id, score, 5), effort(ms))
+
+  it('times the first solve from the activity before it', () => {
+    let activity = addEffort(undefined, key, effort(60_000, 2))
+    const failed = submit({ progress: undefined, activity }, 'a', 80, 30_000)
+    expect(failed.completion).toBeNull()
+    const solved = submit(failed, 'b', 100, 10_000)
+    expect(solved.completion).toEqual({ activeMs: 100_000, runs: 2, submits: 2, firstPass: true, personalBest: true, fastestMs: 100_000, repeat: false })
+    expect(solved.progress.fastestSolveMs).toBe(100_000)
+    activity = solved.activity
+    expect(activity.solvedUtc).not.toBeNull()
+  })
+
+  it('freezes a solved activity: resubmitting shows the same stats and is never a new best', () => {
+    const solved = submit({ progress: undefined, activity: undefined }, 'a', 100, 50_000)
+    const frozen = addEffort(solved.activity, key, effort(5_000, 1))
+    expect(frozen).toEqual(solved.activity)
+    const again = submit({ progress: solved.progress, activity: frozen }, 'b', 100, 1_000)
+    expect(again.completion).toMatchObject({ activeMs: 50_000, submits: 1, repeat: true, personalBest: false, firstPass: false })
+    expect(again.progress.fastestSolveMs).toBe(50_000)
+  })
+
+  it('a faster solve after Reset is a personal best; a slower one keeps the old best', () => {
+    const first = submit({ progress: undefined, activity: undefined }, 'a', 100, 90_000)
+    const faster = submit({ progress: first.progress, activity: undefined }, 'b', 100, 40_000)
+    expect(faster.completion).toMatchObject({ personalBest: true, fastestMs: 40_000, firstPass: false })
+    const slower = submit({ progress: faster.progress, activity: undefined }, 'c', 100, 70_000)
+    expect(slower.completion).toMatchObject({ personalBest: false, fastestMs: 40_000 })
+    expect(nextProgress(slower.progress, attempt('d', 20, 9)).fastestSolveMs).toBe(40_000)
+  })
+})
+
+describe('C# drafts saved before learners wrote their own usings', () => {
+  it('get the usings they relied on, written at the top', () => {
+    const source = 'public int F(int[] a)\n{\n    return new List<int>(a).Sum();\n}\n'
+    const draft = withLegacyUsings({ challengeId: 'pair-sum', revision: 1, language: 'csharp', source, editedUtc: '' })
+    expect(draft.source).toBe('using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n\n' + source)
+    expect(csharpSolution(draft.source).text).toContain('using System.Text; namespace Learner { public class Solution {')
   })
 })
