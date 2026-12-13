@@ -46,6 +46,9 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
   await expect(page.getByTestId('best-score')).toHaveText('Best: 100')
+  await expect(page.getByTestId('completion')).toContainText('Solved!')
+  await expect(page.getByTestId('solve-runs')).toHaveText('1')
+  await expect(page.getByTestId('solve-submits')).toHaveText('1')
 
   // Typing autosaves; a refresh keeps the draft and the best score.
   await page.getByTestId('code-editor').locator('.view-line').last().click()
@@ -59,6 +62,26 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
 
   await page.goto('/challenges')
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved · best 100')
+})
+
+test('solving shows the stats and Next challenge opens the next one in the same language', async ({ page }) => {
+  await page.goto('/solve/pair-sum/javascript')
+  await setCode(page, reference)
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('completion')).toBeVisible()
+  await expect(page.getByTestId('solve-time')).toHaveText(/\d+ s|\d+ min/)
+
+  // Submitting the solved code again shows the same solve, not a new (faster) one.
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('completion')).toContainText('Solved again')
+  await expect(page.getByTestId('solve-submits')).toHaveText('1')
+
+  const next = page.getByTestId('next-challenge')
+  const href = await next.getAttribute('href')
+  expect(href).toMatch(/^\/solve\/(?!pair-sum\/)[^/]+\/javascript$/)
+  await next.click()
+  await expect(page).toHaveURL(href!)
+  await expect(page.getByTestId('completion')).toHaveCount(0)
 })
 
 test('the editor stays put while the save status changes', async ({ page }) => {
