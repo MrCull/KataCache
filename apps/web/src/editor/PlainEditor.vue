@@ -3,7 +3,7 @@
 // drafts still work; completion is desktop-only.
 import { ref } from 'vue'
 
-defineProps<{ value: string; language: string }>()
+const props = defineProps<{ value: string; language: string }>()
 const emit = defineEmits<{ change: [value: string]; run: []; submit: [] }>()
 const area = ref<HTMLTextAreaElement>()
 
@@ -24,6 +24,9 @@ defineExpose({
     el.setSelectionRange(offset, offset)
   },
   focus: () => area.value?.focus(),
+  insertText(offset: number, text: string) {
+    emit('change', props.value.slice(0, offset) + text + props.value.slice(offset))
+  },
 })
 </script>
 

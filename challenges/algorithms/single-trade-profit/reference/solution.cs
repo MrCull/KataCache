@@ -1,3 +1,5 @@
+using System;
+
 public int BestProfit(int[] prices)
 {
     int lowest = int.MaxValue, best = 0;

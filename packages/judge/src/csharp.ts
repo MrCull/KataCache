@@ -4,13 +4,14 @@
  *
  * Two compilation units:
  *   harness.cs  — usings, ListNode/TreeNode, codecs and `__Harness.Run(argsJson)`
- *   solution.cs — the learner's members inside `namespace Learner { public class Solution { … } }`
+ *   solution.cs — the learner's usings, then their members inside
+ *                 `namespace Learner { public class Solution { … } }` (see usings.ts)
  */
 import type { ChallengeMeta } from './challenge.ts'
 import { pascal } from './starters.ts'
 import { csType, parseType, type ValueType } from './types.ts'
 
-/** Imports available to learner code. */
+/** The harness's own usings. They don't reach learner code, which lives in its own file. */
 export const CSHARP_USINGS = ['System', 'System.Collections.Generic', 'System.Linq', 'System.Text']
 
 export const CSHARP_HELPERS = `
@@ -127,11 +128,4 @@ public static class __Harness
     }
 }
 ${CSHARP_HELPERS}`
-}
-
-/** solution.cs: learner code wrapped in the Solution class. */
-export function csharpSolution(source: string): { text: string; lineOffset: number } {
-  const usings = CSHARP_USINGS.map((u) => `using ${u};`)
-  const before = [...usings, 'namespace Learner', '{', 'public class Solution', '{']
-  return { text: [...before, source, '}', '}', ''].join('\n'), lineOffset: before.length }
 }

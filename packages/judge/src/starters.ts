@@ -22,6 +22,6 @@ export function starters(meta: ChallengeMeta): { javascript: string; typescript:
   return {
     javascript: `${jsdoc}\nexport function ${name}(${jsParams}) {\n  // Your code here\n}\n`,
     typescript: `export function ${name}(${tsParams}): ${tsType(t(returns))} {\n  // Your code here\n}\n`,
-    csharp: `public ${csType(t(returns))} ${pascal(name)}(${csParams})\n{\n    // Your code here\n}\n`,
+    csharp: `using System;\n\npublic ${csType(t(returns))} ${pascal(name)}(${csParams})\n{\n    // Your code here\n}\n`,
   }
 }

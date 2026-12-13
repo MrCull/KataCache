@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { LANGUAGES, declarationsFor, type Language } from '@practice/judge'
+import { LANGUAGES, declarationsFor, usingEdit, type Language } from '@practice/judge'
 import { findEntry, loadPack, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import MarkdownBlock from '../components/MarkdownBlock.vue'
+import NamespaceMenu from '../components/NamespaceMenu.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
 import PlainEditor from '../editor/PlainEditor.vue'
@@ -45,6 +46,7 @@ const declared = computed(() => pack.value?.meta.languages ?? [])
 const runnable = computed(
   () => knownLanguage.value && declared.value.includes(language.value) && RUNNABLE.includes(language.value),
 )
+const banned = computed(() => pack.value?.meta.bannedNamespaces ?? [])
 const examples = computed(() => pack.value?.cases.filter((c) => c.group === 'example') ?? [])
 /** The page already has the title as its h1; drop a duplicate leading "# Title" from the statement. */
 const statement = computed(() => (pack.value ? pack.value.problem.replace(/^#\s+.*\n+/, '') : ''))
@@ -134,6 +136,11 @@ function go(mode: RunMode) {
   })
 }
 
+function addUsing(ns: string) {
+  const { offset, text } = usingEdit(source.value, ns)
+  editorRef.value?.insertText(offset, text)
+}
+
 function reveal(line: number, column: number) {
   editorRef.value?.revealLine(line, column)
 }
@@ -177,6 +184,11 @@ function switchLanguage(next: Language) {
         </select>
       </label>
       <span v-if="best !== null" class="best" data-testid="best-score">Best: {{ best }}</span>
+      <p v-if="language === 'csharp' && banned.length" class="rules" data-testid="rules">
+        <strong>Rules:</strong> you can't use
+        <template v-for="(ns, i) in banned" :key="ns"><template v-if="i">, </template><code>{{ ns }}</code></template>
+        in this challenge.
+      </p>
     </header>
 
     <div class="pane-tabs" role="tablist" aria-label="Workspace panes">
@@ -224,6 +236,7 @@ function switchLanguage(next: Language) {
           <button type="button" :disabled="busy()" class="primary" data-testid="submit" title="Ctrl/Cmd+Shift+Enter" @click="go('submit')">Submit</button>
           <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
           <button type="button" :disabled="busy()" @click="reset">Reset</button>
+          <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
           <span class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">{{ saveText }}</span>
         </div>
         <p v-if="usePlainEditor" class="muted">
@@ -246,13 +259,22 @@ function switchLanguage(next: Language) {
           :language="editorLanguage"
           :value="source"
           :declarations="declarationsFor(load.pack.meta)"
+          :banned-namespaces="banned"
           class="editor"
           @change="onChange"
           @run="go('examples')"
           @submit="go('submit')"
         />
         <div aria-live="polite" class="results-wrap">
-          <ResultsPanel :state="state" :parameters="load.pack.meta.entry.parameters" :stale="stale" @reveal="reveal" />
+          <ResultsPanel
+            :state="state"
+            :parameters="load.pack.meta.entry.parameters"
+            :stale="stale"
+            :source="source"
+            :banned="banned"
+            @reveal="reveal"
+            @add-using="addUsing"
+          />
         </div>
       </template>
     </section>
@@ -301,6 +323,13 @@ function switchLanguage(next: Language) {
 .ws-header h1 {
   margin: 0;
   font-size: 1.4rem;
+}
+.rules {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
 }
 .badge {
   text-transform: capitalize;

@@ -34,6 +34,15 @@ export async function setCode(page: Page, code: string, revision = 1) {
 }
 
 export async function editorText(page: Page) {
+  // Monaco reuses line elements after an edit, so their DOM order isn't the visual order: sort by position.
+  const lines = await page
+    .getByTestId('code-editor')
+    .locator('.view-lines > .view-line')
+    .evaluateAll((els) => els.map((el) => ({ top: parseFloat((el as HTMLElement).style.top), text: el.textContent ?? '' })))
   // Monaco renders spaces as non-breaking spaces.
-  return (await page.getByTestId('code-editor').locator('.view-lines').innerText()).replaceAll('\u00a0', ' ')
+  return lines
+    .sort((a, b) => a.top - b.top)
+    .map((l) => l.text)
+    .join('\n')
+    .replaceAll('\u00a0', ' ')
 }

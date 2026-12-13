@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 public int CountIslands(string[] grid)
 {
     int rows = grid.Length, cols = rows > 0 ? grid[0].Length : 0;

@@ -65,3 +65,12 @@ Then the first ten challenges, then batches.
 ## 13 December 2026: C# is the default language
 
 - C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience.
+
+## 13 December 2026: C# usings and packages
+
+- **Learners write their own `using` lines, and nothing is imported implicitly.** The C# starter opens with a visible `using System;`. Usings at the top of the learner's code are kept outside the Solution class when it compiles (`packages/judge/src/usings.ts`), so learner lines keep their numbers. Before this, `System`, `Collections.Generic`, `Linq` and `Text` were added out of sight and a learner's own `using` failed to compile. The owner chose visible over implicit so the code reads like a normal C# file.
+- **Adding a using is one click:** an "Add using" menu above the editor (desktop and phone) lists common .NET namespaces, Ctrl+. on a known type or LINQ method offers its using, and a "not found" compile error has an "Add using" button. The mapping from names to namespaces is a fixed table, not Roslyn, until semantic completion lands.
+- **No NuGet or third-party packages, and no JS/TS imports.** The full .NET base library is already referenced, which covers LINQ, `PriorityQueue`, immutable collections, `Regex` and `BigInteger`. The owner ruled out MoreLINQ and System.Interactive: they add download size and make some katas one-liners.
+- **A challenge can ban namespaces** with `bannedNamespaces` in `challenge.json`, for example `System.Linq` for "implement it yourself". The ban shows as a Rules line under the title, greys the namespace out in the menu, and a run that uses it fails with a plain message before compiling. It's a text check, a guard against mistakes rather than a sandbox.
+- **Reference solutions write their own usings**, like a learner. CI compiles each one in its own file with implicit usings off.
+- **Saved drafts:** IndexedDB schema 2 writes the four usings that old C# drafts relied on at their top, once, so they keep compiling. Past attempts are left as they were.

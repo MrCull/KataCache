@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 public bool IsBalanced(string text)
 {
     var stack = new Stack<char>();

@@ -2,7 +2,13 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { monaco as Monaco } from './monaco.ts'
 
-const props = defineProps<{ modelUri: string; language: 'csharp' | 'javascript' | 'typescript'; value: string; declarations: string }>()
+const props = defineProps<{
+  modelUri: string
+  language: 'csharp' | 'javascript' | 'typescript'
+  value: string
+  declarations: string
+  bannedNamespaces: readonly string[]
+}>()
 const emit = defineEmits<{ change: [value: string]; run: []; submit: []; ready: [] }>()
 
 const container = ref<HTMLDivElement>()
@@ -21,8 +27,9 @@ onMounted(async () => {
     loading.value = false
     return
   }
-  const { monaco, themeFor, setHelperDeclarations } = api
+  const { monaco, themeFor, setHelperDeclarations, setBannedNamespaces } = api
   setHelperDeclarations(props.declarations)
+  setBannedNamespaces(props.bannedNamespaces)
   const uri = monaco.Uri.parse(props.modelUri)
   model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(props.value, props.language, uri)
   if (model.getValue() !== props.value) model.setValue(props.value)
@@ -75,6 +82,14 @@ defineExpose({
     editor.value?.focus()
   },
   focus: () => editor.value?.focus(),
+  /** Inserts text as one undoable edit. */
+  insertText(offset: number, text: string) {
+    if (!api || !model || !editor.value) return
+    const at = model.getPositionAt(offset)
+    const range = new api.monaco.Range(at.lineNumber, at.column, at.lineNumber, at.column)
+    editor.value.executeEdits('add-using', [{ range, text, forceMoveMarkers: true }])
+    editor.value.focus()
+  },
 })
 </script>
 

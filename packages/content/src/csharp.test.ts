@@ -14,14 +14,21 @@ describe('C# reference harness generation', async () => {
     expect(src).toContain('new Solution().PairSum(Codec.Json<int[]>(a[0]), Codec.Json<int>(a[1]))')
   })
 
+  it("puts the reference's own usings at the top of its file, outside the class", () => {
+    const src = challengeSource(byId('pair-sum'))
+    expect(src.startsWith('using System;\nusing System.Collections.Generic;\n\nnamespace Challenge_pair_sum')).toBe(true)
+    expect(src).toContain('        public int[] PairSum(')
+  })
+
   it('decodes lists and trees into nodes', () => {
     expect(challengeSource(byId('reverse-a-list'))).toContain('ReverseList(Codec.List(a[0]))')
     expect(challengeSource(byId('tree-depth'))).toContain('TreeDepth(Codec.Tree(a[0]))')
   })
 
-  it('registers every challenge in the program', () => {
+  it('registers every challenge in the program, which holds no challenge code', () => {
     const program = programSource(challenges)
     for (const c of challenges) expect(program).toContain(`["${c.meta.id}"] =`)
     expect(program).toContain('using System.Collections.Generic;')
+    expect(program).not.toContain('public class Solution')
   })
 })

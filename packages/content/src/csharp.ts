@@ -1,26 +1,36 @@
 /**
  * Verifies C# reference solutions with the .NET SDK (in CI, where it's
- * installed). Generates one console project holding every challenge's
- * reference inside its own `Solution` class, runs all cases, and judges the
- * results with the same judge the browser uses.
+ * installed). Generates one console project with a file per challenge, each
+ * holding the reference's own usings and its members inside a `Solution`
+ * class, runs all cases, and judges the results with the same judge the
+ * browser uses.
  *
  * This checks the references and our C# conventions (generated Solution class,
- * standard imports, ListNode/TreeNode shapes). It is not the browser runtime.
+ * no implicit usings, ListNode/TreeNode shapes). It is not the browser runtime.
  */
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CSHARP_HELPERS, CSHARP_USINGS, csharpInvocation, judgeSuite, type CaseReport, type SuiteResult } from '@practice/judge'
+import { CSHARP_HELPERS, CSHARP_USINGS, csharpInvocation, judgeSuite, usingDirectives, type CaseReport, type SuiteResult } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 
 const ns = (id: string) => 'Challenge_' + id.replaceAll('-', '_')
 
-/** C# source for one challenge: its reference inside a Solution class, plus a runner. */
+/**
+ * C# source for one challenge, in a file of its own so it sees only the usings
+ * its reference writes (nothing is imported implicitly, as for learners).
+ */
 export function challengeSource(challenge: LoadedChallenge): string {
   const { meta } = challenge
-  const body = challenge.references.csharp!.trimEnd().replace(/^/gm, '        ')
-  return `namespace ${ns(meta.id)}
+  const reference = challenge.references.csharp!.trimEnd()
+  const lastUsing = usingDirectives(reference).at(-1)?.line ?? 0
+  const lines = reference.split('\n')
+  const usings = lines.slice(0, lastUsing).join('\n')
+  const body = lines.slice(lastUsing).join('\n').replace(/^\n+/, '').replace(/^/gm, '        ')
+  return `${usings}
+
+namespace ${ns(meta.id)}
 {
     public class Solution
     {
@@ -29,10 +39,14 @@ ${body}
 
     public static class Runner
     {
-        public static JsonNode? Run(JsonElement[] a) => ${csharpInvocation(meta, 'Solution')};
+        public static System.Text.Json.Nodes.JsonNode? Run(System.Text.Json.JsonElement[] a) => ${csharpInvocation(meta, 'Solution')};
     }
 }
 `
+}
+
+export function challengeFile(challenge: LoadedChallenge): string {
+  return `${ns(challenge.meta.id)}.cs`
 }
 
 export function programSource(challenges: LoadedChallenge[]): string {
@@ -65,8 +79,7 @@ foreach (var challenge in manifest.RootElement.EnumerateObject())
 File.WriteAllText(args[1], output.ToJsonString());
 
 ${CSHARP_HELPERS}
-
-${challenges.map(challengeSource).join('\n')}`
+`
 }
 
 const PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
@@ -90,6 +103,7 @@ export function runCSharpReferences(
   try {
     writeFileSync(join(dir, 'References.csproj'), PROJECT)
     writeFileSync(join(dir, 'Program.cs'), programSource(withCs))
+    for (const c of withCs) writeFileSync(join(dir, challengeFile(c)), challengeSource(c))
     const manifest = Object.fromEntries(withCs.map((c) => [c.meta.id, c.cases.map((tc) => ({ id: tc.id, args: tc.args }))]))
     writeFileSync(join(dir, 'cases.json'), JSON.stringify(manifest))
     const build = spawnSync('dotnet', ['build', '-c', 'Release', '-nologo', '-v', 'q', '-clp:NoSummary'], { cwd: dir, encoding: 'utf8' })
