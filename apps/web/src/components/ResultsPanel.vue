@@ -76,6 +76,7 @@ const show = (v: unknown) => JSON.stringify(v)
         <span v-if="state.mode === 'submit'"> · Score {{ state.result.score }}</span>
         <span v-if="state.mode === 'submit' && state.best !== undefined"> · Your best {{ state.best }}</span>
       </p>
+      <slot name="solved" />
       <p v-if="state.mode === 'examples' && state.result.passed === state.result.total" class="muted">
         Examples pass. Submit to run the full test suite.
       </p>

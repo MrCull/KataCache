@@ -1,0 +1,17 @@
+{
+  "//": "Type-checks e2e tests, configs and scripts. Not named tsconfig.json, because Playwright applies the nearest tsconfig.json when it compiles tests.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "e2e",
+    "e2e-live",
+    "playwright.config.ts",
+    "playwright.live.config.ts",
+    "vitest.config.ts",
+    "scripts/**/*.ts"
+  ]
+}

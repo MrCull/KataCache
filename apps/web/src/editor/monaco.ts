@@ -19,9 +19,29 @@ import { usingEdit, usingForWord } from '@practice/judge'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import TsWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 
+/**
+ * Monaco passes a worker's `error` event to its unexpected-error handler, which
+ * rethrows the raw Event from a timer: an uncaught "[object Event]" that names
+ * nothing. WebKit fires that event whenever a refresh or link cancels a worker
+ * that is still loading. So handle it first: ignore it while the page is
+ * leaving, and otherwise report which worker failed.
+ */
+let leaving = false
+addEventListener('beforeunload', () => (leaving = true))
+addEventListener('pageshow', () => (leaving = false))
+
+function reportFailures(worker: Worker, label: string): Worker {
+  worker.addEventListener('error', (event) => {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (!leaving) console.error(`Editor worker failed (${label}): ${event.message || 'it did not load'}`)
+  })
+  return worker
+}
+
 self.MonacoEnvironment = {
   getWorker(_id: string, label: string) {
-    return label === 'typescript' || label === 'javascript' ? new TsWorker() : new EditorWorker()
+    return reportFailures(label === 'typescript' || label === 'javascript' ? new TsWorker() : new EditorWorker(), label)
   },
 }
 

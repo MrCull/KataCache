@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Page } from '@playwright/test'
-import { codecsFor, csharpHarness, csharpSolution, judgeSuite, type CaseReport } from '@practice/judge'
+import { codecsFor, convertStyle, csharpHarness, csharpSolution, judgeSuite, type CaseReport } from '@practice/judge'
 import { loadAll } from '../packages/content/src/load.ts'
 import { RUNNER } from './origins.ts'
 import { expect, test } from './fixtures.ts'
@@ -26,7 +26,7 @@ test.describe('C# in the browser runner', () => {
     logs.length = 0
     page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`))
     page.on('crash', () => logs.push('PAGE CRASHED'))
-    page.on('frameDetached', (f) => logs.push(`frame detached: ${f.url()}`))
+    page.on('framedetached', (f) => logs.push(`frame detached: ${f.url()}`))
   })
   test.afterEach(({ browserName: _browser }, info) => {
     if (info.status !== info.expectedStatus) console.log(`Browser log for "${info.title}":\n${logs.join('\n')}`)
@@ -156,5 +156,18 @@ test.describe('C# in the browser runner', () => {
     }
     expect(logs.filter((l) => l.includes('[cs-worker] loading .NET'))).toHaveLength(1)
     expect(logs.filter((l) => l.includes('[cs-worker] reusing the loaded .NET'))).toHaveLength(1)
+  })
+
+  test('an expression-bodied method (the "=> lambda" style) runs like a block-bodied one', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    const block = 'using System.Linq;\n\npublic bool HasDuplicate(int[] numbers)\n{\n    return numbers.Distinct().Count() != numbers.Length;\n}\n'
+    const arrow = convertStyle(block, 'csharp', 'hasDuplicate', 'arrow')!
+    expect(arrow).toContain('public bool HasDuplicate(int[] numbers) =>')
+    const { challenge, message } = request('duplicate-detector', arrow, 'cs-arrow')
+    const events = await run(page, message)
+    expect(events.at(-1)!.kind).toBe('runComplete')
+    const result = judgeSuite(challenge.meta, challenge.cases, events.filter((e) => e.kind === 'caseResult') as unknown as CaseReport[])
+    expect(result.score).toBe(100)
   })
 })

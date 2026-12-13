@@ -25,7 +25,8 @@ export function webConfig(opts: { runnerOrigin: string }) {
   if (runner.wildcard) throw new Error('RUNNER_ORIGIN must be an exact origin')
   const csp = [
     "default-src 'self'",
-    "script-src 'self'",
+    // .NET WebAssembly (C# analysis in a worker) needs to compile Wasm; no JS eval.
+    "script-src 'self' 'wasm-unsafe-eval'",
     // Monaco creates <style> elements and style attributes at runtime. Scripts
     // stay 'self'; img/font/connect stay 'self', so inline CSS can't phone home.
     "style-src 'self' 'unsafe-inline'",
@@ -42,7 +43,7 @@ export function webConfig(opts: { runnerOrigin: string }) {
   return {
     navigationFallback: {
       rewrite: '/index.html',
-      exclude: ['/assets/*', '/content/*', '/*.{ico,png,svg,txt,json,webmanifest,js,css,wasm,map}'],
+      exclude: ['/assets/*', '/content/*', '/dotnet/*', '/*.{ico,png,svg,txt,json,webmanifest,js,css,wasm,map}'],
     },
     routes: CACHE_ROUTES,
     globalHeaders: {

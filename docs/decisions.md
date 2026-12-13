@@ -66,11 +66,40 @@ Then the first ten challenges, then batches.
 
 - C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience.
 
+## 13 December 2026: function style toggle
+
+- **The solve page has a function style toggle**, asked for by the owner. JavaScript and TypeScript switch between `export function f(…) {…}` and `export const f = (…) => {…}`. C# switches between a block-bodied method and an expression-bodied one (`public T F(…) => …;`), which is the idiomatic C# "lambda" for a member and keeps recursion and the harness call unchanged. A `Func<…>` field was rejected: a field initialiser can't call itself, so recursive solutions would break. Styles are listed per language in `FUNCTION_STYLES` (`packages/judge/src/starters.ts`), so a future language adds its own.
+- **Conversion is offered only when it keeps the code's meaning.** An untouched starter swaps for the other starter. Otherwise the entry point is rewritten in place (JS/TS: not when the body uses `this` or `arguments`; C#: only a single `return` or `throw`, with no comments). Anything else asks before replacing the code with the starter. The last choice per language is saved on the device and used for new starters and Reset.
+- **No harness change.** The JS runner reads the export by name and the C# harness calls `new Solution().F(…)`, both indifferent to the style. `challenge:check` runs every JS/TS reference converted to an arrow function, `challenge:check:csharp` compiles both C# starters, and e2e runs an expression-bodied C# solution in the browser runner.
+
+## 13 December 2026: faster CI
+
+PRs took about 5 minutes to go green and 7 to 8 minutes including the preview deploy, all in one serial `test` job.
+
+- **Parallel jobs.** `checks` (lint, typecheck, unit tests, challenge check), one `e2e` job per browser and `csharp` run side by side. Each runner has 4 vCPUs and Playwright uses 2 workers, so three browser jobs run e2e about three times as wide. A small `test` job aggregates `checks` and `e2e`, so the ruleset's required `test` and `csharp` checks are unchanged.
+- **All three browsers still run on every PR.** In parallel they cost no extra wall time, and WebKit and Firefox have caught real bugs, so nothing was cut.
+- **Caching.** The published C# builds (`apps/runner/public/dotnet`, and since the IntelliSense PR `apps/web/public/dotnet`) are cached by a hash of `src/dotnet/**` and `scripts/build-dotnet.mjs` (`.github/actions/dotnet-runner`), which skips the ~45 s .NET publish and the SDK install. A new 11.0.x patch SDK is picked up only when those files change; bump the key's SDK line to force a rebuild. Playwright browsers are cached per browser and version; their system packages are still installed each run.
+- **PR previews deploy beside the tests**, not after them, and reuse the cached C# runner. They are throwaway sites, so an untested preview is acceptable. Production still deploys only after `test` and `csharp` pass. The deploy steps live in the reusable `.github/workflows/deploy.yml`.
+- **Not done:** path filters for docs-only PRs (rare here, and a filter job would delay every other PR), and Chromium-only PRs (no time saved once browsers run in parallel).
+
+## 13 December 2026: C# IntelliSense on the app origin
+
+- **Live C# diagnostics and completion** come from Roslyn in a worker on the app origin (`src/dotnet/CSharpAnalysis`, `apps/web/src/editor/cs-analysis.worker.ts`), as the brief asks. It only analyses: it has no emit, load or run path. Completion uses Roslyn's semantic model directly (members after a dot, including LINQ extension methods; names in scope and keywords otherwise) rather than the heavier Roslyn Features/Workspaces completion service.
+- **The app's CSP adds `'wasm-unsafe-eval'`** to `script-src` so .NET WebAssembly can start there. It allows compiling WebAssembly only, not JavaScript `eval`. The runner already had it.
+- The app now also serves a .NET build (about the same size as the runner's), loaded only when a C# editor opens.
+
+## 13 December 2026: completion stats
+
+- **A passing Submit shows a completion panel** (owner request): time, example runs, submits, language and personal best, plus **Next challenge**, which opens the next challenge in catalogue order (difficulty, then title, as the catalogue lists them) that offers the same language. After the last one it links back to the catalogue. This fills the brief's "After success" row (`03-interface.md`).
+- **Time is active time**, not wall-clock time. It adds up the gaps between the learner's actions on that challenge and language (opening it, edits, runs, submits) and leaves out any gap over 5 minutes. Wall-clock time from first opening would report "3 days" for a learner who came back after a weekend; first-keystroke time would ignore reading the problem. Reading counts when the learner starts typing within 5 minutes.
+- **A solve runs from the first visit, or the last Reset, to the first pass.** The pass freezes the counters, so resubmitting solved code shows the same stats and can't set a 2-second personal best. Reset starts a fresh timed solve. The fastest solve is kept on the progress record (`fastestSolveMs`).
+- **Storage:** a new `activity` store keyed like drafts (schema version 2), updated in the same transaction as the attempt and progress on submit. Everything stays on the device. No speed is compared across devices or people (`07-progress.md`).
+
 ## 13 December 2026: C# usings and packages
 
 - **Learners write their own `using` lines, and nothing is imported implicitly.** The C# starter opens with a visible `using System;`. Usings at the top of the learner's code are kept outside the Solution class when it compiles (`packages/judge/src/usings.ts`), so learner lines keep their numbers. Before this, `System`, `Collections.Generic`, `Linq` and `Text` were added out of sight and a learner's own `using` failed to compile. The owner chose visible over implicit so the code reads like a normal C# file.
-- **Adding a using is one click:** an "Add using" menu above the editor (desktop and phone) lists common .NET namespaces, Ctrl+. on a known type or LINQ method offers its using, and a "not found" compile error has an "Add using" button. The mapping from names to namespaces is a fixed table, not Roslyn, until semantic completion lands.
+- **Adding a using is one click:** an "Add using" menu above the editor (desktop and phone) lists common .NET namespaces, Ctrl+. on a known type or LINQ method offers its using, and a "not found" compile error has an "Add using" button. Ctrl+. and the button map names to namespaces with a fixed table (`usings.ts`). The Roslyn analysis worker could take this over later.
 - **No NuGet or third-party packages, and no JS/TS imports.** The full .NET base library is already referenced, which covers LINQ, `PriorityQueue`, immutable collections, `Regex` and `BigInteger`. The owner ruled out MoreLINQ and System.Interactive: they add download size and make some katas one-liners.
 - **A challenge can ban namespaces** with `bannedNamespaces` in `challenge.json`, for example `System.Linq` for "implement it yourself". The ban shows as a Rules line under the title, greys the namespace out in the menu, and a run that uses it fails with a plain message before compiling. It's a text check, a guard against mistakes rather than a sandbox.
 - **Reference solutions write their own usings**, like a learner. CI compiles each one in its own file with implicit usings off.
-- **Saved drafts:** IndexedDB schema 2 writes the four usings that old C# drafts relied on at their top, once, so they keep compiling. Past attempts are left as they were.
+- **Saved drafts:** IndexedDB schema 3 writes the four usings that old C# drafts relied on at their top, once, so they keep compiling. Past attempts are left as they were.

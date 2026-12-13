@@ -8,8 +8,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Language } from '@practice/judge'
 
-export const SCHEMA_VERSION = 2
-/** Until schema 2, every C# draft compiled with these usings added out of sight. Now learners write their own. */
+export const SCHEMA_VERSION = 3
+/** Until schema 3, every C# draft compiled with these usings added out of sight. Now learners write their own. */
 const LEGACY_CSHARP_USINGS = 'using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n\n'
 const MAX_ATTEMPTS_KEPT = 20
 
@@ -50,6 +50,37 @@ export type Progress = {
   bestAttemptId: string
   firstPassId: string | null
   submittedCount: number
+  /** Fastest timed solve (see `Activity`). Absent until one is timed. */
+  fastestSolveMs?: number
+}
+
+/**
+ * Effort on one challenge, revision and language since the learner started it
+ * or last pressed Reset. The first pass freezes it, so later submits of the
+ * same work can't claim a quicker solve.
+ */
+export type Activity = {
+  challengeId: string
+  revision: number
+  language: Language
+  /** Time spent editing, running and submitting, without long pauses (see `activeClock`). */
+  activeMs: number
+  runs: number
+  submits: number
+  solvedUtc: string | null
+}
+
+export type Effort = Pick<Activity, 'activeMs' | 'runs' | 'submits'>
+
+/** What the learner sees after a passing submit. */
+export type Completion = Effort & {
+  /** No earlier pass in this language. */
+  firstPass: boolean
+  /** Faster than every earlier timed solve (always true for the first one). */
+  personalBest: boolean
+  fastestMs: number
+  /** This activity was already solved: the stats are from that solve. */
+  repeat: boolean
 }
 
 interface PracticeDB extends DBSchema {
@@ -61,6 +92,7 @@ interface PracticeDB extends DBSchema {
   }
   progress: { key: DraftKey; value: Progress; indexes: { byChallengeId: string } }
   settings: { key: string; value: { key: string; value: unknown } }
+  activity: { key: DraftKey; value: Activity }
 }
 
 /** Pure: an old C# draft with the usings it used to get implicitly, written at its top. */
@@ -82,8 +114,9 @@ function db(): Promise<IDBPDatabase<PracticeDB> | null> {
         progress.createIndex('byChallengeId', 'challengeId')
         database.createObjectStore('settings', { keyPath: 'key' })
       }
-      // Version 2: C# drafts get the usings they were relying on, written out once, so they keep compiling.
-      if (oldVersion === 1) {
+      if (oldVersion < 2) database.createObjectStore('activity', { keyPath: ['challengeId', 'revision', 'language'] })
+      // Version 3: C# drafts get the usings they were relying on, written out once, so they keep compiling.
+      if (oldVersion >= 1 && oldVersion < 3) {
         let cursor = await transaction.objectStore('drafts').openCursor()
         while (cursor) {
           if (cursor.value.language === 'csharp') await cursor.update(withLegacyUsings(cursor.value))
@@ -104,6 +137,7 @@ const memory = {
   attempts: new Map<string, Attempt>(),
   progress: new Map<string, Progress>(),
   settings: new Map<string, unknown>(),
+  activity: new Map<string, Activity>(),
 }
 const k = (key: DraftKey) => key.join('\u0000')
 
@@ -154,7 +188,45 @@ export function nextProgress(previous: Progress | undefined, attempt: Attempt): 
     bestAttemptId: better ? attempt.attemptId : previous.bestAttemptId,
     firstPassId: previous?.firstPassId ?? (attempt.score === 100 ? attempt.attemptId : null),
     submittedCount: (previous?.submittedCount ?? 0) + 1,
+    ...(previous?.fastestSolveMs !== undefined ? { fastestSolveMs: previous.fastestSolveMs } : {}),
   }
+}
+
+/** Pure: adds effort to an activity, unless it is already solved. */
+export function addEffort(previous: Activity | undefined, key: DraftKey, effort: Effort): Activity {
+  const [challengeId, revision, language] = key
+  const base = previous ?? { challengeId, revision, language, activeMs: 0, runs: 0, submits: 0, solvedUtc: null }
+  if (base.solvedUtc) return base
+  return {
+    ...base,
+    activeMs: base.activeMs + effort.activeMs,
+    runs: base.runs + effort.runs,
+    submits: base.submits + effort.submits,
+  }
+}
+
+/** Pure: a submission's effect on progress and activity, and the completion to show if it passed. */
+export function settleSubmission(
+  previous: { progress: Progress | undefined; activity: Activity | undefined },
+  attempt: Attempt,
+  effort: Effort,
+): { progress: Progress; activity: Activity; completion: Completion | null } {
+  const key: DraftKey = [attempt.challengeId, attempt.revision, attempt.language]
+  let progress = nextProgress(previous.progress, attempt)
+  let activity = addEffort(previous.activity, key, { ...effort, submits: effort.submits + 1 })
+  if (attempt.score !== 100) return { progress, activity, completion: null }
+
+  const stats = { activeMs: activity.activeMs, runs: activity.runs, submits: activity.submits }
+  const firstPass = !previous.progress?.firstPassId
+  const earlier = previous.progress?.fastestSolveMs
+  if (activity.solvedUtc) {
+    return { progress, activity, completion: { ...stats, firstPass, personalBest: false, fastestMs: earlier ?? activity.activeMs, repeat: true } }
+  }
+  const personalBest = earlier === undefined || activity.activeMs < earlier
+  const fastestMs = personalBest ? activity.activeMs : earlier
+  progress = { ...progress, fastestSolveMs: fastestMs }
+  activity = { ...activity, solvedUtc: attempt.submittedUtc }
+  return { progress, activity, completion: { ...stats, firstPass, personalBest, fastestMs, repeat: false } }
 }
 
 /** Pure: which attempts to drop. Keeps the newest 20, the first pass, the best and pinned ones. */
@@ -167,24 +239,49 @@ export function attemptsToPrune(attempts: Attempt[], progress: Progress): string
     .map((a) => a.attemptId)
 }
 
-/** Records a submission and its progress together, atomically. */
-export async function recordSubmission(attempt: Attempt): Promise<Progress> {
+/** Records a submission, its progress and the learner's activity together, atomically. */
+export async function recordSubmission(
+  attempt: Attempt,
+  effort: Effort = { activeMs: 0, runs: 0, submits: 0 },
+): Promise<{ progress: Progress; completion: Completion | null }> {
   const key: DraftKey = [attempt.challengeId, attempt.revision, attempt.language]
   const d = await db()
   if (!d) {
-    const progress = nextProgress(memory.progress.get(k(key)), attempt)
+    const settled = settleSubmission({ progress: memory.progress.get(k(key)), activity: memory.activity.get(k(key)) }, attempt, effort)
     memory.attempts.set(attempt.attemptId, attempt)
-    memory.progress.set(k(key), progress)
-    return progress
+    memory.progress.set(k(key), settled.progress)
+    memory.activity.set(k(key), settled.activity)
+    return settled
   }
-  const tx = d.transaction(['attempts', 'progress'], 'readwrite')
-  const progress = nextProgress(await tx.objectStore('progress').get(key), attempt)
+  const tx = d.transaction(['attempts', 'progress', 'activity'], 'readwrite')
+  const settled = settleSubmission(
+    { progress: await tx.objectStore('progress').get(key), activity: await tx.objectStore('activity').get(key) },
+    attempt,
+    effort,
+  )
   await tx.objectStore('attempts').put(attempt)
-  await tx.objectStore('progress').put(progress)
+  await tx.objectStore('progress').put(settled.progress)
+  await tx.objectStore('activity').put(settled.activity)
   const existing = await tx.objectStore('attempts').index('byChallenge').getAll(key)
-  for (const id of attemptsToPrune(existing, progress)) await tx.objectStore('attempts').delete(id)
+  for (const id of attemptsToPrune(existing, settled.progress)) await tx.objectStore('attempts').delete(id)
   await tx.done
-  return progress
+  return settled
+}
+
+/** Adds editing time or example runs to the learner's activity. */
+export async function recordEffort(key: DraftKey, effort: Effort): Promise<void> {
+  const d = await db()
+  if (!d) return void memory.activity.set(k(key), addEffort(memory.activity.get(k(key)), key, effort))
+  const tx = d.transaction('activity', 'readwrite')
+  await tx.store.put(addEffort(await tx.store.get(key), key, effort))
+  await tx.done
+}
+
+/** Reset starts a fresh, timed solve. */
+export async function clearActivity(key: DraftKey): Promise<void> {
+  const d = await db()
+  if (d) await d.delete('activity', key)
+  else memory.activity.delete(k(key))
 }
 
 export async function getSetting<T>(key: string): Promise<T | undefined> {

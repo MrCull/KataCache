@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
 import { loadAll } from './load.ts'
-import { challengeSource, programSource } from './csharp.ts'
+import { challengeFiles, challengeSource, programSource } from './csharp.ts'
 
 describe('C# reference harness generation', async () => {
   const { challenges } = await loadAll(resolve(import.meta.dirname, '../../../challenges'))
@@ -30,5 +30,16 @@ describe('C# reference harness generation', async () => {
     for (const c of challenges) expect(program).toContain(`["${c.meta.id}"] =`)
     expect(program).toContain('using System.Collections.Generic;')
     expect(program).not.toContain('public class Solution')
+  })
+
+  it('compiles each starter style in a file of its own, with only the starter’s usings', () => {
+    const files = challengeFiles(byId('pair-sum'))
+    const standard = files['Challenge_pair_sum_Starter_standard.cs']!
+    const arrow = files['Challenge_pair_sum_Starter_arrow.cs']!
+    expect(standard.startsWith('using System;\n\nnamespace Challenge_pair_sum.Starters')).toBe(true)
+    expect(standard).toContain('public class Starter_standard')
+    expect(standard).toMatch(/\{\n\s*throw new NotImplementedException\(\);\n\s*\}/)
+    expect(arrow).toContain('public int[] PairSum(int[] numbers, int target) =>')
+    expect(files['Challenge_pair_sum.cs']).not.toContain('Starter_')
   })
 })

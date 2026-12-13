@@ -46,6 +46,9 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
   await expect(page.getByTestId('best-score')).toHaveText('Best: 100')
+  await expect(page.getByTestId('completion')).toContainText('Solved!')
+  await expect(page.getByTestId('solve-runs')).toHaveText('1')
+  await expect(page.getByTestId('solve-submits')).toHaveText('1')
 
   // Typing autosaves; a refresh keeps the draft and the best score.
   await page.getByTestId('code-editor').locator('.view-line').last().click()
@@ -59,6 +62,58 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
 
   await page.goto('/challenges')
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved · best 100')
+})
+
+test('solving shows the stats and Next challenge opens the next one in the same language', async ({ page }) => {
+  await page.goto('/solve/pair-sum/javascript')
+  await setCode(page, reference)
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('completion')).toBeVisible()
+  await expect(page.getByTestId('solve-time')).toHaveText(/\d+ s|\d+ min/)
+
+  // Submitting the solved code again shows the same solve, not a new (faster) one.
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('completion')).toContainText('Solved again')
+  await expect(page.getByTestId('solve-submits')).toHaveText('1')
+
+  const next = page.getByTestId('next-challenge')
+  const href = await next.getAttribute('href')
+  expect(href).toMatch(/^\/solve\/(?!pair-sum\/)[^/]+\/javascript$/)
+  await next.click()
+  await expect(page).toHaveURL(href!)
+  await expect(page.getByTestId('completion')).toHaveCount(0)
+})
+
+test('the editor stays put while the save status changes', async ({ page }) => {
+  // The status flips between "Saving…" and "Saved on this device" as you type.
+  // It must not change the toolbar's height and push the editor up or down.
+  // Widths where the longer text used to wrap onto a new toolbar row.
+  for (const width of [1440, 760, 400]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/solve/pair-sum/javascript')
+    if (width <= 900) await page.getByRole('button', { name: 'Start coding →' }).click()
+    await expect.poll(() => editorText(page)).toContain('export function pairSum')
+    const editor = page.getByTestId('code-editor')
+    await page.evaluate(() => {
+      const w = window as unknown as { tops: Set<number> }
+      w.tops = new Set()
+      const el = document.querySelector('[data-testid="code-editor"]')!
+      const sample = () => {
+        w.tops.add(Math.round(el.getBoundingClientRect().top + window.scrollY))
+        requestAnimationFrame(sample)
+      }
+      sample()
+    })
+    await editor.locator('.view-line').last().click()
+    await page.keyboard.press('End')
+    await page.keyboard.type('// a')
+    await expect(page.getByTestId('save-state')).toHaveText('Saving…')
+    await expect(page.getByTestId('save-state')).toHaveText('Saved on this device')
+    await page.keyboard.type('b')
+    await expect(page.getByTestId('save-state')).toHaveText('Saved on this device')
+    const tops = await page.evaluate(() => [...(window as unknown as { tops: Set<number> }).tops])
+    expect(tops, `editor moved at ${width}px wide`).toHaveLength(1)
+  }
 })
 
 test('Stop ends an infinite loop, keeps the code, and the next run works', async ({ page }) => {
@@ -135,4 +190,70 @@ test('C# compile errors are shown on the learner’s line, then the reference pa
   await setCode(page, referenceCs)
   await page.getByTestId('submit').click()
   await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 60_000 })
+})
+
+test('the function style toggle switches between a function and an arrow function', async ({ page }) => {
+  await page.goto('/solve/pair-sum/typescript')
+  const asFunction = page.getByTestId('function-style-standard')
+  const asArrow = page.getByTestId('function-style-arrow')
+  await expect(asFunction).toHaveAttribute('aria-pressed', 'true')
+
+  // An untouched starter swaps for the other starter, and the choice is remembered.
+  await asArrow.click()
+  await expect.poll(() => editorText(page)).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
+  await expect(asArrow).toHaveAttribute('aria-pressed', 'true')
+  page.once('dialog', (d) => void d.accept())
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await expect.poll(() => editorText(page)).toContain('export const pairSum = (')
+
+  // A working solution converts in place and still passes.
+  await setCode(page, referenceTs)
+  await expect(asFunction).toHaveAttribute('aria-pressed', 'true')
+  await asArrow.click()
+  await expect.poll(() => editorText(page)).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
+  await expect.poll(() => editorText(page)).toContain('const next = new Map<number, number>()')
+  await page.getByTestId('submit').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Score 100')
+
+  // Code that can't be converted safely is only replaced if the learner agrees.
+  const expressionBody = 'export const pairSum = (numbers: number[], target: number): number[] => [numbers.length, target]\n'
+  await setCode(page, expressionBody)
+  let asked = ''
+  page.once('dialog', (d) => ((asked = d.message()), void d.dismiss()))
+  await asFunction.click()
+  await expect.poll(() => asked).toContain('can’t be converted')
+  await expect.poll(() => editorText(page)).toContain('=> [numbers.length, target]')
+})
+
+test.describe('C# IntelliSense', () => {
+  test.skip(!existsSync('apps/web/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'App built without .NET.')
+
+  test('errors are underlined as you type, and a dot suggests members', async ({ page }) => {
+    test.setTimeout(2 * 60_000)
+    await page.goto('/solve/pair-sum/csharp')
+    await expect.poll(() => editorText(page)).toContain('public int[] PairSum(int[] numbers, int target)')
+    await setCode(page, 'public int[] PairSum(int[] numbers, int target)\n{\n    int total = "ten";\n    return [];\n}')
+    const errors = page.getByTestId('code-editor').locator('.squiggly-error')
+    await expect(errors.first()).toBeVisible({ timeout: 60_000 })
+
+    // Fix the line, then ask for members of the int[] parameter.
+    // LINQ's extension methods are offered once its using is written.
+    await setCode(page, 'using System.Linq;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    return [];\n}')
+    await page.getByTestId('code-editor').getByText('return []', { exact: false }).click()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('var n = numbers.')
+    const suggest = page.locator('.suggest-widget')
+    const label = (name: string) => suggest.locator('.monaco-list-row .label-name', { hasText: new RegExp(`^${name}$`) })
+    // The reload in setCode restarts analysis, so the first list can wait on .NET loading again.
+    await expect(label('Aggregate')).toBeVisible({ timeout: 60_000 })
+    await page.keyboard.type('Len')
+    await expect(label('Length')).toBeVisible()
+    // LINQ extension methods are offered too (System.Linq is in scope).
+    await page.keyboard.press('Backspace', { delay: 50 })
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.type('Whe')
+    await expect(label('Where')).toBeVisible()
+  })
 })

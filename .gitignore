@@ -52,3 +52,4 @@ Thumbs.db
 .claude/settings.local.json
 apps/web/public/content/
 apps/runner/public/dotnet/
+apps/web/public/dotnet/

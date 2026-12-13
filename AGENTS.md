@@ -3,7 +3,8 @@
 - **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions.md` overrides it**: read it before changing scope, hosting, security headers or language order.
 - **Adding or editing a challenge:** `docs/authoring.md`.
 - **Reviewing a PR:** `CODING_STANDARDS.md` (judgement calls the checks can't make).
-- **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run build`, then `npm run e2e`. CI runs the same, in that order.
+- **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run challenge:check:csharp`, `npm run build:dotnet`, `npm run build`, then `npm run e2e`. CI runs the same checks in parallel jobs (`checks`, one `e2e` job per browser, `csharp`); the required `test` check passes only when `checks` and every `e2e` job pass.
+- **Merging:** the owner merges nothing by hand. When you open a PR, review its diff against `CODING_STANDARDS.md` and fix what you find, then turn on squash auto-merge, so it merges once the required checks pass. Turn auto-merge on only for PRs you opened.
 
 ## Gotchas
 
@@ -12,4 +13,21 @@
 - Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit tests fail on `console.error`/`warn`.
 - Drive Monaco in e2e by seeding a draft in IndexedDB and reloading (see `setCode` in `e2e/workspace.spec.ts`). Typing long code triggers auto-closing brackets, and synthetic paste only works in Chromium.
 - `.ts` files run directly in Node (type stripping): use only erasable syntax. `erasableSyntaxOnly` enforces this.
+- No .NET in the sandbox and `builds.dotnet.microsoft.com` blocked? `mcr.microsoft.com` serves the SDK image: fetch the `dotnet/sdk:11.0` amd64 manifest and blobs from `https://mcr.microsoft.com/v2/dotnet/sdk/...`, untar the layers into a folder, then use its `usr/share/dotnet` (set `PATH` and `DOTNET_ROOT`).
 - After pushing, `npm run ci:report` waits for CI and prints only the failures.
+- The C# checks need the .NET 11 SDK. Without it, `build:dotnet` prints a notice and the runner builds without C#, so the C# e2e tests skip instead of failing.
+- `npm run smoke` solves Pair sum in JavaScript and C# on kata-cache.com (or `LIVE_URL`). CI runs it after each production deploy.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `MrCull/KataCache`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `CONTEXT.md`, with `docs/decisions.md` as the decision record. See `docs/agents/domain.md`.

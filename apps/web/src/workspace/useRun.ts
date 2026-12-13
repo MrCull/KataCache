@@ -2,7 +2,7 @@ import { ref, shallowRef } from 'vue'
 import { bannedMessage, codecsFor, csharpHarness, csharpSolution, findBannedUse, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
-import { recordSubmission, type Attempt } from '../storage/db.ts'
+import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
 import { newRunId, runner, startRun, type RunHandle } from '../runner/session.ts'
 
 export type RunMode = 'examples' | 'submit'
@@ -12,12 +12,14 @@ export type RunState =
   | { kind: 'preparing'; mode: RunMode }
   | { kind: 'compiling'; mode: RunMode }
   | { kind: 'running'; mode: RunMode; done: number; total: number }
-  | { kind: 'complete'; mode: RunMode; result: SuiteResult; best?: number }
+  | { kind: 'complete'; mode: RunMode; result: SuiteResult; best?: number; completion?: Completion }
   | { kind: 'compile-error'; mode: RunMode; diagnostics: Diagnostic[] }
   | { kind: 'cancelled'; mode: RunMode }
   | { kind: 'failed'; mode: RunMode; message: string }
 
 export type RunLanguage = 'javascript' | 'typescript' | 'csharp'
+
+type Recorded = { best: number; completion: Completion | null }
 
 export type Compiler = () => Promise<{ js: string | null; diagnostics: Diagnostic[] }>
 
@@ -52,6 +54,8 @@ export function useRun() {
     language: RunLanguage
     source: string
     compile: Compiler
+    /** Effort since the last record, saved with a submission. */
+    effort?: Effort
     onRecorded?: (best: number) => void
   }) {
     if (busy()) return
@@ -126,9 +130,9 @@ export function useRun() {
     }
     // Grading happens here, in the trusted parent. Unreported cases count as not run (failed).
     const result = judgeSuite(pack.meta, cases, reports)
-    let best: number | undefined
+    let recorded: Recorded | undefined
     if (mode === 'submit') {
-      best = await record(opts, {
+      recorded = await record(opts, {
         outcome: 'scored',
         score: result.score,
         passed: result.passed,
@@ -136,13 +140,19 @@ export function useRun() {
         cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
       })
     }
-    state.value = { kind: 'complete', mode, result, ...(best !== undefined ? { best } : {}) }
+    state.value = {
+      kind: 'complete',
+      mode,
+      result,
+      ...(recorded ? { best: recorded.best } : {}),
+      ...(recorded?.completion ? { completion: recorded.completion } : {}),
+    }
   }
 
   async function record(
-    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; onRecorded?: (best: number) => void },
+    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; effort?: Effort; onRecorded?: (best: number) => void },
     summary: Pick<Attempt, 'outcome' | 'score' | 'passed' | 'total' | 'cases'>,
-  ): Promise<number | undefined> {
+  ): Promise<Recorded | undefined> {
     const attempt: Attempt = {
       attemptId: newAttemptId(),
       challengeId: opts.pack.meta.id,
@@ -155,9 +165,9 @@ export function useRun() {
       ...summary,
     }
     try {
-      const progress = await recordSubmission(attempt)
+      const { progress, completion } = await recordSubmission(attempt, opts.effort)
       opts.onRecorded?.(progress.best)
-      return progress.best
+      return { best: progress.best, completion }
     } catch {
       return undefined
     }
@@ -169,5 +179,12 @@ export function useRun() {
     handle?.stop()
   }
 
-  return { state, resultSource, run, stop, busy }
+  /** Forget the results, e.g. when the page moves to another challenge or language. */
+  function clear() {
+    stop()
+    state.value = { kind: 'idle' }
+    resultSource.value = null
+  }
+
+  return { state, resultSource, run, stop, clear, busy }
 }

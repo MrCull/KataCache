@@ -1,0 +1,3 @@
+# Every entry is appended at the end, so parallel PRs touch the same lines.
+# Union keeps both sides when git merges (GitHub's web merge ignores this).
+docs/decisions.md merge=union

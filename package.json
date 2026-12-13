@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "npm run content:build && npm run build -w @practice/runner -w @practice/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.tooling.json",
     "test": "vitest run",
     "serve:dist": "node scripts/serve-dist.mjs",
     "e2e": "playwright test",
@@ -24,7 +24,8 @@
     "ci:report": "bash scripts/ci-report.sh",
     "challenge:check:csharp": "node packages/content/src/cli.ts check-csharp",
     "challenge:new": "node packages/content/src/cli.ts new",
-    "build:dotnet": "node scripts/build-dotnet.mjs"
+    "build:dotnet": "node scripts/build-dotnet.mjs",
+    "smoke": "playwright test -c playwright.live.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
