@@ -65,3 +65,13 @@ Then the first ten challenges, then batches.
 ## 13 December 2026: C# is the default language
 
 - C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience.
+
+## 13 December 2026: faster CI
+
+PRs took about 5 minutes to go green and 7 to 8 minutes including the preview deploy, all in one serial `test` job.
+
+- **Parallel jobs.** `checks` (lint, typecheck, unit tests, challenge check), one `e2e` job per browser and `csharp` run side by side. Each runner has 4 vCPUs and Playwright uses 2 workers, so three browser jobs run e2e about three times as wide. A small `test` job aggregates `checks` and `e2e`, so the ruleset's required `test` and `csharp` checks are unchanged.
+- **All three browsers still run on every PR.** In parallel they cost no extra wall time, and WebKit and Firefox have caught real bugs, so nothing was cut.
+- **Caching.** The published C# runner (`apps/runner/public/dotnet`) is cached by a hash of `src/dotnet/**` and `scripts/build-dotnet.mjs` (`.github/actions/dotnet-runner`), which skips the ~45 s .NET publish and the SDK install. A new 11.0.x patch SDK is picked up only when those files change; bump the key's SDK line to force a rebuild. Playwright browsers are cached per browser and version; their system packages are still installed each run.
+- **PR previews deploy beside the tests**, not after them, and reuse the cached C# runner. They are throwaway sites, so an untested preview is acceptable. Production still deploys only after `test` and `csharp` pass. The deploy steps live in the reusable `.github/workflows/deploy.yml`.
+- **Not done:** path filters for docs-only PRs (rare here, and a filter job would delay every other PR), and Chromium-only PRs (no time saved once browsers run in parallel).

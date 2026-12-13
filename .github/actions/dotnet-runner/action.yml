@@ -1,0 +1,21 @@
+name: C# runner build
+description: >
+  Restores the published C# runner (apps/runner/public/dotnet) from the cache, or
+  installs the .NET SDK and builds it. The output only changes with src/dotnet,
+  the build script or the SDK line, so most runs skip the ~45 s publish.
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: apps/runner/public/dotnet
+        # Bump the SDK line here and in ci.yml together.
+        key: dotnet-runner-11.0.x-${{ runner.os }}-${{ hashFiles('src/dotnet/**', 'scripts/build-dotnet.mjs') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: '11.0.x'
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm run build:dotnet
