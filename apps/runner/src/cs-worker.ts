@@ -1,9 +1,10 @@
 /// <reference lib="webworker" />
 /**
- * Disposable C# execution worker: loads .NET (WebAssembly) and Roslyn,
- * compiles the harness and learner code in memory, then runs each case.
- * The frame terminates this worker on Stop or when the watchdog fires, which
- * is the only way to stop a .NET call that never returns.
+ * C# execution worker: loads .NET (WebAssembly) and Roslyn once, then for each
+ * run compiles the harness and learner code into a fresh in-memory assembly and
+ * runs each case. The frame keeps it warm between runs that end normally, and
+ * terminates it on Stop, a timeout or a failure, which is the only way to stop
+ * a .NET call that never returns.
  */
 import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage } from '@practice/contracts'
 
@@ -18,6 +19,8 @@ type Exports = {
 }
 
 const base = new URL('/dotnet/', self.location.origin)
+
+let runtime: Promise<Exports> | null = null
 
 async function loadRuntime(): Promise<Exports> {
   const { dotnet } = (await import(/* @vite-ignore */ new URL('_framework/dotnet.js', base).href)) as {
@@ -39,9 +42,9 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
   let exports: Exports
   const t0 = performance.now()
   const stage = (what: string) => console.info(`[cs-worker] ${what} at ${Math.round(performance.now() - t0)} ms`)
-  stage('loading .NET and references')
+  stage(runtime ? 'reusing the loaded .NET' : 'loading .NET and references')
   try {
-    exports = await loadRuntime()
+    exports = await (runtime ??= loadRuntime())
   } catch (e) {
     console.info(`[cs-worker] load failed: ${String(e)}`)
     return fail()

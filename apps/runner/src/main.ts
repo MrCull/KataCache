@@ -19,8 +19,36 @@ const WATCHDOG_GRACE_MS = 15_000
 
 let port: MessagePort | null = null
 
-type ActiveRun = { runId: string; worker: Worker; seen: Set<string>; expected: Set<string>; watchdog: number }
+type ActiveRun = {
+  runId: string
+  language: ExecuteRequest['language']
+  worker: Worker
+  seen: Set<string>
+  expected: Set<string>
+  watchdog: number
+}
 let active: ActiveRun | null = null
+
+/**
+ * Loading .NET + Roslyn takes seconds, so the C# worker stays warm between runs that end
+ * normally. Each run compiles into a fresh assembly, so learner statics start clean. Stop,
+ * a timeout or any failure terminates it; so does reaching MAX_WARM_CS_RUNS, because loaded
+ * assemblies are never unloaded and would otherwise pile up.
+ */
+const MAX_WARM_CS_RUNS = 25
+let warmCs: { worker: Worker; runs: number } | null = null
+
+function release(run: ActiveRun, normal: boolean) {
+  if (run.language === 'csharp' && warmCs?.worker === run.worker) {
+    if (normal && warmCs.runs < MAX_WARM_CS_RUNS) {
+      run.worker.onmessage = null
+      run.worker.onerror = null
+      return
+    }
+    warmCs = null
+  }
+  run.worker.terminate()
+}
 
 function send(message: RunnerToApp | CaseResultMessage | RunEndMessage) {
   port?.postMessage(message)
@@ -29,7 +57,7 @@ function send(message: RunnerToApp | CaseResultMessage | RunEndMessage) {
 function end(runId: string, message: 'runComplete' | 'cancelled' | 'runFailed', reason?: RunFailure) {
   if (!active || active.runId !== runId) return
   clearTimeout(active.watchdog)
-  active.worker.terminate()
+  release(active, message === 'runComplete')
   active = null
   if (message === 'runFailed') send({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId, reason: reason! })
   else send({ kind: message, protocolVersion: PROTOCOL_VERSION, runId })
@@ -39,7 +67,7 @@ function end(runId: string, message: 'runComplete' | 'cancelled' | 'runFailed', 
 function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFailed' }>) {
   if (!active || active.runId !== message.runId) return
   clearTimeout(active.watchdog)
-  active.worker.terminate()
+  release(active, true)
   active = null
   send(message)
 }
@@ -47,13 +75,20 @@ function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFail
 /** C# needs a cold .NET + Roslyn load (up to 30 s in the brief) on top of the suite limit. */
 const COLD_LOAD_MS = { javascript: 0, csharp: 30_000 } as const
 
+function csWorker(): Worker {
+  warmCs ??= { worker: new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' }), runs: 0 }
+  warmCs.runs++
+  return warmCs.worker
+}
+
 function startRun(request: ExecuteRequest) {
   const worker =
     request.language === 'csharp'
-      ? new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' })
+      ? csWorker()
       : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
   const run: ActiveRun = {
     runId: request.runId,
+    language: request.language,
     worker,
     seen: new Set(),
     expected: new Set(request.cases.map((c) => c.caseId)),
