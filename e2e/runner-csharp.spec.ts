@@ -26,7 +26,7 @@ test.describe('C# in the browser runner', () => {
     logs.length = 0
     page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`))
     page.on('crash', () => logs.push('PAGE CRASHED'))
-    page.on('frameDetached', (f) => logs.push(`frame detached: ${f.url()}`))
+    page.on('framedetached', (f) => logs.push(`frame detached: ${f.url()}`))
   })
   test.afterEach(({ browserName: _browser }, info) => {
     if (info.status !== info.expectedStatus) console.log(`Browser log for "${info.title}":\n${logs.join('\n')}`)
