@@ -14,7 +14,8 @@
     <RunAOTCompilation>false</RunAOTCompilation>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Floating to the newest stable Roslyn so learners get the latest C#; pin once CI reports the resolved version. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="*" />
+    <!-- Newest stable Roslyn (Dec 2026): the latest C# language version for learners. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <SupportedPlatform Include="browser" />
   </ItemGroup>
 </Project>

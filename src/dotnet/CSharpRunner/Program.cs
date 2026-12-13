@@ -35,7 +35,9 @@ public static partial class CSharpRunner
             OutputKind.DynamicallyLinkedLibrary,
             optimizationLevel: OptimizationLevel.Release,
             nullableContextOptions: NullableContextOptions.Enable,
-            allowUnsafe: false);
+            allowUnsafe: false,
+            // Browser WebAssembly is single-threaded: Roslyn's parallel build throws PlatformNotSupported.
+            concurrentBuild: false);
         var compilation = CSharpCompilation.Create("Learner" + Guid.NewGuid().ToString("N"), trees, References, options);
         using var image = new MemoryStream();
         var result = compilation.Emit(image);

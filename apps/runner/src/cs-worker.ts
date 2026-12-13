@@ -48,9 +48,13 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
   }
   stage('loaded; compiling')
 
-  const compiled = JSON.parse(
-    exports.CSharpRunner.Compile(request.csharp!.harness, request.source, request.csharp!.lineOffset),
-  ) as { ok: boolean; diagnostics: { line: number; column: number; message: string; inLearner: boolean }[] }
+  let compiled: { ok: boolean; diagnostics: { line: number; column: number; message: string; inLearner: boolean }[] }
+  try {
+    compiled = JSON.parse(exports.CSharpRunner.Compile(request.csharp!.harness, request.source, request.csharp!.lineOffset))
+  } catch (e) {
+    console.info(`[cs-worker] compiler failed: ${String(e)}`)
+    return fail()
+  }
   if (!compiled.ok) {
     // Errors in the generated harness are ours, not the learner's.
     if (compiled.diagnostics.some((d) => !d.inLearner)) return fail()
@@ -73,9 +77,14 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
       continue
     }
     const started = performance.now()
-    const out = JSON.parse(exports.CSharpRunner.RunCase(JSON.stringify(testCase.args))) as
-      | { outcome: 'returned'; value: string; stdout: string }
-      | { outcome: 'threw'; error: string; stdout: string }
+    let out: { outcome: 'returned'; value: string; stdout: string } | { outcome: 'threw'; error: string; stdout: string }
+    try {
+      out = JSON.parse(exports.CSharpRunner.RunCase(JSON.stringify(testCase.args)))
+    } catch (e) {
+      // A fault in the runtime itself (not a learner exception, which RunCase reports).
+      console.info(`[cs-worker] runtime failed: ${String(e)}`)
+      return fail()
+    }
     const durationMs = Math.round((performance.now() - started) * 100) / 100
     const stdout = out.stdout.slice(0, EXEC_LIMITS.maxStdoutBytes)
     if (out.outcome === 'threw') {
