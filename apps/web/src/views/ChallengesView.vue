@@ -72,17 +72,17 @@ onMounted(async () => {
       />
     </label>
     <label>
-      Difficulty
-      <select :value="difficulty" @change="setQuery('difficulty', ($event.target as HTMLSelectElement).value)">
-        <option value="">Any</option>
-        <option v-for="d in DIFFICULTIES" :key="d" :value="d">{{ d[0]!.toUpperCase() + d.slice(1) }}</option>
-      </select>
-    </label>
-    <label>
       Language
       <select :value="lang" @change="setQuery('lang', ($event.target as HTMLSelectElement).value)">
         <option value="">Any</option>
         <option v-for="l in LANGUAGES" :key="l" :value="l">{{ LANGUAGE_NAMES[l] }}</option>
+      </select>
+    </label>
+    <label>
+      Difficulty
+      <select :value="difficulty" @change="setQuery('difficulty', ($event.target as HTMLSelectElement).value)">
+        <option value="">Any</option>
+        <option v-for="d in DIFFICULTIES" :key="d" :value="d">{{ d[0]!.toUpperCase() + d.slice(1) }}</option>
       </select>
     </label>
   </div>
