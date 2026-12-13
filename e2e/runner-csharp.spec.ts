@@ -1,0 +1,134 @@
+/**
+ * C# through the real runner: .NET (WebAssembly) + Roslyn in the runner's
+ * worker. Needs the runner built with `npm run build:dotnet` first (CI does;
+ * the agent workspace can't). CI sets REQUIRE_CSHARP=1 so a missing build fails.
+ */
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import type { Page } from '@playwright/test'
+import { codecsFor, csharpHarness, csharpSolution, judgeSuite, type CaseReport } from '@practice/judge'
+import { loadAll } from '../packages/content/src/load.ts'
+import { RUNNER } from './origins.ts'
+import { expect, test } from './fixtures.ts'
+
+const built = existsSync('apps/runner/dist/dotnet/_framework/dotnet.js')
+const { challenges } = await loadAll(resolve('challenges'))
+
+test.describe('C# in the browser runner', () => {
+  test.skip(!built && !process.env.REQUIRE_CSHARP, 'Runner built without .NET (run npm run build:dotnet with the .NET 11 SDK).')
+
+  test('the build includes the C# runtime', () => {
+    expect(built, 'apps/runner/dist/dotnet/_framework/dotnet.js').toBe(true)
+  })
+
+  const logs: string[] = []
+  test.beforeEach(({ page }) => {
+    logs.length = 0
+    page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`))
+    page.on('crash', () => logs.push('PAGE CRASHED'))
+    page.on('frameDetached', (f) => logs.push(`frame detached: ${f.url()}`))
+  })
+  test.afterEach(({ browserName: _browser }, info) => {
+    if (info.status !== info.expectedStatus) console.log(`Browser log for "${info.title}":\n${logs.join('\n')}`)
+  })
+
+  async function connect(page: Page) {
+    await page.goto('/challenges')
+    await page.evaluate(async (runnerUrl) => {
+      const origin = new URL(runnerUrl).origin
+      const frame = document.createElement('iframe')
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')
+      frame.src = runnerUrl
+      const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }))
+      document.body.appendChild(frame)
+      await loaded
+      const channel = new MessageChannel()
+      const ready = new Promise((r) => (channel.port1.onmessage = r))
+      frame.contentWindow!.postMessage({ kind: 'hello', protocolVersion: 1, sessionId: 'cs' }, origin, [channel.port2])
+      await ready
+      ;(window as unknown as { __run: (r: unknown) => Promise<unknown[]> }).__run = (request) =>
+        new Promise((resolve) => {
+          const events: unknown[] = []
+          setTimeout(() => resolve([...events, { kind: 'no-answer-in-120s' }]), 120_000)
+          channel.port1.onmessage = (e) => {
+            events.push(e.data)
+            if (['runComplete', 'cancelled', 'runFailed', 'compileFailed'].includes(e.data?.kind)) resolve(events)
+          }
+          channel.port1.postMessage(request)
+        })
+    }, `${RUNNER}/`)
+  }
+
+  const run = (page: Page, request: unknown) =>
+    page.evaluate((r) => (window as unknown as { __run: (r: unknown) => Promise<unknown[]> }).__run(r), request) as Promise<
+      ({ kind: string } & Record<string, unknown>)[]
+    >
+
+  function request(id: string, source: string, runId: string) {
+    const challenge = challenges.find((c) => c.meta.id === id)!
+    const wrapped = csharpSolution(source)
+    return {
+      challenge,
+      message: {
+        kind: 'execute',
+        protocolVersion: 1,
+        runId,
+        language: 'csharp',
+        source: wrapped.text,
+        entry: challenge.meta.entry.name,
+        cases: challenge.cases.map((c) => ({ caseId: c.id, args: c.args })),
+        limits: { executionMs: 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
+        codecs: codecsFor(challenge.meta),
+        csharp: { harness: csharpHarness(challenge.meta), lineOffset: wrapped.lineOffset },
+      },
+    }
+  }
+
+  test('every C# reference scores 100', async ({ page }) => {
+    test.setTimeout(5 * 60_000)
+    await connect(page)
+    const failures: string[] = []
+    let n = 0
+    for (const challenge of challenges) {
+      if (!challenge.references.csharp) continue
+      const { message } = request(challenge.meta.id, challenge.references.csharp, `cs-${n++}`)
+      const events = await run(page, message)
+      const end = events.at(-1)!
+      if (end.kind !== 'runComplete') {
+        failures.push(`${challenge.meta.id}: ${JSON.stringify(end).slice(0, 400)}`)
+        continue
+      }
+      const reports = events.filter((e) => e.kind === 'caseResult') as unknown as CaseReport[]
+      const result = judgeSuite(challenge.meta, challenge.cases, reports)
+      if (result.score !== 100) {
+        const first = result.cases.find((c) => c.verdict !== 'passed')
+        failures.push(`${challenge.meta.id}: ${result.passed}/${result.total}, ${first?.caseId}: ${first?.verdict} ${first?.detail ?? ''}`)
+      }
+    }
+    expect(failures).toEqual([])
+    expect(n).toBeGreaterThan(0)
+  })
+
+  test('compile errors point at the learner’s own line', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    const source = 'public int[] PairSum(int[] numbers, int target)\n{\n    int total = "ten";\n    return new int[0];\n}'
+    const events = await run(page, request('pair-sum', source, 'cs-error').message)
+    const end = events.at(-1)!
+    expect(end.kind).toBe('compileFailed')
+    const diagnostics = end.diagnostics as { line: number; message: string }[]
+    expect(diagnostics[0]).toMatchObject({ line: 3 })
+    expect(diagnostics[0]!.message).toContain('CS0029')
+  })
+
+  test('console output and exceptions are reported per case', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    const source =
+      'public int[] PairSum(int[] numbers, int target)\n{\n    Console.WriteLine($"n={numbers.Length}");\n    if (numbers.Length == 0) throw new InvalidOperationException("empty");\n    return new int[0];\n}'
+    const events = await run(page, request('pair-sum', source, 'cs-console').message)
+    const results = events.filter((e) => e.kind === 'caseResult')
+    expect(results.some((r) => String(r.stdout).includes('n='))).toBe(true)
+    expect(results.some((r) => r.outcome === 'threw' && String(r.error).includes('InvalidOperationException: empty'))).toBe(true)
+  })
+})

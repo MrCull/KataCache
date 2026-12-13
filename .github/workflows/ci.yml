@@ -17,7 +17,7 @@ jobs:
   test:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,9 +31,19 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run challenge:check
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+      - run: npm run build:dotnet
       - run: npm run build
+      # The runner image lists packages.microsoft.com as an apt source, which sometimes
+      # answers 403 and fails the whole install. Playwright's deps come from Ubuntu's own mirrors.
+      - name: Drop the Microsoft apt source
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f || true
       - run: npx playwright install --with-deps
       - run: npm run e2e
+        env:
+          REQUIRE_CSHARP: '1'
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -56,7 +66,7 @@ jobs:
           cache: npm
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
       - run: npm ci
       - run: npm run challenge:check:csharp
 
@@ -103,6 +113,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run content:build
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+      - run: npm run build:dotnet
 
       # 1. Runner first, so a new app never points at an older runner.
       - name: Build runner

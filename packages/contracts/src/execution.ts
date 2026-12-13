@@ -16,7 +16,7 @@ export const EXEC_LIMITS = {
   maxJsonDepth: 32,
 } as const
 
-export type ExecLanguage = 'javascript'
+export type ExecLanguage = 'javascript' | 'csharp'
 
 /** How a value crosses into the learner's code: plain JSON, or decoded into list/tree nodes. */
 export type WireCodec = 'json' | 'list' | 'tree'
@@ -27,13 +27,17 @@ export type ExecuteRequest = {
   protocolVersion: number
   runId: string
   language: ExecLanguage
-  /** Plain JavaScript module. TypeScript is checked and emitted by the app first. */
+  /** JavaScript: a plain module (TS is checked and emitted by the app first). C#: solution.cs, already wrapped. */
   source: string
   entry: string
   cases: { caseId: string; args: unknown[] }[]
   limits: { executionMs: number; outputBytes: number; memoryBytes: number }
   codecs: { params: WireCodec[]; returns: WireCodec }
+  /** C# only: the generated harness, and how many lines of wrapper precede the learner's code in `source`. */
+  csharp?: { harness: string; lineOffset: number }
 }
+
+export type CompileDiagnostic = { line: number; column: number; message: string }
 
 export type CancelRequest = { kind: 'cancel'; protocolVersion: number; runId: string }
 
@@ -57,6 +61,7 @@ export type RunEndMessage =
   | { kind: 'runComplete'; protocolVersion: number; runId: string }
   | { kind: 'cancelled'; protocolVersion: number; runId: string }
   | { kind: 'runFailed'; protocolVersion: number; runId: string; reason: RunFailure }
+  | { kind: 'compileFailed'; protocolVersion: number; runId: string; diagnostics: CompileDiagnostic[] }
 
 export type RunFailure = 'busy' | 'invalid-request' | 'infrastructure' | 'watchdog'
 
@@ -95,9 +100,9 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     return { kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   }
   if (value.kind !== 'execute') return null
-  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs'])) return null
-  const { runId, language, source, entry, cases, limits, codecs } = value
-  if (!isId(runId) || language !== 'javascript' || !isIdent(entry)) return null
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'csharp'])) return null
+  const { runId, language, source, entry, cases, limits, codecs, csharp } = value
+  if (!isId(runId) || (language !== 'javascript' && language !== 'csharp') || !isIdent(entry)) return null
   if (typeof source !== 'string' || utf8(source) > EXEC_LIMITS.maxSourceBytes) return null
   if (!Array.isArray(cases) || cases.length === 0 || cases.length > EXEC_LIMITS.maxCases) return null
   const ids = new Set<string>()
@@ -116,6 +121,13 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
   if (!Array.isArray(params) || params.length > 16 || !params.every((c) => CODECS.includes(c as WireCodec))) return null
   if (!CODECS.includes(codecs.returns as WireCodec)) return null
   if (!cases.every((c) => ((c as Rec).args as unknown[]).length === params.length)) return null
+  let cs: ExecuteRequest['csharp']
+  if (language === 'csharp') {
+    if (!isRec(csharp) || !hasOnly(csharp, ['harness', 'lineOffset'])) return null
+    if (typeof csharp.harness !== 'string' || utf8(csharp.harness) > EXEC_LIMITS.maxSourceBytes) return null
+    if (!isCount(csharp.lineOffset, 1000)) return null
+    cs = { harness: csharp.harness, lineOffset: csharp.lineOffset }
+  } else if (csharp !== undefined) return null
   return {
     kind: 'execute',
     protocolVersion: PROTOCOL_VERSION,
@@ -126,6 +138,7 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     cases: cases.map((c) => ({ caseId: (c as Rec).caseId as string, args: (c as Rec).args as unknown[] })),
     limits: { executionMs: limits.executionMs, outputBytes: limits.outputBytes, memoryBytes: limits.memoryBytes },
     codecs: { params: params as WireCodec[], returns: codecs.returns as WireCodec },
+    ...(cs ? { csharp: cs } : {}),
   }
 }
 
@@ -140,6 +153,19 @@ export function parseExecutionEvent(value: unknown): CaseResultMessage | RunEndM
     case 'runComplete':
     case 'cancelled':
       return hasOnly(value, ['kind', 'protocolVersion', 'runId']) ? { kind: value.kind, ...base } : null
+    case 'compileFailed': {
+      if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'diagnostics'])) return null
+      const list = value.diagnostics
+      if (!Array.isArray(list) || list.length > 50) return null
+      const diagnostics: CompileDiagnostic[] = []
+      for (const d of list) {
+        if (!isRec(d) || !hasOnly(d, ['line', 'column', 'message'])) return null
+        if (!isCount(d.line, 1_000_000) || !isCount(d.column, 1_000_000)) return null
+        if (typeof d.message !== 'string' || d.message.length > 2000) return null
+        diagnostics.push({ line: d.line, column: d.column, message: d.message })
+      }
+      return { kind: 'compileFailed', ...base, diagnostics }
+    }
     case 'runFailed':
       if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'reason'])) return null
       return FAILURES.includes(value.reason as RunFailure) ? { kind: 'runFailed', ...base, reason: value.reason as RunFailure } : null

@@ -26,7 +26,7 @@ function send(message: RunnerToApp | CaseResultMessage | RunEndMessage) {
   port?.postMessage(message)
 }
 
-function end(runId: string, message: RunEndMessage['kind'], reason?: RunFailure) {
+function end(runId: string, message: 'runComplete' | 'cancelled' | 'runFailed', reason?: RunFailure) {
   if (!active || active.runId !== runId) return
   clearTimeout(active.watchdog)
   active.worker.terminate()
@@ -35,15 +35,33 @@ function end(runId: string, message: RunEndMessage['kind'], reason?: RunFailure)
   else send({ kind: message, protocolVersion: PROTOCOL_VERSION, runId })
 }
 
+/** C# compile errors end the run without executing anything. */
+function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFailed' }>) {
+  if (!active || active.runId !== message.runId) return
+  clearTimeout(active.watchdog)
+  active.worker.terminate()
+  active = null
+  send(message)
+}
+
+/** C# needs a cold .NET + Roslyn load (up to 30 s in the brief) on top of the suite limit. */
+const COLD_LOAD_MS = { javascript: 0, csharp: 30_000 } as const
+
 function startRun(request: ExecuteRequest) {
-  const worker = new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+  const worker =
+    request.language === 'csharp'
+      ? new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' })
+      : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
   const run: ActiveRun = {
     runId: request.runId,
     worker,
     seen: new Set(),
     expected: new Set(request.cases.map((c) => c.caseId)),
     // Generous: covers engine download + suite limit. QuickJS normally stops itself first.
-    watchdog: window.setTimeout(() => end(request.runId, 'runFailed', 'watchdog'), request.limits.executionMs + WATCHDOG_GRACE_MS),
+    watchdog: window.setTimeout(
+      () => end(request.runId, 'runFailed', 'watchdog'),
+      request.limits.executionMs + WATCHDOG_GRACE_MS + COLD_LOAD_MS[request.language],
+    ),
   }
   active = run
   worker.onmessage = (event) => {
@@ -59,6 +77,10 @@ function startRun(request: ExecuteRequest) {
       end(run.runId, run.seen.size === run.expected.size ? 'runComplete' : 'runFailed', 'infrastructure')
     } else if (message.kind === 'runFailed') {
       end(run.runId, 'runFailed', message.reason)
+    } else if (message.kind === 'compileFailed') {
+      endWithDiagnostics(message)
+    } else {
+      end(run.runId, 'runFailed', 'infrastructure')
     }
   }
   worker.onerror = () => end(run.runId, 'runFailed', 'infrastructure')

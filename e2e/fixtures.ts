@@ -12,7 +12,12 @@ export { expect }
  * - Firefox logs an aborted font download (NS_BINDING_ABORTED = 2152398850)
  *   when a reload or navigation cancels Monaco's icon font mid-download.
  */
-const BENIGN = [/downloadable font: download failed .*status=2152398850/]
+const BENIGN = [
+  /downloadable font: download failed .*status=2152398850/,
+  // - Firefox under Playwright logs NS_BINDING_ABORTED from its own worker
+  //   instrumentation (chrome://juggler) when a runner worker is terminated.
+  /NS_BINDING_ABORTED.*chrome:\/\/juggler/,
+]
 
 export const test = base.extend<{ allowConsoleErrors: boolean; consoleGuard: void }>({
   allowConsoleErrors: [false, { option: true }],
