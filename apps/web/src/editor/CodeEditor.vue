@@ -2,7 +2,14 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { monaco as Monaco } from './monaco.ts'
 
-const props = defineProps<{ modelUri: string; language: 'csharp' | 'javascript' | 'typescript'; value: string; declarations: string }>()
+const props = defineProps<{
+  modelUri: string
+  language: 'csharp' | 'javascript' | 'typescript'
+  value: string
+  declarations: string
+  /** C#: the challenge's generated harness, so live analysis sees the program the runner compiles. */
+  csharpHarness?: string | undefined
+}>()
 const emit = defineEmits<{ change: [value: string]; run: []; submit: []; ready: [] }>()
 
 const container = ref<HTMLDivElement>()
@@ -12,6 +19,7 @@ let api: typeof import('./monaco.ts') | null = null
 const editor = shallowRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
 let model: Monaco.editor.ITextModel | null = null
 let applying = false
+let detachCSharp: (() => void) | null = null
 
 onMounted(async () => {
   try {
@@ -33,6 +41,8 @@ onMounted(async () => {
     minimap: { enabled: false },
     fontSize: 14,
     tabSize: props.language === 'csharp' ? 4 : 2,
+    // C# suggestions come from Roslyn; words from the file would only add noise.
+    wordBasedSuggestions: props.language === 'csharp' ? 'off' : 'currentDocument',
     scrollBeyondLastLine: false,
     fixedOverflowWidgets: true,
     ariaLabel: `Code editor, ${props.language}. Press Ctrl+M (or Cmd+Ctrl+M) to let Tab move focus out of the editor.`,
@@ -45,6 +55,10 @@ onMounted(async () => {
   editor.value.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () => emit('submit'))
   loading.value = false
   emit('ready')
+  if (props.language === 'csharp' && props.csharpHarness) {
+    const { attachCSharp } = await import('./csharp.ts')
+    if (editor.value) detachCSharp = attachCSharp(monaco, model, props.csharpHarness)
+  }
 })
 
 watch(
@@ -59,6 +73,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  detachCSharp?.()
   editor.value?.dispose()
   // Keep the model: switching back restores undo history for this session.
 })

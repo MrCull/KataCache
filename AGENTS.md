@@ -12,4 +12,5 @@
 - Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit tests fail on `console.error`/`warn`.
 - Drive Monaco in e2e by seeding a draft in IndexedDB and reloading (see `setCode` in `e2e/workspace.spec.ts`). Typing long code triggers auto-closing brackets, and synthetic paste only works in Chromium.
 - `.ts` files run directly in Node (type stripping): use only erasable syntax. `erasableSyntaxOnly` enforces this.
+- No .NET in the sandbox and `builds.dotnet.microsoft.com` blocked? `mcr.microsoft.com` serves the SDK image: fetch the `dotnet/sdk:11.0` amd64 manifest and blobs from `https://mcr.microsoft.com/v2/dotnet/sdk/...`, untar the layers into a folder, then use its `usr/share/dotnet` (set `PATH` and `DOTNET_ROOT`).
 - After pushing, `npm run ci:report` waits for CI and prints only the failures.

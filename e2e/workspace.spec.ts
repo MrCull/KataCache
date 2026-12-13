@@ -136,3 +136,35 @@ test('C# compile errors are shown on the learner’s line, then the reference pa
   await page.getByTestId('submit').click()
   await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 60_000 })
 })
+
+test.describe('C# IntelliSense', () => {
+  test.skip(!existsSync('apps/web/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'App built without .NET.')
+
+  test('errors are underlined as you type, and a dot suggests members', async ({ page }) => {
+    test.setTimeout(2 * 60_000)
+    await page.goto('/solve/pair-sum/csharp')
+    await expect.poll(() => editorText(page)).toContain('public int[] PairSum(int[] numbers, int target)')
+    await setCode(page, 'public int[] PairSum(int[] numbers, int target)\n{\n    int total = "ten";\n    return [];\n}')
+    const errors = page.getByTestId('code-editor').locator('.squiggly-error')
+    await expect(errors.first()).toBeVisible({ timeout: 60_000 })
+
+    // Fix the line, then ask for members of the int[] parameter.
+    await setCode(page, 'public int[] PairSum(int[] numbers, int target)\n{\n    return [];\n}')
+    await page.getByTestId('code-editor').getByText('return []', { exact: false }).click()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('var n = numbers.')
+    const suggest = page.locator('.suggest-widget')
+    const label = (name: string) => suggest.locator('.monaco-list-row .label-name', { hasText: new RegExp(`^${name}$`) })
+    // The reload in setCode restarts analysis, so the first list can wait on .NET loading again.
+    await expect(label('Aggregate')).toBeVisible({ timeout: 60_000 })
+    await page.keyboard.type('Len')
+    await expect(label('Length')).toBeVisible()
+    // LINQ extension methods are offered too (System.Linq is in scope).
+    await page.keyboard.press('Backspace', { delay: 50 })
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.type('Whe')
+    await expect(label('Where')).toBeVisible()
+  })
+})
