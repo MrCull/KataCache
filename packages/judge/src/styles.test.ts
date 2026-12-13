@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+import type { ChallengeMeta, Language } from './challenge.ts'
+import { FUNCTION_STYLES, starterFor, starters } from './starters.ts'
+import { convertStyle, detectStyle } from './styles.ts'
+
+const meta = {
+  entry: {
+    kind: 'function',
+    name: 'pairSum',
+    parameters: [
+      { name: 'numbers', type: 'int32[]' },
+      { name: 'target', type: 'int32' },
+    ],
+    returns: 'int32[]',
+  },
+} as ChallengeMeta
+
+const LANGS: Language[] = ['javascript', 'typescript', 'csharp']
+const js = (source: string, to: 'standard' | 'arrow') => convertStyle(source, 'javascript', 'pairSum', to)
+const ts = (source: string, to: 'standard' | 'arrow') => convertStyle(source, 'typescript', 'pairSum', to)
+const cs = (source: string, to: 'standard' | 'arrow') => convertStyle(source, 'csharp', 'pairSum', to)
+
+describe('starters', () => {
+  it('keep the default style unchanged', () => {
+    expect(starters(meta).typescript).toBe('export function pairSum(numbers: number[], target: number): number[] {\n  // Your code here\n}\n')
+    expect(starters(meta).csharp).toBe('public int[] PairSum(int[] numbers, int target)\n{\n    // Your code here\n}\n')
+  })
+
+  it('come in the arrow style for every language', () => {
+    expect(starterFor(meta, 'javascript', 'arrow')).toMatch(/\*\/\nexport const pairSum = \(numbers, target\) => \{\n {2}\/\/ Your code here\n\}\n$/)
+    expect(starterFor(meta, 'typescript', 'arrow')).toBe(
+      'export const pairSum = (numbers: number[], target: number): number[] => {\n  // Your code here\n}\n',
+    )
+    expect(starterFor(meta, 'csharp', 'arrow')).toBe(
+      'public int[] PairSum(int[] numbers, int target) =>\n    throw new NotImplementedException(); // Your code here\n',
+    )
+  })
+
+  it.each(LANGS)('in %s are detected and convert into each other exactly', (language) => {
+    for (const { style } of FUNCTION_STYLES[language]) {
+      const source = starterFor(meta, language, style)
+      expect(detectStyle(source, language, 'pairSum')).toBe(style)
+      for (const { style: to } of FUNCTION_STYLES[language]) {
+        expect(convertStyle(source, language, 'pairSum', to)).toBe(starterFor(meta, language, to))
+      }
+    }
+  })
+})
+
+describe('JavaScript and TypeScript', () => {
+  const solved = `// helper above
+const key = (n) => \`\${n}\`
+
+export function pairSum(numbers, target) {
+  const seen = new Map() // {
+  for (const [i, n] of numbers.entries()) {
+    if (seen.has(target - n)) return [seen.get(target - n), i]
+    seen.set(n, i)
+  }
+  return ["}", key(1)].length ? [] : []
+}
+
+console.log(pairSum([1, 2], 3))
+`
+
+  it('round-trips a full solution, leaving the rest of the file alone', () => {
+    const arrow = js(solved, 'arrow')!
+    expect(arrow).toContain('export const pairSum = (numbers, target) => {\n  const seen')
+    expect(arrow).toContain('console.log(pairSum([1, 2], 3))')
+    expect(detectStyle(arrow, 'javascript', 'pairSum')).toBe('arrow')
+    expect(js(arrow, 'standard')).toBe(solved)
+  })
+
+  it('keeps TypeScript types and generics', () => {
+    const source = 'export function pairSum<T>(numbers: T[], target: number): ListNode | null {\n  return null\n}\n'
+    const arrow = ts(source, 'arrow')!
+    expect(arrow).toBe('export const pairSum = <T>(numbers: T[], target: number): ListNode | null => {\n  return null\n}\n')
+    expect(ts(arrow, 'standard')).toBe(source)
+  })
+
+  it('handles template literals with nested braces and strings', () => {
+    const source = 'export function pairSum(a) {\n  return `x${ {a: "}"}.a }y` + `}`\n}\n'
+    expect(js(js(source, 'arrow')!, 'standard')).toBe(source)
+  })
+
+  it('refuses code whose meaning would change', () => {
+    expect(js('export function pairSum() {\n  return arguments.length\n}\n', 'arrow')).toBeNull()
+    expect(js('export function pairSum() {\n  return this\n}\n', 'arrow')).toBeNull()
+    // An expression body, a function expression, or async: left to the learner.
+    expect(js('export const pairSum = (a, b) => [a, b]\n', 'standard')).toBeNull()
+    expect(js('export const pairSum = function (a) {\n  return a\n}\n', 'standard')).toBeNull()
+    expect(js('export async function pairSum(a) {\n  return a\n}\n', 'arrow')).toBeNull()
+  })
+
+  it('ignores the name in comments and strings, and other functions', () => {
+    const source = '// export const pairSum = () => {}\nconst s = "export function pairSum() {}"\nexport function other() {}\nexport function pairSum() {\n  return []\n}\n'
+    expect(detectStyle(source, 'javascript', 'pairSum')).toBe('standard')
+    expect(js(source, 'arrow')).toContain('export const pairSum = () => {\n  return []')
+    expect(js(source, 'arrow')).toContain('export function other() {}')
+  })
+
+  it("gives up when the entry point can't be found or is defined twice", () => {
+    expect(detectStyle('function pairSum() {}', 'javascript', 'pairSum')).toBeNull()
+    expect(js('export function pairSum() {}\nexport const pairSum = () => {}\n', 'arrow')).toBeNull()
+    expect(js('export function pairSum() {', 'arrow')).toBeNull()
+  })
+})
+
+describe('C#', () => {
+  it('turns a single return into an expression body and back', () => {
+    const block = 'public int[] PairSum(int[] numbers, int target)\n{\n    return numbers.Where(n => n > target).ToArray();\n}\n'
+    const arrow = cs(block, 'arrow')!
+    expect(arrow).toBe('public int[] PairSum(int[] numbers, int target) =>\n    numbers.Where(n => n > target).ToArray();\n')
+    expect(detectStyle(arrow, 'csharp', 'pairSum')).toBe('arrow')
+    expect(cs(arrow, 'standard')).toBe(block)
+  })
+
+  it('keeps a throw, strings with semicolons and other members', () => {
+    const block = 'private int Helper() => 1;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    throw new Exception("a; b }");\n}\n'
+    const arrow = cs(block, 'arrow')!
+    expect(arrow).toBe('private int Helper() => 1;\n\npublic int[] PairSum(int[] numbers, int target) =>\n    throw new Exception("a; b }");\n')
+    expect(cs(arrow, 'standard')).toBe(block)
+  })
+
+  it('turns an expression body with a switch or block lambda back into a return', () => {
+    const arrow = 'public int[] PairSum(int[] numbers, int target) => target switch\n{\n    0 => [],\n    _ => numbers.Select(n => { var m = n; return m; }).ToArray(),\n};\n'
+    const block = cs(arrow, 'standard')!
+    expect(block).toMatch(/^public int\[\] PairSum\(int\[\] numbers, int target\)\n\{\n {4}return target switch\n/)
+    expect(block).toMatch(/\.ToArray\(\),\n\};\n\}\n$/)
+  })
+
+  it('ignores calls to the method, including recursive ones', () => {
+    const block = 'public int PairSum(int n)\n{\n    return n <= 0 ? 0 : PairSum(n - 1) + 1;\n}\n'
+    expect(cs(block, 'arrow')).toBe('public int PairSum(int n) =>\n    n <= 0 ? 0 : PairSum(n - 1) + 1;\n')
+  })
+
+  it('keeps indentation when the method sits in a class', () => {
+    const block = 'class X\n{\n    public int PairSum(int n)\n    {\n        return n;\n    }\n}\n'
+    const arrow = cs(block, 'arrow')!
+    expect(arrow).toBe('class X\n{\n    public int PairSum(int n) =>\n        n;\n}\n')
+    expect(cs(arrow, 'standard')).toBe(block)
+  })
+
+  it('refuses bodies that are more than one expression, or hold comments', () => {
+    expect(cs('public int PairSum(int n)\n{\n    var x = n;\n    return x;\n}\n', 'arrow')).toBeNull()
+    expect(cs('public int PairSum(int n)\n{\n    // why\n    return n;\n}\n', 'arrow')).toBeNull()
+    expect(cs('public int PairSum(int n)\n{\n    if (n > 0) return 1;\n    return 0;\n}\n', 'arrow')).toBeNull()
+  })
+
+  it('treats a block with only comments as not started', () => {
+    const block = 'public int PairSum(int n)\n{\n    // thinking about it\n}\n'
+    expect(cs(block, 'arrow')).toBe('public int PairSum(int n) =>\n    throw new NotImplementedException(); // Your code here\n')
+  })
+
+  it('reads verbatim, interpolated and raw strings', () => {
+    const block = 'public string PairSum(int n)\n{\n    return @"a""}" + $"{n};" + """\n    }; "\n    """;\n}\n'
+    expect(cs(cs(block, 'arrow')!, 'standard')).toBe(block)
+  })
+})

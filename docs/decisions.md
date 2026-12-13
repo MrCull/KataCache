@@ -66,6 +66,12 @@ Then the first ten challenges, then batches.
 
 - C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience.
 
+## 13 December 2026: function style toggle
+
+- **The solve page has a function style toggle**, asked for by the owner. JavaScript and TypeScript switch between `export function f(…) {…}` and `export const f = (…) => {…}`. C# switches between a block-bodied method and an expression-bodied one (`public T F(…) => …;`), which is the idiomatic C# "lambda" for a member and keeps recursion and the harness call unchanged. A `Func<…>` field was rejected: a field initialiser can't call itself, so recursive solutions would break. Styles are listed per language in `FUNCTION_STYLES` (`packages/judge/src/starters.ts`), so a future language adds its own.
+- **Conversion is offered only when it keeps the code's meaning.** An untouched starter swaps for the other starter. Otherwise the entry point is rewritten in place (JS/TS: not when the body uses `this` or `arguments`; C#: only a single `return` or `throw`, with no comments). Anything else asks before replacing the code with the starter. The last choice per language is saved on the device and used for new starters and Reset.
+- **No harness change.** The JS runner reads the export by name and the C# harness calls `new Solution().F(…)`, both indifferent to the style. `challenge:check` runs every JS/TS reference converted to an arrow function, `challenge:check:csharp` compiles both C# starters, and e2e runs an expression-bodied C# solution in the browser runner.
+
 ## 13 December 2026: faster CI
 
 PRs took about 5 minutes to go green and 7 to 8 minutes including the preview deploy, all in one serial `test` job.
