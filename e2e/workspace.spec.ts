@@ -255,7 +255,8 @@ test.describe('C# IntelliSense', () => {
     await expect(errors.first()).toBeVisible({ timeout: 60_000 })
 
     // Fix the line, then ask for members of the int[] parameter.
-    await setCode(page, 'public int[] PairSum(int[] numbers, int target)\n{\n    return [];\n}')
+    // LINQ's extension methods are offered once its using is written.
+    await setCode(page, 'using System.Linq;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    return [];\n}')
     await page.getByTestId('code-editor').getByText('return []', { exact: false }).click()
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')

@@ -73,6 +73,11 @@ describe('validateMeta', () => {
     const { problems } = validateMeta({ ...meta, provenance: { kind: 'adapted', licence: 'MIT' } }, 'pair-sum')
     expect(problems.map((p) => p.path)).toContain('$.provenance.source')
   })
+  it('accepts banned C# namespaces, but not System or malformed names', () => {
+    expect(validateMeta({ ...meta, bannedNamespaces: ['System.Linq'] }, 'pair-sum').problems).toEqual([])
+    const { problems } = validateMeta({ ...meta, bannedNamespaces: ['System', 'linq'] }, 'pair-sum')
+    expect(problems.map((p) => p.path)).toEqual(['$.bannedNamespaces[0]', '$.bannedNamespaces[1]'])
+  })
 })
 
 describe('validateCases', () => {
@@ -128,5 +133,6 @@ describe('starters', () => {
     expect(s.typescript).toContain('export function pairSum(numbers: number[], target: number): number[]')
     expect(s.javascript).toContain('@param {number[]} numbers')
     expect(s.csharp).toContain('public int[] PairSum(int[] numbers, int target)')
+    expect(s.csharp.startsWith('using System;\n\n')).toBe(true)
   })
 })

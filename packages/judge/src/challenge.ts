@@ -1,3 +1,4 @@
+import { isNamespace } from './usings.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
 
 export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
@@ -26,6 +27,8 @@ export type ChallengeMeta = {
   languages: Language[]
   entry: { kind: 'function'; name: string; parameters: Parameter[]; returns: string }
   comparison: { kind: ComparatorKind }
+  /** C# namespaces learners may not use here, e.g. `System.Linq` for "implement it yourself". */
+  bannedNamespaces?: string[]
   provenance:
     | { kind: 'original'; licence: string }
     | { kind: 'adapted'; licence: string; source: string; notes: string }
@@ -84,7 +87,7 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
   c.keys('$', value, [
     'schemaVersion', 'id', 'revision', 'track', 'title', 'summary', 'aliases', 'difficulty',
     'topics', 'languages', 'entry', 'comparison', 'provenance',
-  ])
+  ], ['bannedNamespaces'])
   if (value.schemaVersion !== 1) c.add('$.schemaVersion', 'must be 1')
   if (c.string('$.id', value.id, { max: 64, pattern: ID }) && folderId && value.id !== folderId)
     c.add('$.id', `must match its folder name "${folderId}"`)
@@ -126,6 +129,16 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
     c.keys('$.comparison', value.comparison, ['kind'])
     c.oneOf('$.comparison.kind', value.comparison.kind, COMPARATORS)
   } else c.add('$.comparison', 'must be an object')
+
+  if (value.bannedNamespaces !== undefined) {
+    c.stringList('$.bannedNamespaces', value.bannedNamespaces, { max: 100, min: 1 })
+    if (Array.isArray(value.bannedNamespaces))
+      value.bannedNamespaces.forEach((ns, i) => {
+        if (typeof ns !== 'string') return
+        if (!isNamespace(ns)) c.add(`$.bannedNamespaces[${i}]`, 'must be a namespace like System.Linq')
+        else if (ns === 'System') c.add(`$.bannedNamespaces[${i}]`, 'cannot be System, which every solution needs')
+      })
+  }
 
   const prov = value.provenance
   if (isRec(prov)) {

@@ -17,3 +17,14 @@ test('on a phone the problem comes first, then a plain editor that runs code', a
   await page.getByTestId('run-examples').click()
   await expect(page.getByTestId('run-summary')).toContainText('Passed 2 of 2 examples')
 })
+
+test('on a phone the Add using menu writes the using into the plain editor', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox does not emulate mobile devices')
+  await page.goto('/solve/pair-sum/csharp')
+  await page.getByRole('button', { name: 'Start coding →' }).click()
+  const editor = page.getByTestId('plain-editor')
+  await expect(editor).toHaveValue(/^using System;\n\npublic int\[\] PairSum/)
+  await page.getByTestId('namespace-menu').getByText('Add using').click()
+  await page.getByTestId('add-using-System.Collections.Generic').click()
+  await expect(editor).toHaveValue(/^using System;\nusing System\.Collections\.Generic;\n\npublic int\[\] PairSum/)
+})

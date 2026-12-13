@@ -22,6 +22,10 @@ challenges/algorithms/pair-sum/
 
 Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself.
 
+C# references start with their own `using` lines, as a learner's code does. Nothing is imported implicitly, and the C# starter has only `using System;`.
+
+To stop learners using a namespace (for example, "implement it without LINQ"), add `"bannedNamespaces": ["System.Linq"]` to `challenge.json`. The C# reference must not use it either. `System` can't be banned.
+
 Content is also reviewed against [CODING_STANDARDS.md](../CODING_STANDARDS.md#challenge-content): originality, a complete contract, bounds that match the tests, and honest promises.
 
 ## Rules the checker enforces

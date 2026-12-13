@@ -8,7 +8,9 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Language } from '@practice/judge'
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
+/** Until schema 3, every C# draft compiled with these usings added out of sight. Now learners write their own. */
+const LEGACY_CSHARP_USINGS = 'using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n\n'
 const MAX_ATTEMPTS_KEPT = 20
 
 export type DraftKey = [challengeId: string, revision: number, language: Language]
@@ -93,12 +95,17 @@ interface PracticeDB extends DBSchema {
   activity: { key: DraftKey; value: Activity }
 }
 
+/** Pure: an old C# draft with the usings it used to get implicitly, written at its top. */
+export function withLegacyUsings(draft: Draft): Draft {
+  return { ...draft, source: LEGACY_CSHARP_USINGS + draft.source }
+}
+
 let dbPromise: Promise<IDBPDatabase<PracticeDB> | null> | null = null
 export let storageAvailable = true
 
 function db(): Promise<IDBPDatabase<PracticeDB> | null> {
   dbPromise ??= openDB<PracticeDB>('practice', SCHEMA_VERSION, {
-    upgrade(database, oldVersion) {
+    async upgrade(database, oldVersion, _newVersion, transaction) {
       if (oldVersion < 1) {
         database.createObjectStore('drafts', { keyPath: ['challengeId', 'revision', 'language'] })
         const attempts = database.createObjectStore('attempts', { keyPath: 'attemptId' })
@@ -108,6 +115,14 @@ function db(): Promise<IDBPDatabase<PracticeDB> | null> {
         database.createObjectStore('settings', { keyPath: 'key' })
       }
       if (oldVersion < 2) database.createObjectStore('activity', { keyPath: ['challengeId', 'revision', 'language'] })
+      // Version 3: C# drafts get the usings they were relying on, written out once, so they keep compiling.
+      if (oldVersion >= 1 && oldVersion < 3) {
+        let cursor = await transaction.objectStore('drafts').openCursor()
+        while (cursor) {
+          if (cursor.value.language === 'csharp') await cursor.update(withLegacyUsings(cursor.value))
+          cursor = await cursor.continue()
+        }
+      }
     },
   }).catch(() => {
     storageAvailable = false

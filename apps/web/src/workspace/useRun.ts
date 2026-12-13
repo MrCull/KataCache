@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { codecsFor, csharpHarness, csharpSolution, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { bannedMessage, codecsFor, csharpHarness, csharpSolution, findBannedUse, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
@@ -83,6 +83,8 @@ export function useRun() {
     // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
     let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp'>
     if (opts.language === 'csharp') {
+      const banned = findBannedUse(source, pack.meta.bannedNamespaces ?? [])
+      if (banned) return compileError([{ line: banned.line, column: banned.column, message: bannedMessage(banned.namespace) }])
       const wrapped = csharpSolution(source)
       program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset } }
     } else {

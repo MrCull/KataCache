@@ -1,53 +1,81 @@
 /**
  * Verifies C# reference solutions with the .NET SDK (in CI, where it's
- * installed). Generates one console project holding every challenge's
- * reference inside its own `Solution` class, runs all cases, and judges the
- * results with the same judge the browser uses.
+ * installed). Generates one console project with a file per challenge, each
+ * holding the reference's own usings and its members inside a `Solution`
+ * class, runs all cases, and judges the results with the same judge the
+ * browser uses.
  *
  * This checks the references and our C# conventions (generated Solution class,
- * standard imports, ListNode/TreeNode shapes). It is not the browser runtime.
+ * no implicit usings, ListNode/TreeNode shapes). It is not the browser runtime.
  */
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CSHARP_HELPERS, CSHARP_USINGS, FUNCTION_STYLES, csharpInvocation, judgeSuite, starterFor, type CaseReport, type SuiteResult } from '@practice/judge'
+import { CSHARP_HELPERS, CSHARP_USINGS, FUNCTION_STYLES, csharpInvocation, judgeSuite, starterFor, usingDirectives, type CaseReport, type SuiteResult } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 
 const ns = (id: string) => 'Challenge_' + id.replaceAll('-', '_')
 
 const indent = (code: string) => code.trimEnd().replace(/^/gm, '        ')
 
-/** Each starter style in its own class, so the build proves they compile (the block one with a throw added). */
-function starterClasses(challenge: LoadedChallenge): string {
-  return FUNCTION_STYLES.csharp.map(({ style }) => {
-    const code = starterFor(challenge.meta, 'csharp', style).replace(/^(\s*)\/\/ Your code here$/m, '$1throw new NotImplementedException();')
-    return `
-    public class Starter_${style}
-    {
-${indent(code)}
-    }
-`
-  }).join('')
+/** Splits C# code into its leading usings and the members after them. */
+function splitUsings(code: string): { usings: string; members: string } {
+  const lastUsing = usingDirectives(code).at(-1)?.line ?? 0
+  const lines = code.trimEnd().split('\n')
+  return { usings: lines.slice(0, lastUsing).join('\n'), members: lines.slice(lastUsing).join('\n').replace(/^\n+/, '') }
 }
 
-/** C# source for one challenge: its reference inside a Solution class, the starters, plus a runner. */
+/**
+ * Each starter style in a file and class of its own, with only its own usings,
+ * so the build proves they compile (the block one with a throw added).
+ */
+function starterFiles(challenge: LoadedChallenge): Record<string, string> {
+  const files: Record<string, string> = {}
+  for (const { style } of FUNCTION_STYLES.csharp) {
+    const code = starterFor(challenge.meta, 'csharp', style).replace(/^(\s*)\/\/ Your code here$/m, '$1throw new NotImplementedException();')
+    const { usings, members } = splitUsings(code)
+    files[`${ns(challenge.meta.id)}_Starter_${style}.cs`] = `${usings}
+
+namespace ${ns(challenge.meta.id)}.Starters
+{
+    public class Starter_${style}
+    {
+${indent(members)}
+    }
+}
+`
+  }
+  return files
+}
+
+/**
+ * C# source for one challenge, in a file of its own so it sees only the usings
+ * its reference writes (nothing is imported implicitly, as for learners).
+ */
 export function challengeSource(challenge: LoadedChallenge): string {
   const { meta } = challenge
-  const body = indent(challenge.references.csharp!)
-  return `namespace ${ns(meta.id)}
+  const { usings, members } = splitUsings(challenge.references.csharp!)
+  return `${usings}
+
+namespace ${ns(meta.id)}
 {
     public class Solution
     {
-${body}
+${indent(members)}
     }
-${starterClasses(challenge)}
+
     public static class Runner
     {
-        public static JsonNode? Run(JsonElement[] a) => ${csharpInvocation(meta, 'Solution')};
+        public static System.Text.Json.Nodes.JsonNode? Run(System.Text.Json.JsonElement[] a) => ${csharpInvocation(meta, 'Solution')};
     }
 }
 `
+}
+
+/** Every C# file for one challenge: the reference and each starter style. */
+export function challengeFiles(challenge: LoadedChallenge): Record<string, string> {
+  return { [`${ns(challenge.meta.id)}.cs`]: challengeSource(challenge), ...starterFiles(challenge) }
 }
 
 export function programSource(challenges: LoadedChallenge[]): string {
@@ -80,8 +108,7 @@ foreach (var challenge in manifest.RootElement.EnumerateObject())
 File.WriteAllText(args[1], output.ToJsonString());
 
 ${CSHARP_HELPERS}
-
-${challenges.map(challengeSource).join('\n')}`
+`
 }
 
 const PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
@@ -105,6 +132,7 @@ export function runCSharpReferences(
   try {
     writeFileSync(join(dir, 'References.csproj'), PROJECT)
     writeFileSync(join(dir, 'Program.cs'), programSource(withCs))
+    for (const c of withCs) for (const [file, source] of Object.entries(challengeFiles(c))) writeFileSync(join(dir, file), source)
     const manifest = Object.fromEntries(withCs.map((c) => [c.meta.id, c.cases.map((tc) => ({ id: tc.id, args: tc.args }))]))
     writeFileSync(join(dir, 'cases.json'), JSON.stringify(manifest))
     const build = spawnSync('dotnet', ['build', '-c', 'Release', '-nologo', '-v', 'q', '-clp:NoSummary'], { cwd: dir, encoding: 'utf8' })

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 public bool HasDuplicate(int[] numbers)
 {
     var seen = new HashSet<int>();

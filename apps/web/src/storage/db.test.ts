@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addEffort, attemptsToPrune, nextProgress, settleSubmission, type Activity, type Attempt, type DraftKey, type Progress } from './db.ts'
+import { csharpSolution } from '@practice/judge'
+import { addEffort, attemptsToPrune, nextProgress, settleSubmission, withLegacyUsings, type Activity, type Attempt, type DraftKey, type Progress } from './db.ts'
 
 const attempt = (id: string, score: number, minute: number, pinned = false): Attempt => ({
   attemptId: id,
@@ -77,5 +78,14 @@ describe('completion stats', () => {
     const slower = submit({ progress: faster.progress, activity: undefined }, 'c', 100, 70_000)
     expect(slower.completion).toMatchObject({ personalBest: false, fastestMs: 40_000 })
     expect(nextProgress(slower.progress, attempt('d', 20, 9)).fastestSolveMs).toBe(40_000)
+  })
+})
+
+describe('C# drafts saved before learners wrote their own usings', () => {
+  it('get the usings they relied on, written at the top', () => {
+    const source = 'public int F(int[] a)\n{\n    return new List<int>(a).Sum();\n}\n'
+    const draft = withLegacyUsings({ challengeId: 'pair-sum', revision: 1, language: 'csharp', source, editedUtc: '' })
+    expect(draft.source).toBe('using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n\n' + source)
+    expect(csharpSolution(draft.source).text).toContain('using System.Text; namespace Learner { public class Solution {')
   })
 })
