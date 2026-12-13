@@ -87,3 +87,7 @@ PRs took about 5 minutes to go green and 7 to 8 minutes including the preview de
 - **Live C# diagnostics and completion** come from Roslyn in a worker on the app origin (`src/dotnet/CSharpAnalysis`, `apps/web/src/editor/cs-analysis.worker.ts`), as the brief asks. It only analyses: it has no emit, load or run path. Completion uses Roslyn's semantic model directly (members after a dot, including LINQ extension methods; names in scope and keywords otherwise) rather than the heavier Roslyn Features/Workspaces completion service.
 - **The app's CSP adds `'wasm-unsafe-eval'`** to `script-src` so .NET WebAssembly can start there. It allows compiling WebAssembly only, not JavaScript `eval`. The runner already had it.
 - The app now also serves a .NET build (about the same size as the runner's), loaded only when a C# editor opens.
+
+## 13 December 2026: warm-up challenges
+
+- **A `warm-up` difficulty sorts before `easy`**, asked for by the owner so newcomers can learn the site (reading the problem, the editor, Run examples, Submit) on something trivial. The catalogue sorts by difficulty then title, so a new level was the simplest way to put these first; it also gets its own filter option and badge. The first three, in catalogue order, are Add up two numbers, Biggest value and Reverse a string.

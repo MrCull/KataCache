@@ -22,6 +22,8 @@ challenges/algorithms/pair-sum/
 
 Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself.
 
+Use `--difficulty warm-up` only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
+
 Content is also reviewed against [CODING_STANDARDS.md](../CODING_STANDARDS.md#challenge-content): originality, a complete contract, bounds that match the tests, and honest promises.
 
 ## Rules the checker enforces

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "word",
+    "group": "example",
+    "args": [
+      "kata"
+    ],
+    "expected": "atak"
+  },
+  {
+    "id": "with-spaces",
+    "group": "example",
+    "args": [
+      "on a bus"
+    ],
+    "expected": "sub a no"
+  },
+  {
+    "id": "empty",
+    "group": "submit",
+    "args": [
+      ""
+    ],
+    "expected": ""
+  },
+  {
+    "id": "one-character",
+    "group": "submit",
+    "args": [
+      "x"
+    ],
+    "expected": "x"
+  },
+  {
+    "id": "two-characters",
+    "group": "submit",
+    "args": [
+      "ab"
+    ],
+    "expected": "ba"
+  },
+  {
+    "id": "palindrome",
+    "group": "submit",
+    "args": [
+      "level"
+    ],
+    "expected": "level"
+  },
+  {
+    "id": "keeps-case",
+    "group": "submit",
+    "args": [
+      "Cache"
+    ],
+    "expected": "ehcaC"
+  },
+  {
+    "id": "digits-and-punctuation",
+    "group": "submit",
+    "args": [
+      "2+3=5!"
+    ],
+    "expected": "!5=3+2"
+  },
+  {
+    "id": "leading-and-trailing-spaces",
+    "group": "submit",
+    "args": [
+      "  hi "
+    ],
+    "expected": " ih  "
+  },
+  {
+    "id": "longest",
+    "group": "submit",
+    "args": [
+      "!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?FMT[bipw~'.5<CJQX_fmt{$+29@GNU\\cjqx!(/6=DKRY`gnu|%,3:AHOV]dkry\")07>ELSZahov}&-4;BIPW^elsz#*18?F"
+    ],
+    "expected": "F?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!xqjc\\UNG@92+${tmf_XQJC<5.'~wpib[TMF?81*#zsle^WPIB;4-&}vohaZSLE>70)\"yrkd]VOHA:3,%|ung`YRKD=6/(!"
+  }
+]

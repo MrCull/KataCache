@@ -1,0 +1,92 @@
+[
+  {
+    "id": "small",
+    "group": "example",
+    "args": [
+      3,
+      4
+    ],
+    "expected": 7
+  },
+  {
+    "id": "one-negative",
+    "group": "example",
+    "args": [
+      12,
+      -5
+    ],
+    "expected": 7
+  },
+  {
+    "id": "both-zero",
+    "group": "submit",
+    "args": [
+      0,
+      0
+    ],
+    "expected": 0
+  },
+  {
+    "id": "zero-and-number",
+    "group": "submit",
+    "args": [
+      0,
+      58
+    ],
+    "expected": 58
+  },
+  {
+    "id": "both-negative",
+    "group": "submit",
+    "args": [
+      -20,
+      -13
+    ],
+    "expected": -33
+  },
+  {
+    "id": "cancel-out",
+    "group": "submit",
+    "args": [
+      71,
+      -71
+    ],
+    "expected": 0
+  },
+  {
+    "id": "negative-first",
+    "group": "submit",
+    "args": [
+      -9,
+      40
+    ],
+    "expected": 31
+  },
+  {
+    "id": "same-numbers",
+    "group": "submit",
+    "args": [
+      25,
+      25
+    ],
+    "expected": 50
+  },
+  {
+    "id": "largest",
+    "group": "submit",
+    "args": [
+      1000000,
+      1000000
+    ],
+    "expected": 2000000
+  },
+  {
+    "id": "smallest",
+    "group": "submit",
+    "args": [
+      -1000000,
+      -1000000
+    ],
+    "expected": -2000000
+  }
+]
