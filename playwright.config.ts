@@ -25,8 +25,6 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  // CI runs one browser per 4-vCPU runner; Playwright's default (half the cores) left two idle.
-  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: APP, trace: 'retain-on-failure' },
   projects: [
