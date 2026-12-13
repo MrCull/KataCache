@@ -6,9 +6,12 @@ import { existsSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
 import { editorText, setCode } from './helpers.ts'
 
+// Desktop Safari's user agent says Mac, so Monaco expects Cmd there, even on a Linux host.
+const mod = (browserName: string) => (browserName === 'webkit' ? 'Meta' : 'Control')
+
 const hasCSharp = () => existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') || !!process.env.REQUIRE_CSHARP
 
-test('the C# starter imports only System, and the menu adds a using after it', async ({ page }) => {
+test('the C# starter imports only System, and the menu adds a using after it', async ({ page, browserName }) => {
   await page.goto('/solve/pair-sum/csharp')
   await expect.poll(() => editorText(page)).toContain('using System;')
   const menu = page.getByTestId('namespace-menu')
@@ -20,18 +23,18 @@ test('the C# starter imports only System, and the menu adds a using after it', a
   await expect(page.getByTestId('save-state')).toHaveText('Saved on this device')
   // One undo removes it again.
   await page.getByTestId('code-editor').locator('.view-lines').click()
-  await page.keyboard.press('ControlOrMeta+z')
+  await page.keyboard.press(`${mod(browserName)}+z`)
   await expect.poll(() => editorText(page)).not.toContain('System.Linq')
 })
 
-test('Ctrl+. on a known type offers to add its using', async ({ page }) => {
+test('Ctrl+. on a known type offers to add its using', async ({ page, browserName }) => {
   await page.goto('/solve/pair-sum/csharp')
   await expect.poll(() => editorText(page)).toContain('using System;')
   await setCode(page, 'using System;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    var text = new StringBuilder')
   await page.getByTestId('code-editor').locator('.view-line', { hasText: 'StringBuilder' }).click()
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowLeft')
-  await page.keyboard.press('Control+.')
+  await page.keyboard.press(`${mod(browserName)}+.`)
   await page.getByText('Add using System.Text;').click()
   await expect.poll(() => editorText(page)).toMatch(/^using System;\nusing System\.Text;\n/)
 })

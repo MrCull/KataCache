@@ -34,7 +34,7 @@ function add(ns: string) {
           </span>
         </button>
       </li>
-      <li class="tip">Or put the cursor on a name like <code>List</code> in the editor and press Ctrl+.</li>
+      <li class="tip">Or put the cursor on a name like <code>List</code> in the editor and press Ctrl+. (Cmd+. on a Mac)</li>
     </ul>
   </details>
 </template>
