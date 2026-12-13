@@ -72,17 +72,17 @@ onMounted(async () => {
       />
     </label>
     <label>
-      Difficulty
-      <select :value="difficulty" @change="setQuery('difficulty', ($event.target as HTMLSelectElement).value)">
-        <option value="">Any</option>
-        <option v-for="d in DIFFICULTIES" :key="d" :value="d">{{ d[0]!.toUpperCase() + d.slice(1) }}</option>
-      </select>
-    </label>
-    <label>
       Language
       <select :value="lang" @change="setQuery('lang', ($event.target as HTMLSelectElement).value)">
         <option value="">Any</option>
         <option v-for="l in LANGUAGES" :key="l" :value="l">{{ LANGUAGE_NAMES[l] }}</option>
+      </select>
+    </label>
+    <label>
+      Difficulty
+      <select :value="difficulty" @change="setQuery('difficulty', ($event.target as HTMLSelectElement).value)">
+        <option value="">Any</option>
+        <option v-for="d in DIFFICULTIES" :key="d" :value="d">{{ d[0]!.toUpperCase() + d.slice(1) }}</option>
       </select>
     </label>
   </div>
@@ -105,7 +105,10 @@ onMounted(async () => {
           </span>
         </div>
         <p class="summary">{{ e.summary }}</p>
-        <p class="meta">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(' / ') }} · {{ e.topics.join(', ') }}</p>
+        <p class="meta">
+          <!-- A language filter already says which language every card supports. -->
+          <template v-if="!lang">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(' / ') }} · </template>{{ e.topics.join(', ') }}
+        </p>
       </li>
     </ul>
   </template>
