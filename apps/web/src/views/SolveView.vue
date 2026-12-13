@@ -254,11 +254,6 @@ function switchLanguage(next: Language) {
           <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
           <button type="button" :disabled="busy()" @click="reset">Reset</button>
           <FunctionStyleToggle :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
-          <!-- The hidden copy reserves the longest everyday text, so "Saving…" ⇄ "Saved" never reflows the toolbar. -->
-          <span class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }">
-            <span data-testid="save-state">{{ saveText }}</span>
-            <span class="save-sizer" aria-hidden="true">Saved on this device</span>
-          </span>
         </div>
         <p v-if="usePlainEditor" class="muted">
           Phone editor: no autocomplete. {{ language === 'typescript' ? 'TypeScript type checks need a desktop browser.' : '' }}
@@ -286,6 +281,8 @@ function switchLanguage(next: Language) {
           @run="go('examples')"
           @submit="go('submit')"
         />
+        <!-- Below the editor, on one line of fixed height: the status changes as you type and must never move the code. -->
+        <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">{{ saveText }}</p>
         <div aria-live="polite" class="results-wrap">
           <ResultsPanel :state="state" :parameters="load.pack.meta.entry.parameters" :stale="stale" @reveal="reveal">
             <template #solved>
@@ -389,17 +386,12 @@ button:disabled {
   cursor: not-allowed;
 }
 .save {
-  margin-left: auto;
+  margin: 0;
+  min-height: 1.5em;
+  line-height: 1.5;
+  text-align: right;
   color: var(--muted);
-  font-size: 0.9rem;
-  display: inline-grid;
-  justify-items: end;
-}
-.save > * {
-  grid-area: 1 / 1;
-}
-.save-sizer {
-  visibility: hidden;
+  font-size: 0.85rem;
 }
 .muted {
   color: var(--muted);

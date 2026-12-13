@@ -100,8 +100,8 @@ test('solving shows the stats and Next challenge opens the next one in the same 
 test('the editor stays put while the save status changes', async ({ page }) => {
   // The status flips between "Saving…" and "Saved on this device" as you type.
   // It must not change the toolbar's height and push the editor up or down.
-  // Widths where the longer text used to wrap onto a new toolbar row.
-  for (const width of [1440, 760, 400]) {
+  // Desktop, narrow and phone widths.
+  for (const width of [1440, 1280, 1100, 760, 400]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/solve/pair-sum/javascript')
     if (width <= 900) await page.getByRole('button', { name: 'Start coding →' }).click()
