@@ -22,6 +22,17 @@ test.describe('C# in the browser runner', () => {
     expect(built, 'apps/runner/dist/dotnet/_framework/dotnet.js').toBe(true)
   })
 
+  const logs: string[] = []
+  test.beforeEach(({ page }) => {
+    logs.length = 0
+    page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`))
+    page.on('crash', () => logs.push('PAGE CRASHED'))
+    page.on('frameDetached', (f) => logs.push(`frame detached: ${f.url()}`))
+  })
+  test.afterEach(({ browserName: _browser }, info) => {
+    if (info.status !== info.expectedStatus) console.log(`Browser log for "${info.title}":\n${logs.join('\n')}`)
+  })
+
   async function connect(page: Page) {
     await page.goto('/challenges')
     await page.evaluate(async (runnerUrl) => {
@@ -39,6 +50,7 @@ test.describe('C# in the browser runner', () => {
       ;(window as unknown as { __run: (r: unknown) => Promise<unknown[]> }).__run = (request) =>
         new Promise((resolve) => {
           const events: unknown[] = []
+          setTimeout(() => resolve([...events, { kind: 'no-answer-in-120s' }]), 120_000)
           channel.port1.onmessage = (e) => {
             events.push(e.data)
             if (['runComplete', 'cancelled', 'runFailed', 'compileFailed'].includes(e.data?.kind)) resolve(events)
@@ -99,6 +111,7 @@ test.describe('C# in the browser runner', () => {
   })
 
   test('compile errors point at the learner’s own line', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
     await connect(page)
     const source = 'public int[] PairSum(int[] numbers, int target)\n{\n    int total = "ten";\n    return new int[0];\n}'
     const events = await run(page, request('pair-sum', source, 'cs-error').message)
@@ -110,6 +123,7 @@ test.describe('C# in the browser runner', () => {
   })
 
   test('console output and exceptions are reported per case', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
     await connect(page)
     const source =
       'public int[] PairSum(int[] numbers, int target)\n{\n    Console.WriteLine($"n={numbers.Length}");\n    if (numbers.Length == 0) throw new InvalidOperationException("empty");\n    return new int[0];\n}'

@@ -37,11 +37,16 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
   const post = (m: CaseResultMessage | RunEndMessage) => self.postMessage(m)
   const fail = () => post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
   let exports: Exports
+  const t0 = performance.now()
+  const stage = (what: string) => console.info(`[cs-worker] ${what} at ${Math.round(performance.now() - t0)} ms`)
+  stage('loading .NET and references')
   try {
     exports = await loadRuntime()
-  } catch {
+  } catch (e) {
+    console.info(`[cs-worker] load failed: ${String(e)}`)
     return fail()
   }
+  stage('loaded; compiling')
 
   const compiled = JSON.parse(
     exports.CSharpRunner.Compile(request.csharp!.harness, request.source, request.csharp!.lineOffset),
@@ -58,6 +63,7 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
     return
   }
 
+  stage('compiled; running cases')
   // The suite deadline starts after loading and compiling: downloads don't count.
   const deadline = Date.now() + request.limits.executionMs
   for (const testCase of request.cases) {

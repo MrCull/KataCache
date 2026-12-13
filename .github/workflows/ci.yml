@@ -33,7 +33,7 @@ jobs:
       - run: npm run challenge:check
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
       - run: npm run build:dotnet
       - run: npm run build
       - run: npx playwright install --with-deps
@@ -62,7 +62,7 @@ jobs:
           cache: npm
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
       - run: npm ci
       - run: npm run challenge:check:csharp
 
@@ -111,7 +111,7 @@ jobs:
       - run: npm run content:build
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
       - run: npm run build:dotnet
 
       # 1. Runner first, so a new app never points at an older runner.

@@ -72,7 +72,7 @@ ${challenges.map(challengeSource).join('\n')}`
 const PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
@@ -95,7 +95,7 @@ export function runCSharpReferences(
     const build = spawnSync('dotnet', ['build', '-c', 'Release', '-nologo', '-v', 'q', '-clp:NoSummary'], { cwd: dir, encoding: 'utf8' })
     if (build.error) return { ok: false, error: `Could not start dotnet: ${build.error.message}` }
     if (build.status !== 0) return { ok: false, error: (build.stdout + build.stderr).trim() }
-    const run = spawnSync('dotnet', ['bin/Release/net10.0/References.dll', 'cases.json', 'out.json'], {
+    const run = spawnSync('dotnet', ['bin/Release/net11.0/References.dll', 'cases.json', 'out.json'], {
       cwd: dir,
       encoding: 'utf8',
       timeout: 120_000,

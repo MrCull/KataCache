@@ -4,7 +4,7 @@
     Built in CI (the agent workspace has no .NET); see scripts/build-dotnet.mjs.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -14,6 +14,7 @@
     <RunAOTCompilation>false</RunAOTCompilation>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <!-- Floating to the newest stable Roslyn so learners get the latest C#; pin once CI reports the resolved version. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="*" />
   </ItemGroup>
 </Project>
