@@ -33,7 +33,7 @@ jobs:
       - run: npm test
       - run: npm run challenge:check
 
-  # One job per browser, so the three run side by side (each runner has 2 Playwright workers).
+  # One job per browser, so the three run side by side (4 Playwright workers each, one per vCPU).
   e2e:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
