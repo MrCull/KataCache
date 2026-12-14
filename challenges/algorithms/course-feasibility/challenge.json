@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "course-feasibility",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Course feasibility",
+  "summary": "Given which courses must come before which, decide whether every course can be finished.",
+  "aliases": [
+    "course schedule",
+    "cycle detection",
+    "topological sort"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "topological-sort"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "canFinishAll",
+    "parameters": [
+      {
+        "name": "courseCount",
+        "type": "int32"
+      },
+      {
+        "name": "prerequisites",
+        "type": "int32[][]"
+      }
+    ],
+    "returns": "boolean"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
