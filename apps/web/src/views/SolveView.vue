@@ -10,6 +10,9 @@ import CompletionPanel from '../components/CompletionPanel.vue'
 import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
 import ReportProblem from '../components/ReportProblem.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
+import ChallengeIcon from '../components/ChallengeIcon.vue'
+import LanguagePicker from '../components/LanguagePicker.vue'
+import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
 import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, requestPersistence, setSetting } from '../storage/db.ts'
 import { useRun, type RunMode } from '../workspace/useRun.ts'
@@ -37,6 +40,7 @@ const load = shallowRef<Load>({ kind: 'loading' })
 const best = ref<number | null>(null)
 /** Narrow screens show one pane at a time. */
 const pane = ref<'problem' | 'code'>('problem')
+const problemRef = ref<InstanceType<typeof ProblemPane> | null>(null)
 const editorRef = ref<InstanceType<typeof CodeEditor> | InstanceType<typeof PlainEditor> | null>(null)
 const { state, resultSource, run, stop, clear, busy } = useRun()
 /** Active solve time (docs/decisions/2026-12-13-completion-stats.md). */
@@ -148,6 +152,12 @@ function reveal(line: number, column: number) {
   editorRef.value?.revealLine(line, column)
 }
 
+/** "Compare with the reference": open the solution beside the learner's own (on a phone, on the Problem tab). */
+function compare() {
+  problemRef.value?.showSolution()
+  pane.value = 'problem'
+}
+
 function switchLanguage(next: Language) {
   void router.push(`/solve/${props.id}/${next}`)
 }
@@ -165,19 +175,28 @@ function switchLanguage(next: Language) {
     <button type="button" @click="open">Try again</button>
   </div>
 
-  <div v-else class="workspace">
+  <div v-else class="workspace" :class="{ query: load.pack.meta.entry.kind === 'query' }">
     <header class="ws-header">
-      <RouterLink to="/challenges">← Challenges</RouterLink>
-      <h1>{{ load.pack.meta.title }}</h1>
-      <span class="badge">{{ load.pack.meta.difficulty }}</span>
-      <label class="lang">
-        <span class="visually-hidden">Language</span>
-        <select :value="language" data-testid="language-select" @change="switchLanguage(($event.target as HTMLSelectElement).value as Language)">
-          <option v-for="l in load.pack.meta.languages" :key="l" :value="l">{{ LANGUAGE_NAMES[l] }}</option>
-        </select>
-      </label>
-      <span v-if="best !== null" class="best" data-testid="best-score">Best: {{ best }}</span>
-      <ReportProblem :meta="load.pack.meta" :language="language" :failing="failing" :source="source" />
+      <RouterLink to="/challenges" class="back" aria-label="Back to challenges">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+      </RouterLink>
+      <ChallengeIcon :icon="load.entry.icon" :topic="load.entry.topics[0]" class="ws-icon" />
+      <div class="ws-title">
+        <h1>{{ load.pack.meta.title }}</h1>
+        <span class="meta">
+          <span class="difficulty">{{ load.pack.meta.difficulty.replace('-', ' ') }}</span>
+          <span v-if="best !== null" class="best" data-testid="best-score">Best: {{ best }}</span>
+        </span>
+      </div>
+      <LanguagePicker
+        v-if="knownLanguage"
+        :model-value="language"
+        :languages="load.pack.meta.languages"
+        label="Language"
+        class="ws-lang"
+        @update:model-value="switchLanguage"
+      />
+      <ReportProblem class="ws-report" :meta="load.pack.meta" :language="language" :failing="failing" :source="source" />
       <p v-if="language === 'csharp' && banned.length" class="rules" data-testid="rules">
         <strong>Rules:</strong> you can't use
         <template v-for="(ns, i) in banned" :key="ns"><template v-if="i">, </template><code>{{ ns }}</code></template>
@@ -191,7 +210,14 @@ function switchLanguage(next: Language) {
     </div>
 
     <section class="problem" :class="{ 'pane-hidden': pane !== 'problem' }" aria-label="Problem">
-      <ProblemPane :key="`${load.pack.meta.id}/${language}`" :pack="load.pack" @start-coding="pane = 'code'" />
+      <ProblemPane
+        :key="`${load.pack.meta.id}/${language}`"
+        ref="problemRef"
+        :pack="load.pack"
+        :language="language"
+        :solved="best === 100"
+        @start-coding="pane = 'code'"
+      />
     </section>
 
     <section class="code" :class="{ 'pane-hidden': pane !== 'code' }" aria-label="Code">
@@ -207,8 +233,12 @@ function switchLanguage(next: Language) {
       </template>
       <template v-else>
         <div class="toolbar" role="toolbar" aria-label="Run controls">
-          <button type="button" :disabled="busy()" data-testid="run-examples" title="Ctrl/Cmd+Enter" @click="go('examples')">Run examples</button>
-          <button type="button" :disabled="busy()" class="primary" data-testid="submit" title="Ctrl/Cmd+Shift+Enter" @click="go('submit')">Submit</button>
+          <button type="button" :disabled="busy()" data-testid="run-examples" aria-keyshortcuts="Control+Enter Meta+Enter" @click="go('examples')">
+            Run examples <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
+          </button>
+          <button type="button" :disabled="busy()" class="primary" data-testid="submit" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter" @click="go('submit')">
+            Submit <kbd aria-hidden="true">{{ shortcut('⇧↵') }}</kbd>
+          </button>
           <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
           <button type="button" :disabled="busy()" @click="reset">Reset</button>
           <FunctionStyleToggle :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
@@ -262,6 +292,9 @@ function switchLanguage(next: Language) {
                 :language="language"
                 :language-name="LANGUAGE_NAMES[language]"
                 :next="next"
+                :challenge-id="load.pack.meta.id"
+                :other-languages="load.pack.meta.languages.filter((l) => l !== language)"
+                @compare="compare"
               />
             </template>
           </ResultsPanel>
@@ -304,27 +337,91 @@ function switchLanguage(next: Language) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.75rem 1rem;
+  padding-top: 0.25rem;
+}
+.back {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.back svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ws-title {
+  display: flex;
+  flex-direction: column;
 }
 .ws-header h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.45rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+.meta {
+  display: flex;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.difficulty {
+  text-transform: capitalize;
+}
+.best {
+  color: var(--accent);
+  font-weight: 600;
+}
+/* The language sits next to the title, where people look first. */
+.ws-lang :deep(button) {
+  height: 2.1rem;
+  font-size: 0.85rem;
 }
 .rules {
   flex-basis: 100%;
   margin: 0;
-  padding: 0.25rem 0.5rem;
-  border-left: 4px solid var(--accent);
+  padding: 0.4rem 0.75rem;
+  border-left: 3px solid var(--accent-bright);
+  border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--surface);
 }
-.badge {
-  text-transform: capitalize;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0 0.6rem;
+.ws-report {
+  margin-left: auto;
+}
+kbd {
+  margin-left: 0.35rem;
+  font: 500 0.75rem var(--font);
+  opacity: 0.7;
 }
 .problem {
   grid-area: problem;
+  min-width: 0;
+}
+/* Wide screens: the problem scrolls on its own beside the code, so long statements and diagrams never move the editor. */
+@media (min-width: 901px) {
+  .problem {
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
+    max-height: calc(100vh - 5.5rem);
+    overflow: auto;
+    padding-right: 0.5rem;
+  }
+  /* Query labs need room for the schema diagram. */
+  .workspace.query {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 .code {
   grid-area: code;

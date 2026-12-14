@@ -1,0 +1,33 @@
+// @vitest-environment happy-dom
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { entry, testRouter } from '../test/harness.ts'
+import CompletionPanel from './CompletionPanel.vue'
+
+const completion = { activeMs: 125_000, runs: 3, submits: 1, firstPass: true, personalBest: true, fastestMs: 125_000, repeat: false }
+
+describe('solved panel', () => {
+  it('offers the next challenge, the other languages and the reference', async () => {
+    const router = await testRouter('/solve/pair-sum/javascript')
+    const w = mount(CompletionPanel, {
+      props: {
+        completion,
+        language: 'javascript',
+        languageName: 'JavaScript',
+        next: entry('tree-depth', 'Tree depth'),
+        challengeId: 'pair-sum',
+        otherLanguages: ['csharp', 'typescript'],
+      },
+      global: { plugins: [router] },
+    })
+    expect(w.text()).toContain('Solved!')
+    expect(w.get('[data-testid=solve-time]').text()).toBe('2 min 5 s')
+    expect(w.get('[data-testid=next-challenge]').attributes('href')).toBe('/solve/tree-depth/javascript')
+    expect(w.get('[data-testid=try-csharp]').text()).toBe('Try it in C#')
+    expect(w.get('[data-testid=try-csharp]').attributes('href')).toBe('/solve/pair-sum/csharp')
+    expect(w.get('[data-testid=try-typescript]').attributes('href')).toBe('/solve/pair-sum/typescript')
+
+    await w.get('[data-testid=compare-reference]').trigger('click')
+    expect(w.emitted('compare')).toHaveLength(1)
+  })
+})

@@ -124,9 +124,9 @@ test.describe('static hosting routes', () => {
   test('a deep link loads directly and survives a refresh', async ({ page }) => {
     await page.goto('/solve/pair-sum/typescript')
     await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
-    await expect(page.getByTestId('language-select')).toHaveValue('typescript')
+    await expect(page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: 'TypeScript' })).toBeChecked()
     await page.reload()
-    await expect(page.getByTestId('language-select')).toHaveValue('typescript')
+    await expect(page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: 'TypeScript' })).toBeChecked()
   })
 
   test('an unsupported language offers alternatives', async ({ page }) => {

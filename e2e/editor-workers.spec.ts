@@ -12,7 +12,7 @@ test('a refresh while the editor worker is still loading raises no error', async
   await page.goto('/solve/pair-sum/typescript')
   await workerRequested
   await page.reload()
-  await expect(page.getByTestId('language-select')).toHaveValue('typescript')
+  await expect(page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: 'TypeScript' })).toBeChecked()
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 

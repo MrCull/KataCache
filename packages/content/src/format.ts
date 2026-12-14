@@ -10,6 +10,8 @@ export type ChallengePack = {
   problem: string
   hints: string[]
   explanation: string
+  /** The reference solution per language, shown behind "Are you sure?" on the Solutions tab. The repo is public, so nothing here is secret. */
+  references?: Partial<Record<Language, string>>
   cases: TestCase[]
   starters: Record<Language, string>
 }

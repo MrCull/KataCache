@@ -16,6 +16,7 @@ export function toPack(c: LoadedChallenge): ChallengePack {
     problem: c.problem,
     hints: c.hints,
     explanation: c.explanation,
+    references: c.references,
     cases: c.cases,
     starters: starters(c.meta),
   }

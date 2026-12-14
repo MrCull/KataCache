@@ -1,9 +1,20 @@
 <script setup lang="ts">
+import type { Language } from '@practice/judge'
 import type { Completion } from '../storage/db.ts'
 import type { IndexEntry } from '../content/catalogue.ts'
+import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { formatDuration } from '../workspace/activity.ts'
 
-defineProps<{ completion: Completion; languageName: string; language: string; next: IndexEntry | null }>()
+defineProps<{
+  completion: Completion
+  languageName: string
+  language: string
+  next: IndexEntry | null
+  challengeId: string
+  /** The challenge's other languages, offered as "Try it in …". */
+  otherLanguages: readonly Language[]
+}>()
+defineEmits<{ compare: [] }>()
 </script>
 
 <template>
@@ -45,16 +56,20 @@ defineProps<{ completion: Completion; languageName: string; language: string; ne
         <span>That was the last challenge in {{ languageName }}.</span>
         <RouterLink to="/challenges" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
       </template>
+      <RouterLink v-for="l in otherLanguages" :key="l" :to="`/solve/${challengeId}/${l}`" class="button" :data-testid="`try-${l}`">
+        Try it in {{ LANGUAGE_NAMES[l] }}
+      </RouterLink>
+      <button type="button" class="button" data-testid="compare-reference" @click="$emit('compare')">Compare with the reference</button>
     </p>
   </section>
 </template>
 
 <style scoped>
 .completion {
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--border));
+  background: color-mix(in srgb, var(--ok) 6%, var(--surface));
+  border-radius: var(--radius-lg);
+  padding: 0.9rem 1.1rem;
   margin: 0.5rem 0;
 }
 h3 {
@@ -98,7 +113,13 @@ dd {
 }
 .button {
   display: inline-block;
-  border: 1px solid var(--border);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   padding: 0.4rem 0.9rem;
   text-decoration: none;
