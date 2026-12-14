@@ -11,6 +11,7 @@ export const router = createRouter({
       component: () => import('./views/SolveView.vue'),
       props: true,
     },
+    { path: '/progress', name: 'progress', component: () => import('./views/ProgressView.vue') },
     { path: '/diagnostics', name: 'diagnostics', component: () => import('./views/DiagnosticsView.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },
   ],
