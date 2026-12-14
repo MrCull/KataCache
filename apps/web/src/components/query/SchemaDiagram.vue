@@ -16,14 +16,18 @@ const box = ref<HTMLElement>()
 const lines = ref<{ d: string; one: { x: number; y: number }; many: { x: number; y: number }; foot: string }[]>([])
 const size = ref({ w: 0, h: 0 })
 
-/** Draws each relation between its two column rows, around the cards however they wrap. */
+/** Room between lanes, so links that run side by side stay apart. */
+const LANE = 7
+
+/** Draws each relation between its two column rows, around the cards however they wrap. Each link gets its own lane. */
 function draw() {
   const root = box.value
   if (!root) return
   const origin = root.getBoundingClientRect()
   size.value = { w: origin.width, h: origin.height }
   const at = (set: string, column: string) => root.querySelector<HTMLElement>(`[data-column="${set}.${column}"]`)?.getBoundingClientRect()
-  lines.value = model.value.schema.relations.flatMap((r) => {
+  const lanes = model.value.schema.relations.length
+  lines.value = model.value.schema.relations.flatMap((r, lane) => {
     const many = at(r.from.set, r.from.column)
     const one = at(r.to.set, r.to.column)
     if (!many || !one) return []
@@ -33,7 +37,7 @@ function draw() {
       const manyLeft = many.left >= one.right
       const mx = (manyLeft ? many.left : many.right) - origin.left
       const ox = (manyLeft ? one.right : one.left) - origin.left
-      const mid = (mx + ox) / 2
+      const mid = (mx + ox) / 2 + (lane - (lanes - 1) / 2) * LANE
       const dir = manyLeft ? -1 : 1
       return [{
         d: `M ${mx} ${y(many)} H ${mid} V ${y(one)} H ${ox}`,
@@ -42,8 +46,8 @@ function draw() {
         foot: `M ${mx + dir * 10} ${y(many)} L ${mx} ${y(many) - 6} M ${mx + dir * 10} ${y(many)} L ${mx} ${y(many) + 6}`,
       }]
     }
-    // Stacked (narrow screens): route down the left margin.
-    const x = Math.min(many.left, one.left) - origin.left - 12
+    // Stacked (narrow screens): route down the left margin, the first link innermost.
+    const x = Math.min(many.left, one.left) - origin.left - 12 - lane * LANE
     const mx = many.left - origin.left
     const ox = one.left - origin.left
     return [{
@@ -121,7 +125,7 @@ const refLabel = (references: string | undefined) => (references ? `→ ${refere
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 3rem;
-  padding-left: 1.25rem;
+  padding-left: 2rem;
 }
 .links {
   position: absolute;

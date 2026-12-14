@@ -16,7 +16,7 @@
  * This guards against mistakes; it is not a security boundary.
  */
 
-export const QUERY_MODELS = ['shop-v1'] as const
+export const QUERY_MODELS = ['shop-v1', 'store-v1'] as const
 export type QueryModelId = (typeof QUERY_MODELS)[number]
 
 type Column = { name: string; type: 'int32' | 'int64' | 'string' }
@@ -26,7 +26,7 @@ export type SchemaTable = {
   /** The DbSet on the context, e.g. Customers. Also the dataset key, in camelCase. */
   set: string
   entity: string
-  columns: { name: string; type: string; key?: 'primary' | 'foreign'; references?: string; values?: readonly string[] }[]
+  columns: { name: string; type: string; key?: 'primary' | 'foreign'; references?: string; values?: readonly string[]; min?: number }[]
   navigations: { name: string; type: string }[]
 }
 
@@ -35,18 +35,18 @@ export type SchemaRelation = { from: { set: string; column: string }; to: { set:
 
 type Model = {
   context: string
+  /** The tables, in seeding and display order (a table comes after those it references), and their foreign keys. */
   schema: { tables: SchemaTable[]; relations: SchemaRelation[] }
-  /** C# for the entities and the DbContext. */
+  /** C# for the entities, the DTOs and the DbContext. Seeding is generated from `schema`. */
   source: string
-  /** C# body of `static void Seed(<context> db, JsonElement data)`. */
-  seed: string
   /** DTOs labs may return, with their columns in result order. */
   dtos: Record<string, Column[]>
-  /** Returns null for a valid dataset, otherwise the first problem. */
-  validate(dataset: unknown, path: string): string | null
 }
 
-const SHOP_STATUSES = ['Pending', 'Paid', 'Cancelled']
+const STATUSES = ['Pending', 'Paid', 'Cancelled']
+
+const primary = (name = 'Id') => ({ name, type: 'int', key: 'primary' as const })
+const foreign = (name: string, references: string) => ({ name, type: 'int', key: 'foreign' as const, references })
 
 const MODELS: Record<QueryModelId, Model> = {
   'shop-v1': {
@@ -56,19 +56,16 @@ const MODELS: Record<QueryModelId, Model> = {
         {
           set: 'Customers',
           entity: 'Customer',
-          columns: [
-            { name: 'Id', type: 'int', key: 'primary' },
-            { name: 'Name', type: 'string' },
-          ],
+          columns: [primary(), { name: 'Name', type: 'string' }],
           navigations: [{ name: 'Orders', type: 'List<Order>' }],
         },
         {
           set: 'Orders',
           entity: 'Order',
           columns: [
-            { name: 'Id', type: 'int', key: 'primary' },
-            { name: 'CustomerId', type: 'int', key: 'foreign', references: 'Customers.Id' },
-            { name: 'Status', type: 'OrderStatus', values: SHOP_STATUSES },
+            primary(),
+            foreign('CustomerId', 'Customers.Id'),
+            { name: 'Status', type: 'OrderStatus', values: STATUSES },
             { name: 'TotalPence', type: 'long' },
           ],
           navigations: [{ name: 'Customer', type: 'Customer' }],
@@ -114,67 +111,224 @@ public class ShopContext(DbContextOptions<ShopContext> options) : DbContext(opti
         model.Entity<Order>().HasOne(o => o.Customer).WithMany(c => c.Orders).HasForeignKey(o => o.CustomerId).IsRequired();
     }
 }`,
-    seed: `foreach (var c in data.GetProperty("customers").EnumerateArray())
-            db.Customers.Add(new Customer { Id = c.GetProperty("id").GetInt32(), Name = c.GetProperty("name").GetString()! });
-        foreach (var o in data.GetProperty("orders").EnumerateArray())
-            db.Orders.Add(new Order
-            {
-                Id = o.GetProperty("id").GetInt32(),
-                CustomerId = o.GetProperty("customerId").GetInt32(),
-                Status = Enum.Parse<OrderStatus>(o.GetProperty("status").GetString()!),
-                TotalPence = o.GetProperty("totalPence").GetInt64(),
-            });`,
     dtos: {
       CustomerSpend: [
         { name: 'CustomerId', type: 'int32' },
         { name: 'TotalPence', type: 'int64' },
       ],
     },
-    validate(dataset, path) {
-      if (!isRec(dataset)) return `${path}: expected a dataset object`
-      const extra = Object.keys(dataset).find((k) => k !== 'customers' && k !== 'orders')
-      if (extra) return `${path}.${extra}: is not a known table`
-      const { customers, orders } = dataset
-      if (!Array.isArray(customers)) return `${path}.customers: expected an array`
-      if (!Array.isArray(orders)) return `${path}.orders: expected an array`
-      const ids = new Set<number>()
-      for (const [i, c] of customers.entries()) {
-        const at = `${path}.customers[${i}]`
-        const problem = fields(c, at, { id: isKey, name: (v) => typeof v === 'string' && v.trim() !== '' })
-        if (problem) return problem
-        const id = (c as Rec).id as number
-        if (ids.has(id)) return `${at}.id: ${id} is duplicated`
-        ids.add(id)
-      }
-      const orderIds = new Set<number>()
-      for (const [i, o] of orders.entries()) {
-        const at = `${path}.orders[${i}]`
-        const problem = fields(o, at, {
-          id: isKey,
-          customerId: isKey,
-          status: (v) => typeof v === 'string' && SHOP_STATUSES.includes(v),
-          totalPence: (v) => Number.isSafeInteger(v) && (v as number) >= 0,
-        })
-        if (problem) return problem
-        const order = o as Rec
-        if (orderIds.has(order.id as number)) return `${at}.id: ${String(order.id)} is duplicated`
-        orderIds.add(order.id as number)
-        if (!ids.has(order.customerId as number)) return `${at}.customerId: no customer has id ${String(order.customerId)}`
-      }
-      return null
+  },
+  'store-v1': {
+    context: 'StoreContext',
+    schema: {
+      tables: [
+        {
+          set: 'Customers',
+          entity: 'Customer',
+          columns: [primary(), { name: 'Name', type: 'string' }, { name: 'City', type: 'string' }],
+          navigations: [{ name: 'Orders', type: 'List<Order>' }],
+        },
+        {
+          set: 'Products',
+          entity: 'Product',
+          columns: [primary(), { name: 'Name', type: 'string' }, { name: 'Category', type: 'string' }, { name: 'PricePence', type: 'long' }],
+          navigations: [{ name: 'Lines', type: 'List<OrderLine>' }],
+        },
+        {
+          set: 'Orders',
+          entity: 'Order',
+          columns: [primary(), foreign('CustomerId', 'Customers.Id'), { name: 'Status', type: 'OrderStatus', values: STATUSES }],
+          navigations: [
+            { name: 'Customer', type: 'Customer' },
+            { name: 'Lines', type: 'List<OrderLine>' },
+          ],
+        },
+        {
+          set: 'OrderLines',
+          entity: 'OrderLine',
+          columns: [
+            primary(),
+            foreign('OrderId', 'Orders.Id'),
+            foreign('ProductId', 'Products.Id'),
+            { name: 'Quantity', type: 'int', min: 1 },
+            { name: 'UnitPricePence', type: 'long' },
+          ],
+          navigations: [
+            { name: 'Order', type: 'Order' },
+            { name: 'Product', type: 'Product' },
+          ],
+        },
+      ],
+      relations: [
+        { from: { set: 'Orders', column: 'CustomerId' }, to: { set: 'Customers', column: 'Id' } },
+        { from: { set: 'OrderLines', column: 'OrderId' }, to: { set: 'Orders', column: 'Id' } },
+        { from: { set: 'OrderLines', column: 'ProductId' }, to: { set: 'Products', column: 'Id' } },
+      ],
+    },
+    source: `public enum OrderStatus { Pending, Paid, Cancelled }
+
+public class Customer
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string City { get; set; } = "";
+    public List<Order> Orders { get; set; } = new();
+}
+
+public class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Category { get; set; } = "";
+    public long PricePence { get; set; }
+    public List<OrderLine> Lines { get; set; } = new();
+}
+
+public class Order
+{
+    public int Id { get; set; }
+    public int CustomerId { get; set; }
+    public Customer Customer { get; set; } = null!;
+    public OrderStatus Status { get; set; }
+    public List<OrderLine> Lines { get; set; } = new();
+}
+
+public class OrderLine
+{
+    public int Id { get; set; }
+    public int OrderId { get; set; }
+    public Order Order { get; set; } = null!;
+    public int ProductId { get; set; }
+    public Product Product { get; set; } = null!;
+    public int Quantity { get; set; }
+    public long UnitPricePence { get; set; }
+}
+
+public class CustomerSummary { public int Id { get; set; } public string Name { get; set; } = ""; }
+public class ProductRow { public int Id { get; set; } public string Name { get; set; } = ""; public long PricePence { get; set; } }
+public class LineSummary { public int OrderId { get; set; } public string ProductName { get; set; } = ""; public int Quantity { get; set; } }
+public class CategoryRevenue { public string Category { get; set; } = ""; public long RevenuePence { get; set; } }
+public class OrderTotal { public int OrderId { get; set; } public string CustomerName { get; set; } = ""; public long TotalPence { get; set; } }
+public class CategoryBestSeller { public string Category { get; set; } = ""; public string ProductName { get; set; } = ""; public int UnitsSold { get; set; } }
+
+public class StoreContext(DbContextOptions<StoreContext> options) : DbContext(options)
+{
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        model.Entity<Customer>().Property(c => c.Id).ValueGeneratedNever();
+        model.Entity<Product>().Property(p => p.Id).ValueGeneratedNever();
+        model.Entity<Order>().Property(o => o.Id).ValueGeneratedNever();
+        model.Entity<OrderLine>().Property(l => l.Id).ValueGeneratedNever();
+        model.Entity<Order>().Property(o => o.Status).HasConversion<string>().IsRequired();
+        model.Entity<Order>().HasOne(o => o.Customer).WithMany(c => c.Orders).HasForeignKey(o => o.CustomerId).IsRequired();
+        model.Entity<OrderLine>().HasOne(l => l.Order).WithMany(o => o.Lines).HasForeignKey(l => l.OrderId).IsRequired();
+        model.Entity<OrderLine>().HasOne(l => l.Product).WithMany(p => p.Lines).HasForeignKey(l => l.ProductId).IsRequired();
+    }
+}`,
+    dtos: {
+      CustomerSummary: [
+        { name: 'Id', type: 'int32' },
+        { name: 'Name', type: 'string' },
+      ],
+      ProductRow: [
+        { name: 'Id', type: 'int32' },
+        { name: 'Name', type: 'string' },
+        { name: 'PricePence', type: 'int64' },
+      ],
+      LineSummary: [
+        { name: 'OrderId', type: 'int32' },
+        { name: 'ProductName', type: 'string' },
+        { name: 'Quantity', type: 'int32' },
+      ],
+      CategoryRevenue: [
+        { name: 'Category', type: 'string' },
+        { name: 'RevenuePence', type: 'int64' },
+      ],
+      OrderTotal: [
+        { name: 'OrderId', type: 'int32' },
+        { name: 'CustomerName', type: 'string' },
+        { name: 'TotalPence', type: 'int64' },
+      ],
+      CategoryBestSeller: [
+        { name: 'Category', type: 'string' },
+        { name: 'ProductName', type: 'string' },
+        { name: 'UnitsSold', type: 'int32' },
+      ],
     },
   },
 }
 
 type Rec = Record<string, unknown>
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
-const isKey = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 2 ** 31 - 1
+const INT32_MAX = 2 ** 31 - 1
 
-function fields(value: unknown, path: string, checks: Record<string, (v: unknown) => boolean>): string | null {
-  if (!isRec(value)) return `${path}: expected an object`
-  for (const key of Object.keys(value)) if (!(key in checks)) return `${path}.${key}: is not a known column`
-  for (const [key, ok] of Object.entries(checks)) if (!ok(value[key])) return `${path}.${key}: is missing or invalid`
+/** Whether `v` fits a schema column: keys are positive, numbers non-negative (or at least `min`), text non-empty. */
+function fits(column: SchemaTable['columns'][number], v: unknown): boolean {
+  if (column.values) return typeof v === 'string' && column.values.includes(v)
+  if (column.type === 'string') return typeof v === 'string' && v.trim() !== ''
+  const min = column.key ? 1 : (column.min ?? 0)
+  const max = column.type === 'int' ? INT32_MAX : Number.MAX_SAFE_INTEGER
+  return Number.isSafeInteger(v) && (v as number) >= min && (v as number) <= max
+}
+
+/**
+ * Checks a dataset against a model's schema: every table present, rows with
+ * exactly the table's columns, unique primary keys, and foreign keys that
+ * point at a row. Returns null when valid, otherwise the first problem.
+ */
+export function validateDataset(model: QueryModelId, dataset: unknown, path: string): string | null {
+  const { tables } = MODELS[model].schema
+  if (!isRec(dataset)) return `${path}: expected a dataset object`
+  const sets = new Map(tables.map((t) => [jsonKey(t.set), t]))
+  const extra = Object.keys(dataset).find((k) => !sets.has(k))
+  if (extra) return `${path}.${extra}: is not a known table`
+  const keys = new Map<string, Set<number>>()
+  for (const t of tables) {
+    const name = jsonKey(t.set)
+    const rows = dataset[name]
+    if (!Array.isArray(rows)) return `${path}.${name}: expected an array`
+    const ids = new Set<number>()
+    for (const [i, row] of rows.entries()) {
+      const at = `${path}.${name}[${i}]`
+      if (!isRec(row)) return `${at}: expected an object`
+      for (const k of Object.keys(row)) if (!t.columns.some((c) => jsonKey(c.name) === k)) return `${at}.${k}: is not a known column`
+      for (const c of t.columns) {
+        const v = row[jsonKey(c.name)]
+        if (!fits(c, v)) return `${at}.${jsonKey(c.name)}: is missing or invalid`
+        if (c.key === 'primary') {
+          if (ids.has(v as number)) return `${at}.${jsonKey(c.name)}: ${String(v)} is duplicated`
+          ids.add(v as number)
+        }
+        if (c.key === 'foreign') {
+          const [set] = c.references!.split('.')
+          if (!keys.get(set!)?.has(v as number)) return `${at}.${jsonKey(c.name)}: no row in ${set} has id ${String(v)}`
+        }
+      }
+    }
+    keys.set(t.set, ids)
+  }
   return null
+}
+
+/** C# for `Seed(db, data)`: adds every row of the dataset, table by table, in schema order. */
+function seedSource(model: Model): string {
+  const read = (c: SchemaTable['columns'][number], row: string) => {
+    const get = `${row}.GetProperty("${jsonKey(c.name)}")`
+    if (c.values) return `Enum.Parse<${c.type}>(${get}.GetString()!)`
+    return c.type === 'string' ? `${get}.GetString()!` : c.type === 'long' ? `${get}.GetInt64()` : `${get}.GetInt32()`
+  }
+  return model.schema.tables
+    .map((t) => {
+      const fields = t.columns.map((c) => `${c.name} = ${read(c, 'r')}`).join(', ')
+      return `foreach (var r in data.GetProperty("${jsonKey(t.set)}").EnumerateArray())
+            db.${t.set}.Add(new ${t.entity} { ${fields} });`
+    })
+    .join('\n        ')
 }
 
 export function queryModel(id: QueryModelId) {
@@ -249,7 +403,7 @@ public static class __QueryLab
 {
     static void Seed(${m.context} db, JsonElement data)
     {
-        ${m.seed}
+        ${seedSource(m)}
     }
 
     public static string Run(JsonElement data, Func<${m.context}, IQueryable<${dto}>> solve)

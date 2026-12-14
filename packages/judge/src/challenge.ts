@@ -1,4 +1,4 @@
-import { checkRows, queryModel, QUERY_MODELS, type QueryModelId } from './query.ts'
+import { checkRows, queryModel, validateDataset, QUERY_MODELS, type QueryModelId } from './query.ts'
 import { isNamespace } from './usings.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
 
@@ -200,7 +200,7 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
     if (entry.kind === 'query') {
       if (!Array.isArray(tc.args) || tc.args.length !== 1) c.add(`${path}.args`, 'must be an array of 1 dataset')
       else {
-        const problem = queryModel(entry.model).validate(tc.args[0], `${path}.args[0]`)
+        const problem = validateDataset(entry.model, tc.args[0], `${path}.args[0]`)
         if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
       }
       const problem = checkRows(entry.model, entry.returns, tc.expected, `${path}.expected`)

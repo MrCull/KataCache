@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "order-totals",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Order totals without N+1",
+  "summary": "Total every order and its customer in one query, not one per order.",
+  "aliases": [
+    "n+1 queries",
+    "left join"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "ef-core",
+    "n-plus-one",
+    "joins",
+    "grouping"
+  ],
+  "icon": "sigma",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "orderTotals",
+    "model": "store-v1",
+    "returns": "OrderTotal"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

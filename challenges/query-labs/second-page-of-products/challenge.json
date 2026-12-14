@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "second-page-of-products",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Second page of products",
+  "summary": "Page through products with Skip and Take in one query.",
+  "aliases": [
+    "skip take paging"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "ef-core",
+    "paging",
+    "sorting"
+  ],
+  "icon": "book-open",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "secondPageOfProducts",
+    "model": "store-v1",
+    "returns": "ProductRow"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

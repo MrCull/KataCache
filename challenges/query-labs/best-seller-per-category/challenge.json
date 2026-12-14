@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "best-seller-per-category",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Best seller per category",
+  "summary": "Pick the top row in each group with one EF Core query.",
+  "aliases": [
+    "top 1 per group",
+    "greatest n per group"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "ef-core",
+    "grouping",
+    "top-n-per-group"
+  ],
+  "icon": "trophy",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "bestSellerPerCategory",
+    "model": "store-v1",
+    "returns": "CategoryBestSeller"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "paid-order-lines",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Paid order lines",
+  "summary": "Join order lines to their orders and products in one query.",
+  "aliases": [
+    "join navigation properties"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "ef-core",
+    "joins",
+    "projection"
+  ],
+  "icon": "list",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "paidOrderLines",
+    "model": "store-v1",
+    "returns": "LineSummary"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "customers-in-london",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Customers in London",
+  "summary": "Filter and sort customers with an EF Core query.",
+  "aliases": [
+    "where and order by"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "ef-core",
+    "filtering",
+    "sorting"
+  ],
+  "icon": "map-pin",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "customersInLondon",
+    "model": "store-v1",
+    "returns": "CustomerSummary"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

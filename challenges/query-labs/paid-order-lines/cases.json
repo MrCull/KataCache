@@ -1,0 +1,1677 @@
+[
+  {
+    "id": "small-store",
+    "group": "example",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Zoe",
+            "city": "London"
+          },
+          {
+            "id": 2,
+            "name": "Bea",
+            "city": "Leeds"
+          },
+          {
+            "id": 3,
+            "name": "Cal",
+            "city": "London"
+          },
+          {
+            "id": 4,
+            "name": "Dev",
+            "city": "York"
+          },
+          {
+            "id": 5,
+            "name": "Ada",
+            "city": "London"
+          },
+          {
+            "id": 6,
+            "name": "Ivy",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 1500
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 400
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Art",
+            "pricePence": 900
+          },
+          {
+            "id": 4,
+            "name": "Dune",
+            "category": "Books",
+            "pricePence": 1200
+          },
+          {
+            "id": 5,
+            "name": "Easel",
+            "category": "Art",
+            "pricePence": 4500
+          },
+          {
+            "id": 6,
+            "name": "Fable",
+            "category": "Books",
+            "pricePence": 800
+          },
+          {
+            "id": 7,
+            "name": "Gloves",
+            "category": "Garden",
+            "pricePence": 900
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid"
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Cancelled"
+          },
+          {
+            "id": 3,
+            "customerId": 2,
+            "status": "Paid"
+          },
+          {
+            "id": 4,
+            "customerId": 3,
+            "status": "Pending"
+          },
+          {
+            "id": 5,
+            "customerId": 3,
+            "status": "Paid"
+          },
+          {
+            "id": 6,
+            "customerId": 4,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 1,
+            "orderId": 1,
+            "productId": 4,
+            "quantity": 1,
+            "unitPricePence": 1200
+          },
+          {
+            "id": 2,
+            "orderId": 1,
+            "productId": 1,
+            "quantity": 2,
+            "unitPricePence": 1400
+          },
+          {
+            "id": 3,
+            "orderId": 2,
+            "productId": 5,
+            "quantity": 1,
+            "unitPricePence": 4500
+          },
+          {
+            "id": 4,
+            "orderId": 3,
+            "productId": 3,
+            "quantity": 2,
+            "unitPricePence": 900
+          },
+          {
+            "id": 5,
+            "orderId": 3,
+            "productId": 2,
+            "quantity": 3,
+            "unitPricePence": 400
+          },
+          {
+            "id": 6,
+            "orderId": 4,
+            "productId": 6,
+            "quantity": 5,
+            "unitPricePence": 800
+          },
+          {
+            "id": 7,
+            "orderId": 5,
+            "productId": 2,
+            "quantity": 1,
+            "unitPricePence": 350
+          },
+          {
+            "id": 8,
+            "orderId": 5,
+            "productId": 7,
+            "quantity": 1,
+            "unitPricePence": 900
+          },
+          {
+            "id": 9,
+            "orderId": 5,
+            "productId": 1,
+            "quantity": 1,
+            "unitPricePence": 1500
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 1,
+        "productName": "Atlas",
+        "quantity": 2
+      },
+      {
+        "orderId": 1,
+        "productName": "Dune",
+        "quantity": 1
+      },
+      {
+        "orderId": 3,
+        "productName": "Brush",
+        "quantity": 3
+      },
+      {
+        "orderId": 3,
+        "productName": "Canvas",
+        "quantity": 2
+      },
+      {
+        "orderId": 5,
+        "productName": "Atlas",
+        "quantity": 1
+      },
+      {
+        "orderId": 5,
+        "productName": "Brush",
+        "quantity": 1
+      },
+      {
+        "orderId": 5,
+        "productName": "Gloves",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "names-out-of-order",
+    "group": "example",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Zinc",
+            "category": "Art",
+            "pricePence": 100
+          },
+          {
+            "id": 2,
+            "name": "Moss",
+            "category": "Garden",
+            "pricePence": 200
+          },
+          {
+            "id": 3,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          }
+        ],
+        "orders": [
+          {
+            "id": 4,
+            "customerId": 1,
+            "status": "Paid"
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 1,
+            "orderId": 4,
+            "productId": 1,
+            "quantity": 1,
+            "unitPricePence": 100
+          },
+          {
+            "id": 2,
+            "orderId": 4,
+            "productId": 2,
+            "quantity": 2,
+            "unitPricePence": 200
+          },
+          {
+            "id": 3,
+            "orderId": 4,
+            "productId": 3,
+            "quantity": 1,
+            "unitPricePence": 300
+          },
+          {
+            "id": 4,
+            "orderId": 2,
+            "productId": 1,
+            "quantity": 5,
+            "unitPricePence": 100
+          },
+          {
+            "id": 5,
+            "orderId": 2,
+            "productId": 3,
+            "quantity": 1,
+            "unitPricePence": 300
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 2,
+        "productName": "Atlas",
+        "quantity": 1
+      },
+      {
+        "orderId": 2,
+        "productName": "Zinc",
+        "quantity": 5
+      },
+      {
+        "orderId": 4,
+        "productName": "Atlas",
+        "quantity": 1
+      },
+      {
+        "orderId": 4,
+        "productName": "Moss",
+        "quantity": 2
+      },
+      {
+        "orderId": 4,
+        "productName": "Zinc",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "nothing-paid",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 100
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Pending"
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Cancelled"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 1,
+            "orderId": 1,
+            "productId": 1,
+            "quantity": 1,
+            "unitPricePence": 100
+          },
+          {
+            "id": 2,
+            "orderId": 2,
+            "productId": 1,
+            "quantity": 2,
+            "unitPricePence": 100
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "no-orders",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 100
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "paid-order-without-lines",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 100
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid"
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 1,
+            "orderId": 2,
+            "productId": 1,
+            "quantity": 3,
+            "unitPricePence": 100
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 2,
+        "productName": "Atlas",
+        "quantity": 3
+      }
+    ]
+  },
+  {
+    "id": "names-out-of-order-reordered",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 3,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Moss",
+            "category": "Garden",
+            "pricePence": 200
+          },
+          {
+            "id": 1,
+            "name": "Zinc",
+            "category": "Art",
+            "pricePence": 100
+          }
+        ],
+        "orders": [
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Paid"
+          },
+          {
+            "id": 4,
+            "customerId": 1,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 5,
+            "orderId": 2,
+            "productId": 3,
+            "quantity": 1,
+            "unitPricePence": 300
+          },
+          {
+            "id": 4,
+            "orderId": 2,
+            "productId": 1,
+            "quantity": 5,
+            "unitPricePence": 100
+          },
+          {
+            "id": 3,
+            "orderId": 4,
+            "productId": 3,
+            "quantity": 1,
+            "unitPricePence": 300
+          },
+          {
+            "id": 2,
+            "orderId": 4,
+            "productId": 2,
+            "quantity": 2,
+            "unitPricePence": 200
+          },
+          {
+            "id": 1,
+            "orderId": 4,
+            "productId": 1,
+            "quantity": 1,
+            "unitPricePence": 100
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 2,
+        "productName": "Atlas",
+        "quantity": 1
+      },
+      {
+        "orderId": 2,
+        "productName": "Zinc",
+        "quantity": 5
+      },
+      {
+        "orderId": 4,
+        "productName": "Atlas",
+        "quantity": 1
+      },
+      {
+        "orderId": 4,
+        "productName": "Moss",
+        "quantity": 2
+      },
+      {
+        "orderId": 4,
+        "productName": "Zinc",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "small-store-reordered",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 6,
+            "name": "Ivy",
+            "city": "Bath"
+          },
+          {
+            "id": 5,
+            "name": "Ada",
+            "city": "London"
+          },
+          {
+            "id": 4,
+            "name": "Dev",
+            "city": "York"
+          },
+          {
+            "id": 3,
+            "name": "Cal",
+            "city": "London"
+          },
+          {
+            "id": 2,
+            "name": "Bea",
+            "city": "Leeds"
+          },
+          {
+            "id": 1,
+            "name": "Zoe",
+            "city": "London"
+          }
+        ],
+        "products": [
+          {
+            "id": 7,
+            "name": "Gloves",
+            "category": "Garden",
+            "pricePence": 900
+          },
+          {
+            "id": 6,
+            "name": "Fable",
+            "category": "Books",
+            "pricePence": 800
+          },
+          {
+            "id": 5,
+            "name": "Easel",
+            "category": "Art",
+            "pricePence": 4500
+          },
+          {
+            "id": 4,
+            "name": "Dune",
+            "category": "Books",
+            "pricePence": 1200
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Art",
+            "pricePence": 900
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 400
+          },
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 1500
+          }
+        ],
+        "orders": [
+          {
+            "id": 6,
+            "customerId": 4,
+            "status": "Paid"
+          },
+          {
+            "id": 5,
+            "customerId": 3,
+            "status": "Paid"
+          },
+          {
+            "id": 4,
+            "customerId": 3,
+            "status": "Pending"
+          },
+          {
+            "id": 3,
+            "customerId": 2,
+            "status": "Paid"
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Cancelled"
+          },
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 9,
+            "orderId": 5,
+            "productId": 1,
+            "quantity": 1,
+            "unitPricePence": 1500
+          },
+          {
+            "id": 8,
+            "orderId": 5,
+            "productId": 7,
+            "quantity": 1,
+            "unitPricePence": 900
+          },
+          {
+            "id": 7,
+            "orderId": 5,
+            "productId": 2,
+            "quantity": 1,
+            "unitPricePence": 350
+          },
+          {
+            "id": 6,
+            "orderId": 4,
+            "productId": 6,
+            "quantity": 5,
+            "unitPricePence": 800
+          },
+          {
+            "id": 5,
+            "orderId": 3,
+            "productId": 2,
+            "quantity": 3,
+            "unitPricePence": 400
+          },
+          {
+            "id": 4,
+            "orderId": 3,
+            "productId": 3,
+            "quantity": 2,
+            "unitPricePence": 900
+          },
+          {
+            "id": 3,
+            "orderId": 2,
+            "productId": 5,
+            "quantity": 1,
+            "unitPricePence": 4500
+          },
+          {
+            "id": 2,
+            "orderId": 1,
+            "productId": 1,
+            "quantity": 2,
+            "unitPricePence": 1400
+          },
+          {
+            "id": 1,
+            "orderId": 1,
+            "productId": 4,
+            "quantity": 1,
+            "unitPricePence": 1200
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 1,
+        "productName": "Atlas",
+        "quantity": 2
+      },
+      {
+        "orderId": 1,
+        "productName": "Dune",
+        "quantity": 1
+      },
+      {
+        "orderId": 3,
+        "productName": "Brush",
+        "quantity": 3
+      },
+      {
+        "orderId": 3,
+        "productName": "Canvas",
+        "quantity": 2
+      },
+      {
+        "orderId": 5,
+        "productName": "Atlas",
+        "quantity": 1
+      },
+      {
+        "orderId": 5,
+        "productName": "Brush",
+        "quantity": 1
+      },
+      {
+        "orderId": 5,
+        "productName": "Gloves",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "mixed-1",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ivy",
+            "city": "Leeds"
+          },
+          {
+            "id": 9,
+            "name": "Hal",
+            "city": "London"
+          },
+          {
+            "id": 31,
+            "name": "Dev",
+            "city": "Bath"
+          },
+          {
+            "id": 8,
+            "name": "Cal",
+            "city": "Bath"
+          },
+          {
+            "id": 37,
+            "name": "Bea",
+            "city": "Bath"
+          },
+          {
+            "id": 26,
+            "name": "Jon",
+            "city": "Leeds"
+          },
+          {
+            "id": 3,
+            "name": "Fay",
+            "city": "London"
+          },
+          {
+            "id": 10,
+            "name": "Ada",
+            "city": "London"
+          }
+        ],
+        "products": [
+          {
+            "id": 14,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 2700
+          },
+          {
+            "id": 22,
+            "name": "Dune",
+            "category": "Books",
+            "pricePence": 650
+          },
+          {
+            "id": 39,
+            "name": "Hose",
+            "category": "Garden",
+            "pricePence": 1400
+          },
+          {
+            "id": 37,
+            "name": "Ink",
+            "category": "Art",
+            "pricePence": 1850
+          },
+          {
+            "id": 26,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 250
+          },
+          {
+            "id": 13,
+            "name": "Gloves",
+            "category": "Garden",
+            "pricePence": 2850
+          },
+          {
+            "id": 24,
+            "name": "Canvas",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 16,
+            "name": "Fable",
+            "category": "Books",
+            "pricePence": 2550
+          }
+        ],
+        "orders": [
+          {
+            "id": 29,
+            "customerId": 26,
+            "status": "Pending"
+          },
+          {
+            "id": 55,
+            "customerId": 9,
+            "status": "Pending"
+          },
+          {
+            "id": 51,
+            "customerId": 3,
+            "status": "Paid"
+          },
+          {
+            "id": 14,
+            "customerId": 3,
+            "status": "Cancelled"
+          },
+          {
+            "id": 42,
+            "customerId": 1,
+            "status": "Paid"
+          },
+          {
+            "id": 28,
+            "customerId": 31,
+            "status": "Paid"
+          },
+          {
+            "id": 56,
+            "customerId": 26,
+            "status": "Paid"
+          },
+          {
+            "id": 47,
+            "customerId": 8,
+            "status": "Cancelled"
+          },
+          {
+            "id": 52,
+            "customerId": 3,
+            "status": "Paid"
+          },
+          {
+            "id": 24,
+            "customerId": 10,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 162,
+            "orderId": 51,
+            "productId": 37,
+            "quantity": 2,
+            "unitPricePence": 1850
+          },
+          {
+            "id": 75,
+            "orderId": 14,
+            "productId": 24,
+            "quantity": 2,
+            "unitPricePence": 450
+          },
+          {
+            "id": 67,
+            "orderId": 24,
+            "productId": 22,
+            "quantity": 4,
+            "unitPricePence": 650
+          },
+          {
+            "id": 55,
+            "orderId": 29,
+            "productId": 16,
+            "quantity": 2,
+            "unitPricePence": 2450
+          },
+          {
+            "id": 133,
+            "orderId": 42,
+            "productId": 37,
+            "quantity": 2,
+            "unitPricePence": 1850
+          },
+          {
+            "id": 49,
+            "orderId": 55,
+            "productId": 37,
+            "quantity": 2,
+            "unitPricePence": 1850
+          },
+          {
+            "id": 199,
+            "orderId": 51,
+            "productId": 14,
+            "quantity": 4,
+            "unitPricePence": 2700
+          },
+          {
+            "id": 6,
+            "orderId": 52,
+            "productId": 13,
+            "quantity": 2,
+            "unitPricePence": 2850
+          },
+          {
+            "id": 171,
+            "orderId": 52,
+            "productId": 24,
+            "quantity": 4,
+            "unitPricePence": 450
+          },
+          {
+            "id": 27,
+            "orderId": 56,
+            "productId": 39,
+            "quantity": 3,
+            "unitPricePence": 1400
+          },
+          {
+            "id": 94,
+            "orderId": 42,
+            "productId": 22,
+            "quantity": 3,
+            "unitPricePence": 650
+          },
+          {
+            "id": 22,
+            "orderId": 52,
+            "productId": 39,
+            "quantity": 3,
+            "unitPricePence": 1400
+          },
+          {
+            "id": 146,
+            "orderId": 51,
+            "productId": 22,
+            "quantity": 3,
+            "unitPricePence": 650
+          },
+          {
+            "id": 101,
+            "orderId": 28,
+            "productId": 39,
+            "quantity": 3,
+            "unitPricePence": 1400
+          },
+          {
+            "id": 38,
+            "orderId": 55,
+            "productId": 24,
+            "quantity": 3,
+            "unitPricePence": 450
+          },
+          {
+            "id": 99,
+            "orderId": 14,
+            "productId": 26,
+            "quantity": 2,
+            "unitPricePence": 200
+          },
+          {
+            "id": 89,
+            "orderId": 55,
+            "productId": 39,
+            "quantity": 1,
+            "unitPricePence": 1400
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 24,
+        "productName": "Dune",
+        "quantity": 4
+      },
+      {
+        "orderId": 28,
+        "productName": "Hose",
+        "quantity": 3
+      },
+      {
+        "orderId": 42,
+        "productName": "Dune",
+        "quantity": 3
+      },
+      {
+        "orderId": 42,
+        "productName": "Ink",
+        "quantity": 2
+      },
+      {
+        "orderId": 51,
+        "productName": "Atlas",
+        "quantity": 4
+      },
+      {
+        "orderId": 51,
+        "productName": "Dune",
+        "quantity": 3
+      },
+      {
+        "orderId": 51,
+        "productName": "Ink",
+        "quantity": 2
+      },
+      {
+        "orderId": 52,
+        "productName": "Canvas",
+        "quantity": 4
+      },
+      {
+        "orderId": 52,
+        "productName": "Gloves",
+        "quantity": 2
+      },
+      {
+        "orderId": 52,
+        "productName": "Hose",
+        "quantity": 3
+      },
+      {
+        "orderId": 56,
+        "productName": "Hose",
+        "quantity": 3
+      }
+    ]
+  },
+  {
+    "id": "mixed-2",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 2,
+            "name": "Jon",
+            "city": "York"
+          },
+          {
+            "id": 10,
+            "name": "Ivy",
+            "city": "Leeds"
+          },
+          {
+            "id": 3,
+            "name": "Dev",
+            "city": "Leeds"
+          },
+          {
+            "id": 16,
+            "name": "Ada",
+            "city": "Bath"
+          },
+          {
+            "id": 14,
+            "name": "Fay",
+            "city": "London"
+          },
+          {
+            "id": 20,
+            "name": "Kai",
+            "city": "London"
+          },
+          {
+            "id": 32,
+            "name": "Eli",
+            "city": "Leeds"
+          },
+          {
+            "id": 5,
+            "name": "Bea",
+            "city": "York"
+          }
+        ],
+        "products": [
+          {
+            "id": 11,
+            "name": "Fable",
+            "category": "Books",
+            "pricePence": 2800
+          },
+          {
+            "id": 8,
+            "name": "Ink",
+            "category": "Art",
+            "pricePence": 2500
+          },
+          {
+            "id": 22,
+            "name": "Gloves",
+            "category": "Garden",
+            "pricePence": 1150
+          },
+          {
+            "id": 34,
+            "name": "Easel",
+            "category": "Art",
+            "pricePence": 700
+          },
+          {
+            "id": 3,
+            "name": "Juniper",
+            "category": "Garden",
+            "pricePence": 1750
+          },
+          {
+            "id": 29,
+            "name": "Hose",
+            "category": "Garden",
+            "pricePence": 700
+          },
+          {
+            "id": 6,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 1650
+          },
+          {
+            "id": 36,
+            "name": "Canvas",
+            "category": "Art",
+            "pricePence": 1900
+          }
+        ],
+        "orders": [
+          {
+            "id": 55,
+            "customerId": 10,
+            "status": "Pending"
+          },
+          {
+            "id": 48,
+            "customerId": 14,
+            "status": "Paid"
+          },
+          {
+            "id": 3,
+            "customerId": 16,
+            "status": "Paid"
+          },
+          {
+            "id": 53,
+            "customerId": 16,
+            "status": "Paid"
+          },
+          {
+            "id": 38,
+            "customerId": 16,
+            "status": "Paid"
+          },
+          {
+            "id": 37,
+            "customerId": 2,
+            "status": "Paid"
+          },
+          {
+            "id": 19,
+            "customerId": 2,
+            "status": "Paid"
+          },
+          {
+            "id": 50,
+            "customerId": 5,
+            "status": "Paid"
+          },
+          {
+            "id": 6,
+            "customerId": 10,
+            "status": "Paid"
+          },
+          {
+            "id": 15,
+            "customerId": 20,
+            "status": "Cancelled"
+          },
+          {
+            "id": 20,
+            "customerId": 2,
+            "status": "Paid"
+          },
+          {
+            "id": 56,
+            "customerId": 3,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 143,
+            "orderId": 38,
+            "productId": 8,
+            "quantity": 3,
+            "unitPricePence": 2500
+          },
+          {
+            "id": 199,
+            "orderId": 53,
+            "productId": 22,
+            "quantity": 1,
+            "unitPricePence": 1150
+          },
+          {
+            "id": 140,
+            "orderId": 15,
+            "productId": 6,
+            "quantity": 2,
+            "unitPricePence": 1650
+          },
+          {
+            "id": 16,
+            "orderId": 3,
+            "productId": 34,
+            "quantity": 1,
+            "unitPricePence": 600
+          },
+          {
+            "id": 17,
+            "orderId": 15,
+            "productId": 11,
+            "quantity": 3,
+            "unitPricePence": 2800
+          },
+          {
+            "id": 44,
+            "orderId": 37,
+            "productId": 29,
+            "quantity": 3,
+            "unitPricePence": 700
+          },
+          {
+            "id": 45,
+            "orderId": 38,
+            "productId": 29,
+            "quantity": 1,
+            "unitPricePence": 700
+          },
+          {
+            "id": 196,
+            "orderId": 53,
+            "productId": 6,
+            "quantity": 1,
+            "unitPricePence": 1650
+          },
+          {
+            "id": 11,
+            "orderId": 38,
+            "productId": 36,
+            "quantity": 2,
+            "unitPricePence": 1900
+          },
+          {
+            "id": 29,
+            "orderId": 3,
+            "productId": 11,
+            "quantity": 2,
+            "unitPricePence": 2800
+          },
+          {
+            "id": 134,
+            "orderId": 20,
+            "productId": 34,
+            "quantity": 3,
+            "unitPricePence": 700
+          },
+          {
+            "id": 87,
+            "orderId": 50,
+            "productId": 6,
+            "quantity": 2,
+            "unitPricePence": 1650
+          },
+          {
+            "id": 65,
+            "orderId": 3,
+            "productId": 29,
+            "quantity": 2,
+            "unitPricePence": 700
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 3,
+        "productName": "Easel",
+        "quantity": 1
+      },
+      {
+        "orderId": 3,
+        "productName": "Fable",
+        "quantity": 2
+      },
+      {
+        "orderId": 3,
+        "productName": "Hose",
+        "quantity": 2
+      },
+      {
+        "orderId": 20,
+        "productName": "Easel",
+        "quantity": 3
+      },
+      {
+        "orderId": 37,
+        "productName": "Hose",
+        "quantity": 3
+      },
+      {
+        "orderId": 38,
+        "productName": "Canvas",
+        "quantity": 2
+      },
+      {
+        "orderId": 38,
+        "productName": "Hose",
+        "quantity": 1
+      },
+      {
+        "orderId": 38,
+        "productName": "Ink",
+        "quantity": 3
+      },
+      {
+        "orderId": 50,
+        "productName": "Atlas",
+        "quantity": 2
+      },
+      {
+        "orderId": 53,
+        "productName": "Atlas",
+        "quantity": 1
+      },
+      {
+        "orderId": 53,
+        "productName": "Gloves",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "mixed-3",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 21,
+            "name": "Ada",
+            "city": "York"
+          },
+          {
+            "id": 11,
+            "name": "Ivy",
+            "city": "Bath"
+          },
+          {
+            "id": 15,
+            "name": "Hal",
+            "city": "York"
+          },
+          {
+            "id": 34,
+            "name": "Fay",
+            "city": "Bath"
+          },
+          {
+            "id": 31,
+            "name": "Eli",
+            "city": "London"
+          },
+          {
+            "id": 12,
+            "name": "Gus",
+            "city": "York"
+          },
+          {
+            "id": 18,
+            "name": "Jon",
+            "city": "Bath"
+          },
+          {
+            "id": 37,
+            "name": "Kai",
+            "city": "York"
+          }
+        ],
+        "products": [
+          {
+            "id": 5,
+            "name": "Hose",
+            "category": "Garden",
+            "pricePence": 1400
+          },
+          {
+            "id": 19,
+            "name": "Easel",
+            "category": "Art",
+            "pricePence": 1950
+          },
+          {
+            "id": 4,
+            "name": "Gloves",
+            "category": "Garden",
+            "pricePence": 2300
+          },
+          {
+            "id": 14,
+            "name": "Canvas",
+            "category": "Art",
+            "pricePence": 1450
+          },
+          {
+            "id": 8,
+            "name": "Juniper",
+            "category": "Garden",
+            "pricePence": 1850
+          },
+          {
+            "id": 36,
+            "name": "Fable",
+            "category": "Books",
+            "pricePence": 200
+          },
+          {
+            "id": 16,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 1300
+          },
+          {
+            "id": 21,
+            "name": "Ink",
+            "category": "Art",
+            "pricePence": 1150
+          }
+        ],
+        "orders": [
+          {
+            "id": 8,
+            "customerId": 11,
+            "status": "Paid"
+          },
+          {
+            "id": 58,
+            "customerId": 21,
+            "status": "Cancelled"
+          },
+          {
+            "id": 24,
+            "customerId": 12,
+            "status": "Paid"
+          },
+          {
+            "id": 3,
+            "customerId": 37,
+            "status": "Paid"
+          },
+          {
+            "id": 44,
+            "customerId": 15,
+            "status": "Paid"
+          },
+          {
+            "id": 48,
+            "customerId": 18,
+            "status": "Pending"
+          },
+          {
+            "id": 12,
+            "customerId": 11,
+            "status": "Paid"
+          },
+          {
+            "id": 41,
+            "customerId": 34,
+            "status": "Paid"
+          }
+        ],
+        "orderLines": [
+          {
+            "id": 146,
+            "orderId": 3,
+            "productId": 8,
+            "quantity": 4,
+            "unitPricePence": 1850
+          },
+          {
+            "id": 30,
+            "orderId": 48,
+            "productId": 8,
+            "quantity": 3,
+            "unitPricePence": 1850
+          },
+          {
+            "id": 87,
+            "orderId": 48,
+            "productId": 4,
+            "quantity": 1,
+            "unitPricePence": 2300
+          },
+          {
+            "id": 169,
+            "orderId": 58,
+            "productId": 19,
+            "quantity": 3,
+            "unitPricePence": 1900
+          },
+          {
+            "id": 47,
+            "orderId": 24,
+            "productId": 14,
+            "quantity": 1,
+            "unitPricePence": 1350
+          },
+          {
+            "id": 64,
+            "orderId": 3,
+            "productId": 5,
+            "quantity": 3,
+            "unitPricePence": 1350
+          },
+          {
+            "id": 156,
+            "orderId": 41,
+            "productId": 14,
+            "quantity": 2,
+            "unitPricePence": 1450
+          },
+          {
+            "id": 126,
+            "orderId": 24,
+            "productId": 4,
+            "quantity": 2,
+            "unitPricePence": 2300
+          },
+          {
+            "id": 40,
+            "orderId": 3,
+            "productId": 21,
+            "quantity": 2,
+            "unitPricePence": 1150
+          },
+          {
+            "id": 15,
+            "orderId": 48,
+            "productId": 5,
+            "quantity": 2,
+            "unitPricePence": 1400
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "orderId": 3,
+        "productName": "Hose",
+        "quantity": 3
+      },
+      {
+        "orderId": 3,
+        "productName": "Ink",
+        "quantity": 2
+      },
+      {
+        "orderId": 3,
+        "productName": "Juniper",
+        "quantity": 4
+      },
+      {
+        "orderId": 24,
+        "productName": "Canvas",
+        "quantity": 1
+      },
+      {
+        "orderId": 24,
+        "productName": "Gloves",
+        "quantity": 2
+      },
+      {
+        "orderId": 41,
+        "productName": "Canvas",
+        "quantity": 2
+      }
+    ]
+  }
+]
