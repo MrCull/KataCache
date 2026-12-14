@@ -1,6 +1,6 @@
 /**
  * Progress backups: a versioned JSON file the learner downloads and imports
- * again, on this device or another (docs/decisions.md, 14 December 2026).
+ * again, on this device or another (docs/decisions/2026-12-14-progress-backups.md).
  *
  * Pure: building, checking and merging. db.ts reads and writes the stores.
  * An imported file is untrusted input. It is checked in full before anything
