@@ -23,7 +23,7 @@
   <ItemGroup>
     <!-- Newest stable Roslyn (Dec 2026): the latest C# language version for learners. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <!-- EF Core with SQLite for query labs (docs/decisions.md, 14 December 2026). -->
+    <!-- EF Core with SQLite for query labs (docs/decisions/2026-12-14-efcore-in-browser.md). -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
     <SupportedPlatform Include="browser" />
   </ItemGroup>
