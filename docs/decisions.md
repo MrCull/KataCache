@@ -111,3 +111,8 @@ PRs took about 5 minutes to go green and 7 to 8 minutes including the preview de
 ## 14 December 2026: JavaScript is the default language again
 
 - **New visitors open challenges in JavaScript, on desktop and phones**, asked for by the owner before sharing the site with friends. This reverses the 13 December C# default and the brief's C# default. JavaScript starts at once, while the first C# run downloads .NET and Roslyn, and most visitors can read JavaScript. The language a learner last opened still wins, so C# learners keep C#. A challenge without JavaScript opens in its first listed language.
+
+## 14 December 2026: Report a problem
+
+- **Each solve page has a "Report a problem" button** that opens a prefilled GitHub issue on `MrCull/KataCache`, asked for by the owner before sharing the site with friends. It fills in the challenge id, revision, language, build and the first failing case from the visible results. The learner's code goes in only when they tick "Include my code".
+- **Nothing is sent by the site.** The button opens a dialog, and the issue is a plain link the learner follows, checks and submits on GitHub themselves, so "no analytics, nothing leaves the device" still holds. A dialog keeps the page from moving. Values and code are cut so the link stays within the length GitHub accepts. Reporters need a GitHub account; a form without one would need a server.
