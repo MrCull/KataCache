@@ -31,7 +31,7 @@ Hints go from a nudge to nearly the approach, without code. The explanation give
 Anything from the runner, a worker, storage or the network is validated before use, and grading happens only in the app. New messages get a parser in `packages/contracts` with tests.
 
 ### Security headers
-Any change to CSP, `frame-ancestors`, origins or the iframe sandbox needs an entry in `docs/decisions.md` saying why, and e2e coverage of the new behaviour.
+Any change to CSP, `frame-ancestors`, origins or the iframe sandbox needs a decision file in `docs/decisions/` saying why, and e2e coverage of the new behaviour.
 
 ### Decisions recorded
-A change that departs from `docs/brief/` or `docs/decisions.md` adds a dated entry to `docs/decisions.md`, including the trade-off.
+A change that departs from `docs/brief/` or `docs/decisions/` adds a new dated file to `docs/decisions/`, including the trade-off. It never appends to an existing decision file, except a one-line reversal note.

@@ -1,7 +1,7 @@
 /**
  * Solve time is active time: the gaps between the learner's actions (opening
  * the challenge, edits, runs and submits), leaving out any pause longer than
- * IDLE_LIMIT_MS. See docs/decisions.md, 13 December 2026: completion stats.
+ * IDLE_LIMIT_MS. See docs/decisions/2026-12-13-completion-stats.md.
  */
 export const IDLE_LIMIT_MS = 5 * 60_000
 

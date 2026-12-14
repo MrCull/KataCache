@@ -38,7 +38,7 @@ const best = ref<number | null>(null)
 const pane = ref<'problem' | 'code'>('problem')
 const editorRef = ref<InstanceType<typeof CodeEditor> | InstanceType<typeof PlainEditor> | null>(null)
 const { state, resultSource, run, stop, clear, busy } = useRun()
-/** Active solve time (docs/decisions.md: completion stats). */
+/** Active solve time (docs/decisions/2026-12-13-completion-stats.md). */
 const clock = activeClock()
 const next = shallowRef<IndexEntry | null>(null)
 

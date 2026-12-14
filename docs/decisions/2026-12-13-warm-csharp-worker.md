@@ -1,0 +1,3 @@
+# 13 December 2026: warm C# worker
+
+- **The C# worker stays warm between runs**, instead of the brief's disposable worker per run (`04-runtime.md` step 2). Loading .NET and Roslyn took about 4.5 s on every run. Each run still compiles into a fresh assembly, so the learner's statics start clean. Process-wide state the learner changes (for example `CultureInfo.CurrentCulture` or environment variables) can carry into their next run. The runner replaces the worker on Stop, a timeout or any failure, and after 25 runs, because loaded assemblies are never unloaded. JS/TS workers stay disposable per run.

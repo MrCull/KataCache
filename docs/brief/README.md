@@ -1,4 +1,4 @@
-> **Archived brief (spec pack v3, 12 Dec 2026).** The product owner's original specification. Where `docs/decisions.md` differs, the decision wins. The `inspiration-only/` mock-ups and `tools/` scripts stay in the original ZIP.
+> **Archived brief (spec pack v3, 12 Dec 2026).** The product owner's original specification. Where `docs/decisions/` differs, the decision wins. The `inspiration-only/` mock-ups and `tools/` scripts stay in the original ZIP.
 
 # Browser coding practice | Project brief
 

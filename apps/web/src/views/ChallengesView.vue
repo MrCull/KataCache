@@ -13,7 +13,7 @@ const entries = shallowRef<IndexEntry[]>([])
 const progress = shallowRef<Progress[]>([])
 const error = ref<string | null>(null)
 const loading = ref(true)
-/** JavaScript first (docs/decisions.md, 14 December 2026); the last language a learner opened wins after that. */
+/** JavaScript first (docs/decisions/2026-12-14-javascript-default.md); the last language a learner opened wins after that. */
 const preferred = ref<Language>('javascript')
 
 // Search and filters live in the URL so Back and shared links restore them.

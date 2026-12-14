@@ -1,6 +1,6 @@
 # Agent notes
 
-- **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions.md` overrides it**: read it before changing scope, hosting, security headers or language order.
+- **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions/` overrides it**: read it before changing scope, hosting, security headers or language order.
 - **Adding or editing a challenge:** `docs/authoring.md`.
 - **Reviewing a PR:** `CODING_STANDARDS.md` (judgement calls the checks can't make).
 - **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run challenge:check:csharp`, `npm run build:dotnet`, `npm run build`, then `npm run e2e`. CI runs the same checks in parallel jobs (`checks`, one `e2e` job per browser, `csharp`); the required `test` check passes only when `checks` and every `e2e` job pass.
@@ -30,4 +30,4 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 ### Domain docs
 
-Single-context: one root `CONTEXT.md`, with `docs/decisions.md` as the decision record. See `docs/agents/domain.md`.
+Single-context: one root `CONTEXT.md`, with `docs/decisions/` as the decision record. See `docs/agents/domain.md`.
