@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { entry, testRouter } from '../test/harness.ts'
 import CompletionPanel from './CompletionPanel.vue'
 
-const completion = { activeMs: 125_000, runs: 3, submits: 1, firstPass: true, personalBest: true, fastestMs: 125_000, repeat: false }
+const completion = { activeMs: 125_000, runs: 3, submits: 1, firstPass: true, personalBest: true, fastestMs: 125_000, repeat: false, hintUsed: true, solutionRevealed: false }
 
 describe('solved panel', () => {
   it('offers the next challenge, the other languages and the reference', async () => {
@@ -21,6 +21,8 @@ describe('solved panel', () => {
       global: { plugins: [router] },
     })
     expect(w.text()).toContain('Solved!')
+    expect(w.get('[data-testid=tag-hint]').text()).toBe('Hint used')
+    expect(w.find('[data-testid=tag-solution]').exists()).toBe(false)
     expect(w.get('[data-testid=solve-time]').text()).toBe('2 min 5 s')
     expect(w.get('[data-testid=next-challenge]').attributes('href')).toBe('/solve/tree-depth/javascript')
     expect(w.get('[data-testid=try-csharp]').text()).toBe('Try it in C#')

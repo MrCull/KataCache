@@ -14,7 +14,8 @@ import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
-import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, requestPersistence, setSetting } from '../storage/db.ts'
+import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
+import { refreshStreak } from '../shell/streak.ts'
 import { useRun, type RunMode } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
@@ -139,7 +140,10 @@ function go(mode: RunMode) {
       return { js: source.value, diagnostics: [] } // plain editor: JS runs as typed; TS needs the desktop editor (C# never gets here)
     },
     ...(mode === 'submit' ? { effort } : {}),
-    onRecorded: (b) => (best.value = b),
+    onRecorded: (b) => {
+      best.value = b
+      void refreshStreak()
+    },
   })
 }
 
@@ -150,6 +154,11 @@ function addUsing(ns: string) {
 
 function reveal(line: number, column: number) {
   editorRef.value?.revealLine(line, column)
+}
+
+/** Hints and the solution tag the current solve; they never change the score. */
+function help(kind: Help) {
+  if (draftKey.value && runnable.value) void recordHelp(draftKey.value, kind).catch(() => undefined)
 }
 
 /** "Compare with the reference": open the solution beside the learner's own (on a phone, on the Problem tab). */
@@ -217,6 +226,8 @@ function switchLanguage(next: Language) {
         :language="language"
         :solved="best === 100"
         @start-coding="pane = 'code'"
+        @hint="help('hint')"
+        @reveal="help('solution')"
       />
     </section>
 

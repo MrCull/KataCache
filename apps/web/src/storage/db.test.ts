@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { csharpSolution } from '@practice/judge'
-import { addEffort, attemptsToPrune, nextProgress, settleSubmission, withLegacyUsings, type Activity, type Attempt, type DraftKey, type Progress } from './db.ts'
+import { addEffort, attemptsToPrune, nextProgress, settleSubmission, withHelp, withLegacyUsings, type Activity, type Attempt, type DraftKey, type Progress } from './db.ts'
 
 const attempt = (id: string, score: number, minute: number, pinned = false): Attempt => ({
   attemptId: id,
@@ -56,7 +56,7 @@ describe('completion stats', () => {
     const failed = submit({ progress: undefined, activity }, 'a', 80, 30_000)
     expect(failed.completion).toBeNull()
     const solved = submit(failed, 'b', 100, 10_000)
-    expect(solved.completion).toEqual({ activeMs: 100_000, runs: 2, submits: 2, firstPass: true, personalBest: true, fastestMs: 100_000, repeat: false })
+    expect(solved.completion).toEqual({ activeMs: 100_000, runs: 2, submits: 2, firstPass: true, personalBest: true, fastestMs: 100_000, repeat: false, hintUsed: false, solutionRevealed: false })
     expect(solved.progress.fastestSolveMs).toBe(100_000)
     activity = solved.activity
     expect(activity.solvedUtc).not.toBeNull()
@@ -87,5 +87,43 @@ describe('C# drafts saved before learners wrote their own usings', () => {
     const draft = withLegacyUsings({ challengeId: 'pair-sum', revision: 1, language: 'csharp', source, editedUtc: '' })
     expect(draft.source).toBe('using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n\n' + source)
     expect(csharpSolution(draft.source).text).toContain('using System.Text; namespace Learner { public class Solution {')
+  })
+})
+
+describe('help tags', () => {
+  const key: DraftKey = ['pair-sum', 1, 'javascript']
+  const pass = (id: string) => attempt(id, 100, 5)
+  const fail = (id: string) => attempt(id, 50, 4)
+  const effort = { activeMs: 1000, runs: 0, submits: 0 }
+
+  it('tags a solve that used a hint or the solution before it passed, without touching the score', () => {
+    const helped = withHelp(withHelp(undefined, key, 'hint'), key, 'solution')
+    const { progress, completion } = settleSubmission({ progress: undefined, activity: helped }, pass('a'), effort)
+    expect(completion).toMatchObject({ hintUsed: true, solutionRevealed: true, firstPass: true })
+    expect(progress.best).toBe(100)
+  })
+
+  it('leaves a clean solve untagged', () => {
+    const { completion } = settleSubmission({ progress: undefined, activity: undefined }, pass('a'), effort)
+    expect(completion).toMatchObject({ hintUsed: false, solutionRevealed: false })
+  })
+
+  it('adds no tag for help after the solve passed', () => {
+    const solved = settleSubmission({ progress: undefined, activity: undefined }, pass('a'), effort).activity
+    const later = withHelp(withHelp(solved, key, 'solution'), key, 'hint')
+    expect(later).toEqual(solved)
+  })
+
+  it('keeps a tag through failed submits until the pass', () => {
+    const helped = withHelp(undefined, key, 'hint')
+    const afterFail = settleSubmission({ progress: undefined, activity: helped }, fail('a'), effort)
+    const afterPass = settleSubmission(afterFail, pass('b'), effort)
+    expect(afterPass.completion?.hintUsed).toBe(true)
+  })
+
+  it('clears with Reset: a fresh activity and a clean re-solve carry no tag', () => {
+    // Reset deletes the activity (clearActivity), so the next solve starts from nothing.
+    const { completion } = settleSubmission({ progress: nextProgress(undefined, pass('a')), activity: undefined }, pass('c'), effort)
+    expect(completion).toMatchObject({ hintUsed: false, solutionRevealed: false, repeat: false })
   })
 })

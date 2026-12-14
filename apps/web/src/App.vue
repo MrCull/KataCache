@@ -5,6 +5,7 @@ import { siteConfig } from './config.ts'
 import { checkPersistence, persistence } from './storage/db.ts'
 import ThemeToggle from './components/ThemeToggle.vue'
 import QuickSearch from './shell/QuickSearch.vue'
+import StreakBadge from './shell/StreakBadge.vue'
 import { lastOpened, loadLastOpened } from './shell/lastOpened.ts'
 
 // Shows which build is running, so a stale cache is easy to spot.
@@ -30,6 +31,7 @@ onMounted(() => {
       <RouterLink to="/diagnostics">Diagnostics</RouterLink>
     </nav>
     <div class="header-tools">
+      <StreakBadge />
       <ThemeToggle />
     </div>
   </header>

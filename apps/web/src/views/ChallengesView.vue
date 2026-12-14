@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practice/judge'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
-import { allProgress, getSetting, setSetting, type Progress } from '../storage/db.ts'
+import { allActivity, allProgress, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
+import { dayStreak } from '../shell/streak.ts'
+import HelpTags from '../components/HelpTags.vue'
 import { shortcut } from '../shell/platform.ts'
 import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
@@ -28,6 +30,7 @@ const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d)
 
 const entries = shallowRef<IndexEntry[]>([])
 const progress = shallowRef<Progress[]>([])
+const activity = shallowRef<Activity[]>([])
 const error = ref<string | null>(null)
 const loading = ref(true)
 /** JavaScript first (docs/decisions/2026-12-14-javascript-default.md); the last language a learner chose wins after that. */
@@ -61,6 +64,12 @@ function status(e: IndexEntry): Status {
   const row = progress.value.find((p) => p.challengeId === e.id && p.revision === e.revision && p.language === language)
   if (!row) return { kind: 'new', best: null }
   return { kind: row.best === 100 ? 'solved' : 'tried', best: row.best }
+}
+
+/** The help used on this challenge's latest solve in the language it opens in. */
+function helpUsed(e: IndexEntry): Activity | undefined {
+  const language = linkLanguage(e)
+  return activity.value.find((a) => a.challengeId === e.id && a.revision === e.revision && a.language === language)
 }
 
 const solvedCount = computed(() => entries.value.filter((e) => status(e).kind === 'solved').length)
@@ -105,14 +114,16 @@ function spotlight(event: PointerEvent) {
 
 onMounted(async () => {
   try {
-    const [index, rows, pref, savedView] = await Promise.all([
+    const [index, rows, help, pref, savedView] = await Promise.all([
       loadIndex(),
       allProgress(),
+      allActivity(),
       getSetting<unknown>('preferredLanguage'),
       getSetting<unknown>('catalogueView'),
     ])
     entries.value = index.challenges
     progress.value = rows
+    activity.value = help
     if (typeof pref === 'string' && (LANGUAGES as readonly string[]).includes(pref)) practising.value = pref as Language
     if (savedView === 'list' || savedView === 'cards') view.value = savedView
   } catch (e) {
@@ -144,6 +155,10 @@ onMounted(async () => {
           <div>
             <dt>In progress</dt>
             <dd>{{ triedCount }}</dd>
+          </div>
+          <div>
+            <dt>Day streak</dt>
+            <dd>{{ dayStreak }}</dd>
           </div>
         </dl>
       </div>
@@ -184,6 +199,7 @@ onMounted(async () => {
                 <span class="txt">
                   <RouterLink :to="`/solve/${e.id}/${linkLanguage(e)}`" class="name">{{ e.title }}</RouterLink>
                   <span class="desc">{{ e.summary }}</span>
+                  <HelpTags :hint-used="helpUsed(e)?.hintUsed" :solution-revealed="helpUsed(e)?.solutionRevealed" class="row-tags" />
                 </span>
                 <span class="topics">
                   <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
@@ -390,7 +406,11 @@ h1 {
 .txt {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
+}
+.row-tags {
+  margin-top: 0.3rem;
 }
 .desc {
   color: var(--muted);

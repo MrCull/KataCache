@@ -11,7 +11,7 @@ test('a learner exports their progress and imports it into a fresh browser', asy
   await expect(page.getByTestId('completion')).toBeVisible()
 
   await page.getByRole('link', { name: 'Progress' }).click()
-  await expect(page.getByTestId('progress-summary')).toContainText("You've solved 1 challenge.")
+  await expect(page.getByTestId('progress-summary')).toContainText("You've solved 1 challenge, and you're on a 1-day streak.")
   await expect(page.getByTestId('storage-status')).toBeVisible()
   const downloading = page.waitForEvent('download')
   await page.getByTestId('export-progress').click()
@@ -35,7 +35,7 @@ test('a learner exports their progress and imports it into a fresh browser', asy
   })
   await other.getByTestId('import-file').setInputFiles(file)
   await expect(other.getByTestId('progress-message')).toHaveText('Imported 1 new solved challenge, 1 saved draft, 1 past submission.')
-  await expect(other.getByTestId('progress-summary')).toContainText("You've solved 1 challenge.")
+  await expect(other.getByTestId('progress-summary')).toContainText("You've solved 1 challenge, and you're on a 1-day streak.")
 
   // Importing the same file again changes nothing.
   await other.getByTestId('import-file').setInputFiles(file)

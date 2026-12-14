@@ -4,6 +4,7 @@ import type { Completion } from '../storage/db.ts'
 import type { IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { formatDuration } from '../workspace/activity.ts'
+import HelpTags from './HelpTags.vue'
 
 defineProps<{
   completion: Completion
@@ -22,6 +23,7 @@ defineEmits<{ compare: [] }>()
     <h3 id="completion-heading">
       {{ completion.repeat ? 'Solved again' : completion.firstPass ? 'Solved!' : 'Solved' }}
       <span v-if="completion.personalBest && !completion.firstPass" class="pb" data-testid="personal-best">New personal best</span>
+      <HelpTags :hint-used="completion.hintUsed" :solution-revealed="completion.solutionRevealed" />
     </h3>
     <dl class="stats">
       <div>
