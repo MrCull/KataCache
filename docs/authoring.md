@@ -44,6 +44,32 @@ The learner writes `public IQueryable<CustomerSpend> HighestSpenders(ShopContext
 
 Put the mistakes learners make in `checks/wrong-*.cs` and other correct queries in `checks/accepted-*.cs`, written like a learner's code. `npm run challenge:check:csharp` runs them. Vary insertion order in the datasets, and include an empty result. SQLite returns `GROUP BY` rows in key order, so a tie-break by ascending ID passes without any `ORDER BY`: when a lab breaks ties, pick an order the database won't produce by accident (by name, or by ID descending), and put a query without the tie-break in `checks/wrong-*.cs`.
 
+## Class challenges (design exercises)
+
+When the learner should write a class with state, such as a cache or a prefix tree, use a `class` entry instead of a function signature:
+
+```json
+"entry": {
+  "kind": "class",
+  "name": "LruCache",
+  "constructor": [{ "name": "capacity", "type": "int32" }],
+  "methods": [
+    { "name": "get", "parameters": [{ "name": "key", "type": "int32" }], "returns": "int32" },
+    { "name": "put", "parameters": [{ "name": "key", "type": "int32" }, { "name": "value", "type": "int32" }], "returns": "void" }
+  ]
+}
+```
+
+The class name is PascalCase. Method names are camelCase; C# learners write them in PascalCase (`Get`, `Put`). Parameters and results are plain value types only (no lists or trees), and a method that returns nothing has `"returns": "void"`. A class has one starter: the style toggle doesn't apply.
+
+Each case constructs the class once, then makes its calls in order. `args` is `[constructorArgs, calls]`, each call is `["method", ...args]`, and `expected` has one result per call, `null` for a void method:
+
+```json
+{ "id": "evicts-least-recent", "group": "example", "args": [[2], [["put", 1, 10], ["put", 2, 20], ["get", 1]]], "expected": [null, null, 10] }
+```
+
+A case may make up to 20,000 calls, but keep the whole `cases.json` well under 2 MiB. Learners see each case as a table of calls, so say in `problem.md` that each test creates one object and calls its methods in order, and only call methods in states the statement allows (for example, never `pop` an empty stack unless the statement says what happens). Generate long random cases from a simple model of the class, and put the big-O you're asking for in the statement: the checker doesn't time individual calls.
+
 ## Rules the checker enforces
 
 - `id` is kebab-case and matches the folder name. The folder sits under its `track`.

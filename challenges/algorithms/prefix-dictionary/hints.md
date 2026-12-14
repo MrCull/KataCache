@@ -1,0 +1,3 @@
+1. Checking every stored word for each `hasPrefix` call is slow once there are thousands of words. Words that share a prefix could share the work, too.
+2. Build a tree where each edge is a letter: the path from the root spells a prefix, and words with the same start share the same path. Walking `prefix` letter by letter tells you whether any word continues it.
+3. Each node needs its children by letter and a flag saying "a word ends here". `contains` walks the word and checks the flag on the last node; `hasPrefix` only needs the walk to succeed. Without the flag, `contains("plan")` would wrongly be `true` after `add("planet")`.

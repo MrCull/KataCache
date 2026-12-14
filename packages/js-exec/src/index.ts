@@ -48,6 +48,12 @@ export type CaseRun = {
   limits: CaseLimits
   /** How each argument and the result cross the boundary. Defaults to plain JSON. */
   codecs?: Codecs
+  /**
+   * Set when `entry` names a class (a design exercise): args are
+   * `[constructorArgs, calls]`, and the case returns `{ results, error? }`
+   * (see classes.ts in @practice/judge). Results of void methods are null.
+   */
+  classEntry?: { voidMethods: string[] }
 }
 
 export type CaseOutcome =
@@ -56,6 +62,42 @@ export type CaseOutcome =
   | { outcome: 'timeout' | 'memory'; stdout: string; durationMs: number }
 
 const MAX_ERROR_CHARS = 4000
+
+/**
+ * Constructs the learner's class and makes each call in order, inside the VM.
+ * A call that throws ends the case with the results so far. The engine's own
+ * errors (timeout, memory, stack overflow) aren't the call's: they end the case
+ * as they would a function's. Each result is copied as JSON when it's returned,
+ * so later calls can't change it.
+ */
+const CLASS_DRIVER = `(Cls, args, voids) => {
+  const fatal = (e) => e !== null && typeof e === 'object' && e.name === 'InternalError'
+  const describe = (e) => {
+    if (e === null || typeof e !== 'object') { let json; try { json = JSON.stringify(e) } catch {} return 'Thrown value: ' + (json ?? String(e)) }
+    const text = String(e.name ?? 'Error') + ': ' + String(e.message ?? '')
+    return typeof e.stack === 'string' && e.stack.trim() ? text + '\\n' + e.stack.trimEnd() : text
+  }
+  const results = []
+  const fail = (call, e) => {
+    if (fatal(e)) throw e
+    const message = describe(e)
+    return { results, error: { call, message: message.length > ${MAX_ERROR_CHARS} ? message.slice(0, ${MAX_ERROR_CHARS}) + '…' : message } }
+  }
+  let target
+  try { target = new Cls(...args[0]) } catch (e) { return fail(0, e) }
+  const calls = args[1]
+  for (let i = 0; i < calls.length; i++) {
+    const [name, ...rest] = calls[i]
+    try {
+      if (typeof target[name] !== 'function') throw new TypeError(Cls.name + ' has no method named ' + name + '.')
+      const value = target[name](...rest)
+      if (voids.includes(name)) { results.push(null); continue }
+      if (value === undefined) throw new TypeError(name + ' returned undefined. Did you forget a return statement?')
+      results.push(JSON.parse(JSON.stringify(value) ?? 'null'))
+    } catch (e) { return fail(i + 1, e) }
+  }
+  return { results }
+}`
 
 const CONSOLE_PRELUDE = `
 (() => {
@@ -151,7 +193,9 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     if (ctx.typeof(fn) !== 'function') {
       return {
         outcome: 'threw',
-        error: `Your code must export a function named ${run.entry}, e.g. "export function ${run.entry}(...)".`,
+        error: run.classEntry
+          ? `Your code must export a class named ${run.entry}, e.g. "export class ${run.entry} { … }".`
+          : `Your code must export a function named ${run.entry}, e.g. "export function ${run.entry}(...)".`,
         stdout: output.toString(),
         durationMs: elapsed(),
       }
@@ -160,8 +204,15 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     const argsJson = keep(ctx.newString(JSON.stringify(run.args)))
     const decodeArgs = keep(ctx.getProp(codec, 'decodeArgs'))
     const args = keep(ctx.unwrapResult(ctx.callFunction(decodeArgs, ctx.undefined, argsJson)))
-    const spread = keep(ctx.unwrapResult(ctx.evalCode('(fn, args) => fn(...args)', 'call.js')))
-    const called = ctx.callFunction(spread, ctx.undefined, fn, args)
+    let called
+    if (run.classEntry) {
+      const driver = keep(ctx.unwrapResult(ctx.evalCode(CLASS_DRIVER, 'calls.js')))
+      const voids = keep(ctx.unwrapResult(ctx.evalCode(JSON.stringify(run.classEntry.voidMethods), 'voids.js')))
+      called = ctx.callFunction(driver, ctx.undefined, fn, args, voids)
+    } else {
+      const spread = keep(ctx.unwrapResult(ctx.evalCode('(fn, args) => fn(...args)', 'call.js')))
+      called = ctx.callFunction(spread, ctx.undefined, fn, args)
+    }
     if (called.error) return fail(dumpAndDispose(ctx, called.error))
     let result = keep(called.value)
 

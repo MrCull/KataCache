@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usingFix, type CaseVerdict, type Parameter, type QueryEntry } from '@practice/judge'
+import { usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
 import type { RunState } from '../workspace/useRun.ts'
+import CallTable from './CallTable.vue'
 import DatasetTables from './query/DatasetTables.vue'
 import ResultRows from './query/ResultRows.vue'
 
 /**
- * `query` (query labs) shows datasets and rows as tables instead of JSON.
+ * `query` (query labs) shows datasets and rows as tables instead of JSON, and
+ * `classEntry` (class-style challenges) shows each case's calls as a table.
  * `examples` are the ids of the cases the Problem tab shows: they're listed first, apart from the rest.
  */
 const props = defineProps<{
   state: RunState
   parameters: Parameter[]
   query?: QueryEntry | undefined
+  classEntry?: ClassEntry | undefined
+  /** Name methods as C# does, in the calls table. */
+  csharp?: boolean
   stale: boolean
   source: string
   banned: readonly string[]
@@ -124,6 +129,20 @@ const show = (v: unknown) => JSON.stringify(v)
                 <dd><pre class="stdout">{{ c.stdout }}</pre></dd>
               </template>
             </dl>
+            <dl v-else-if="classEntry" class="calls">
+              <dt class="wide">Calls</dt>
+              <dd class="wide">
+                <CallTable :entry="classEntry" :args="c.args" :expected="c.expected" :actual="c.actual ?? []" :failed-call="c.failedCall" :csharp="csharp" />
+              </dd>
+              <template v-if="c.detail">
+                <dt>Details</dt>
+                <dd><pre class="detail">{{ c.detail }}</pre></dd>
+              </template>
+              <template v-if="c.stdout">
+                <dt>Console output</dt>
+                <dd><pre class="stdout">{{ c.stdout }}</pre></dd>
+              </template>
+            </dl>
             <dl v-else>
               <template v-for="(p, j) in parameters" :key="p.name">
                 <dt>{{ p.name }}</dt>
@@ -195,6 +214,9 @@ dt {
 dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+.calls .wide {
+  grid-column: 1 / -1;
 }
 pre {
   margin: 0;

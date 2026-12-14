@@ -36,8 +36,9 @@ function splitUsings(code: string): { usings: string; members: string } {
  */
 function starterFiles(challenge: LoadedChallenge): Record<string, string> {
   const files: Record<string, string> = {}
-  for (const { style } of FUNCTION_STYLES.csharp) {
-    const code = starterFor(challenge.meta, 'csharp', style).replace(/^(\s*)\/\/ Your code here$/m, '$1throw new NotImplementedException();')
+  const styles = challenge.meta.entry.kind === 'class' ? FUNCTION_STYLES.csharp.slice(0, 1) : FUNCTION_STYLES.csharp
+  for (const { style } of styles) {
+    const code = starterFor(challenge.meta, 'csharp', style).replace(/^(\s*)\/\/ Your code here$/gm, '$1throw new NotImplementedException();')
     const { usings, members } = splitUsings(code)
     files[`${ns(challenge.meta.id)}_Starter_${style}.cs`] = `${usings}
 

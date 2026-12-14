@@ -12,7 +12,7 @@
  *    and results.
  */
 import { resolve } from 'node:path'
-import { codecsFor, declarationsFor, judgeSuite, type CaseReport } from '@practice/judge'
+import { codecsFor, declarationsFor, judgeSuite, runShape, type CaseReport } from '@practice/judge'
 import { loadAll, type LoadedChallenge } from '../packages/content/src/load.ts'
 import { compileTypeScript } from '../packages/content/src/typescript.ts'
 import { RUNNER } from './origins.ts'
@@ -26,7 +26,7 @@ const RUNNABLE = ['javascript', 'typescript'] as const
 function representatives(list: LoadedChallenge[]): LoadedChallenge[] {
   const seen = new Map<string, LoadedChallenge>()
   for (const c of list) {
-    const key = JSON.stringify(codecsFor(c.meta))
+    const key = JSON.stringify([c.meta.entry.kind, codecsFor(c.meta)])
     if (!seen.has(key)) seen.set(key, c)
   }
   return [...seen.values()]
@@ -79,10 +79,9 @@ test.describe('runner sweep', () => {
           runId: `sweep-${runs++}`,
           language: 'javascript',
           source: js,
-          entry: challenge.meta.entry.name,
+          ...runShape(challenge.meta),
           cases: challenge.cases.map((c) => ({ caseId: c.id, args: c.args })),
           limits: { executionMs: 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
-          codecs: codecsFor(challenge.meta),
         })) as ({ kind: 'caseResult' } & CaseReport)[]
         const reports = events.filter((e) => e.kind === 'caseResult')
         const result = judgeSuite(challenge.meta, challenge.cases, reports)

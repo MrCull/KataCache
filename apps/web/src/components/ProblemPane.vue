@@ -4,6 +4,7 @@ import type { Language } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import MarkdownBlock from './MarkdownBlock.vue'
+import CallTable from './CallTable.vue'
 import QueryData from './query/QueryData.vue'
 
 /**
@@ -85,6 +86,12 @@ defineExpose({
   <div v-show="tab === 'description'" id="ppanel-description" role="tabpanel" aria-labelledby="ptab-description" class="panel">
     <MarkdownBlock :source="statement" />
     <QueryData v-if="pack.meta.entry.kind === 'query'" :entry="pack.meta.entry" :examples="examples" />
+    <template v-else-if="pack.meta.entry.kind === 'class'">
+      <h2>Examples</h2>
+      <div v-for="c in examples" :key="c.id" class="class-example">
+        <CallTable :entry="pack.meta.entry" :args="c.args" :expected="c.expected" :csharp="language === 'csharp'" />
+      </div>
+    </template>
     <template v-else>
       <h2>Examples</h2>
       <ul class="examples">
@@ -176,6 +183,12 @@ h2 {
 }
 .examples code {
   overflow-wrap: anywhere;
+}
+.class-example {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 .note {
   color: var(--muted);

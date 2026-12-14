@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { bannedMessage, codecsFor, csharpHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { bannedMessage, csharpHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
@@ -104,9 +104,8 @@ export function useRun() {
       {
         runId: newRunId(),
         ...program,
-        entry: pack.meta.entry.name,
+        ...runShape(pack.meta),
         cases: cases.map((c) => ({ caseId: c.id, args: c.args })),
-        codecs: codecsFor(pack.meta),
       },
       (m) => {
         const { caseId, outcome, stdout, durationMs } = m

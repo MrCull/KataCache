@@ -261,7 +261,9 @@ function switchLanguage(next: Language) {
             <span v-if="unchanged && !busy()" id="run-hint" class="run-hint" data-testid="run-hint">Change your code to run again</span>
           </span>
           <button type="button" :disabled="busy()" @click="reset">Reset</button>
-          <FunctionStyleToggle :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
+          <FunctionStyleToggle
+            v-if="load.pack.meta.entry.kind !== 'class'"
+            :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
           <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
         </div>
         <p v-if="usePlainEditor" class="muted">
@@ -297,6 +299,8 @@ function switchLanguage(next: Language) {
             :state="state"
             :parameters="entryParameters(load.pack.meta)"
             :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"
+            :class-entry="load.pack.meta.entry.kind === 'class' ? load.pack.meta.entry : undefined"
+            :csharp="language === 'csharp'"
             :stale="stale"
             :source="source"
             :banned="banned"

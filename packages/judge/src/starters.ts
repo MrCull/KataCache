@@ -1,4 +1,5 @@
 import type { ChallengeMeta, Language } from './challenge.ts'
+import { classStarter } from './classes.ts'
 import { queryModel } from './query.ts'
 import { csType, parseType, tsType, type ValueType } from './types.ts'
 
@@ -54,6 +55,8 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
     const header = `using System;\nusing System.Linq;\n\npublic IQueryable<${returns}> ${pascal(name)}(${queryModel(model).context} db)`
     return style === 'arrow' ? `${header} =>\n    ${CS_TODO}\n` : `${header}\n{\n    ${TODO}\n}\n`
   }
+  // A class has no function style: it's the same starter either way.
+  if (meta.entry.kind === 'class') return classStarter(meta.entry, language)
   const { name, parameters, returns } = meta.entry
   if (language === 'csharp') {
     const header = `using System;\n\npublic ${csType(t(returns))} ${pascal(name)}(${parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')})`

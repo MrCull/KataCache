@@ -1,6 +1,6 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
-import { FUNCTION_STYLES, codecsFor, convertStyle, declarationsFor, findBannedUse, judgeSuite, parseType, starterFor, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
+import { FUNCTION_STYLES, convertStyle, declarationsFor, findBannedUse, judgeSuite, parseType, runShape, starterFor, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 import { compileTypeScript } from './typescript.ts'
 
@@ -38,7 +38,7 @@ export function levelOrderDepth(values: unknown[]): number {
 export function overBudget(challenge: LoadedChallenge): string[] {
   const out: string[] = []
   const { entry } = challenge.meta
-  if (entry.kind === 'query') return out
+  if (entry.kind !== 'function') return out
   const types = entry.parameters.map((p) => parseType(p.type) as ValueType)
   const returns = parseType(entry.returns) as ValueType
   const measure = (type: ValueType, value: unknown) =>
@@ -68,9 +68,8 @@ export async function runJsSuite(challenge: LoadedChallenge, js: string): Promis
       continue
     }
     const out = runCase(module, {
-      codecs: codecsFor(challenge.meta),
+      ...runShape(challenge.meta),
       source: js,
-      entry: challenge.meta.entry.name,
       args: tc.args,
       limits: { ...DEFAULT_LIMITS, deadline },
     })
@@ -118,10 +117,12 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
   if (challenge.meta.entry.kind === 'query') return lines
 
   // Generated starters, in every style, must compile but must not already solve the problem.
-  for (const { style, label: name } of FUNCTION_STYLES.typescript) {
+  // A class has one starter, whatever the style.
+  const styles = challenge.meta.entry.kind === 'class' ? FUNCTION_STYLES.typescript.slice(0, 1) : FUNCTION_STYLES.typescript
+  for (const { style, label: name } of styles) {
     const label = style === 'standard' ? '' : ` ${name}`
     const ts = starterFor(challenge.meta, 'typescript', style)
-    const tsStarter = compileTypeScript(ts.replace('// Your code here', 'throw new Error("todo")'), declarationsFor(challenge.meta))
+    const tsStarter = compileTypeScript(ts.replaceAll('// Your code here', 'throw new Error("todo")'), declarationsFor(challenge.meta))
     if (!tsStarter.js) lines.push({ level: 'error', message: `${id}: generated TypeScript${label} starter does not compile – ${tsStarter.diagnostics.join('; ')}` })
     const jsStarter = await runJsSuite(challenge, starterFor(challenge.meta, 'javascript', style))
     if (jsStarter.score === 100) lines.push({ level: 'error', message: `${id}: the empty${label} starter already passes every case` })
@@ -130,7 +131,7 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
   // The style toggle's conversion keeps the references working as arrow functions.
   for (const language of ['javascript', 'typescript'] as const) {
     const source = challenge.references[language]
-    if (!source) continue
+    if (!source || challenge.meta.entry.kind === 'class') continue
     const arrow = convertStyle(source, language, challenge.meta.entry.name, 'arrow')
     if (arrow === null) continue
     const js = language === 'typescript' ? compileTypeScript(arrow, declarationsFor(challenge.meta)).js : arrow

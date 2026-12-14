@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "lru-cache",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "LRU cache",
+  "summary": "Build a fixed-size cache that evicts the least recently used key, with constant-time reads and writes.",
+  "aliases": [
+    "least recently used cache",
+    "lru"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "design",
+    "linked-lists",
+    "hashing"
+  ],
+  "icon": "list-restart",
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "class",
+    "name": "LruCache",
+    "constructor": [
+      {
+        "name": "capacity",
+        "type": "int32"
+      }
+    ],
+    "methods": [
+      {
+        "name": "get",
+        "parameters": [
+          {
+            "name": "key",
+            "type": "int32"
+          }
+        ],
+        "returns": "int32"
+      },
+      {
+        "name": "put",
+        "parameters": [
+          {
+            "name": "key",
+            "type": "int32"
+          },
+          {
+            "name": "value",
+            "type": "int32"
+          }
+        ],
+        "returns": "void"
+      }
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
