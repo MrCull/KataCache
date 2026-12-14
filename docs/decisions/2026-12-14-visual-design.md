@@ -7,7 +7,7 @@ The owner looked at three rounds of mockups and chose **Flex 2**: colourful icon
 - **The language is chosen first.** On a first visit, a picker asks which language to practise. After that, the language switch is the first control on the catalogue (top left, "I'm practising C# / JavaScript / TypeScript") and sits next to the challenge title on the solve page. The owner noticed that a switch on the right is the last thing people look at.
 - **The catalogue has a list view and a card view.** Switching glides each challenge from its old place to its new one, so the page never jumps. Both views stay grouped by difficulty.
 - **Each challenge has an icon**, coloured by its main topic so that a colour always means the same kind of problem. An `icon` field in `challenge.json` names an icon from an open icon set (Lucide, ISC licence). The content check rejects unknown names, and a missing icon falls back to one for the topic.
-- **Light and dark themes only**, following the system until the learner picks one with the sun/moon button. The editor follows the theme. **High contrast is dropped for now**, which overrides the brief (`03-interface.md`) and the kickoff stack note. We still target WCAG 2.2 AA in both themes.
+- **Light and dark themes only**, starting in light (see `2026-12-14-light-by-default.md`) until the learner picks one with the sun/moon button. The editor follows the theme. **High contrast is dropped for now**, which overrides the brief (`03-interface.md`) and the kickoff stack note. We still target WCAG 2.2 AA in both themes.
 
 ## Navigation
 

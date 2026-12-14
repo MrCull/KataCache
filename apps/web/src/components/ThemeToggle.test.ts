@@ -20,10 +20,10 @@ describe('theme', () => {
     delete document.documentElement.dataset.theme
   })
 
-  it('follows the system until the learner picks one', () => {
+  it('starts in light, even when the system is dark, until the learner picks one', () => {
     system(true)
     initTheme()
-    expect(root()).toBe('dark')
+    expect(root()).toBe('light')
     expect(localStorage.getItem(THEME_KEY)).toBeNull()
   })
 
