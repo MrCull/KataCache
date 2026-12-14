@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { bannedMessage, codecsFor, csharpHarness, csharpSolution, findBannedUse, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { bannedMessage, codecsFor, csharpHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
@@ -86,7 +86,8 @@ export function useRun() {
       const banned = findBannedUse(source, pack.meta.bannedNamespaces ?? [])
       if (banned) return compileError([{ line: banned.line, column: banned.column, message: bannedMessage(banned.namespace) }])
       const wrapped = csharpSolution(source)
-      program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset } }
+      const efCore = csharpNeedsEfCore(pack.meta) ? { efCore: true as const } : {}
+      program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset, ...efCore } }
     } else {
       const { js, diagnostics } = await opts.compile()
       if (stopped) return void (state.value = { kind: 'cancelled', mode })

@@ -1,4 +1,4 @@
-import type { CaseResultMessage, RunEndMessage, WireCodec } from '@practice/contracts'
+import type { CaseResultMessage, ExecuteRequest, RunEndMessage, WireCodec } from '@practice/contracts'
 import { siteConfig } from '../config.ts'
 import { RunnerConnection, type RunnerStatus } from './connection.ts'
 
@@ -78,8 +78,8 @@ export function startRun(
     entry: string
     cases: { caseId: string; args: unknown[] }[]
     codecs: { params: WireCodec[]; returns: WireCodec }
-    /** C# only: the generated harness and the wrapper's line offset. */
-    csharp?: { harness: string; lineOffset: number }
+    /** C# only: the generated harness, the wrapper's line offset, and whether it needs EF Core. */
+    csharp?: NonNullable<ExecuteRequest['csharp']>
   },
   onCase: (m: CaseResultMessage) => void,
 ): RunHandle {

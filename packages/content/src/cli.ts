@@ -92,6 +92,20 @@ if (command === 'build') {
       console.error(`✗ ${id}: C# reference fails ${result.total - result.passed}/${result.total} – ${failures.join('; ')}`)
     }
   }
+  for (const [id, checks] of outcome.checks) {
+    for (const { file, kind, result } of checks) {
+      const failed = result.cases.filter((c) => c.verdict !== 'passed').map((c) => c.caseId)
+      if (kind === 'wrong' && failed.length === 0) {
+        errors++
+        console.error(`✗ ${id}: ${file} passes every case, so the tests miss that mistake`)
+      } else if (kind === 'wrong') console.log(`✓ ${id}: ${file} is caught by ${failed.join(', ')}`)
+      else if (failed.length) {
+        errors++
+        const first = result.cases.find((c) => c.verdict !== 'passed')!
+        console.error(`✗ ${id}: ${file} should pass but fails "${first.caseId}": ${first.verdict}${first.detail ? ` – ${first.detail.split('\n')[0]}` : ''}`)
+      } else console.log(`✓ ${id}: ${file} passes ${result.passed}/${result.total}`)
+    }
+  }
   console.log(`\n${outcome.results.size} C# reference(s) checked, ${errors} error(s).`)
   if (errors) process.exit(1)
 } else {

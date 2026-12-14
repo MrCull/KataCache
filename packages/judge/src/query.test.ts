@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { codecsFor, entryParameters, validateCases, validateMeta, type ChallengeMeta, type TestCase } from './challenge.ts'
+import { csharpHarness, csharpNeedsEfCore } from './csharp.ts'
+import { judgeSuite } from './judge.ts'
+import { starterFor } from './starters.ts'
+
+const lab: ChallengeMeta = {
+  schemaVersion: 1,
+  id: 'highest-spending-customers',
+  revision: 1,
+  track: 'query-labs',
+  title: 'Highest spending customers',
+  summary: 'Top three by paid spend.',
+  aliases: [],
+  difficulty: 'medium',
+  topics: ['ef-core'],
+  languages: ['csharp'],
+  entry: { kind: 'query', name: 'highestSpenders', model: 'shop-v1', returns: 'CustomerSpend' },
+  comparison: { kind: 'exact' },
+  provenance: { kind: 'original', licence: 'MIT' },
+}
+
+const dataset = {
+  customers: [
+    { id: 1, name: 'Ada' },
+    { id: 2, name: 'Bea' },
+  ],
+  orders: [
+    { id: 1, customerId: 1, status: 'Paid', totalPence: 500 },
+    { id: 2, customerId: 2, status: 'Cancelled', totalPence: 900 },
+  ],
+}
+const rows = [{ customerId: 1, totalPence: 500 }]
+const cases: TestCase[] = [
+  ...['a', 'b'].map((id) => ({ id, group: 'example' as const, args: [dataset], expected: rows })),
+  ...Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, group: 'submit' as const, args: [dataset], expected: rows })),
+]
+
+const SQL = 'SELECT "o"."CustomerId", SUM("o"."TotalPence") FROM "Orders" AS "o" GROUP BY "o"."CustomerId" LIMIT @p'
+const EF = 'Microsoft.EntityFrameworkCore.Query.Internal.EntityQueryProvider'
+const judgeOne = (value: unknown) =>
+  judgeSuite(lab, cases.slice(0, 1), [{ caseId: 'a', outcome: 'returned', value, stdout: '', durationMs: 1 }]).cases[0]!
+
+describe('query lab metadata', () => {
+  it('accepts a C#-only lab on the query-labs track', () => {
+    expect(validateMeta(lab, 'highest-spending-customers').problems).toEqual([])
+  })
+  it('rejects other languages, tracks, models and DTOs', () => {
+    const problems = (patch: object) => validateMeta({ ...lab, ...patch }).problems.map((p) => p.path)
+    expect(problems({ languages: ['csharp', 'javascript'] })).toContain('$.languages')
+    expect(problems({ track: 'algorithms' })).toContain('$.track')
+    expect(problems({ entry: { ...lab.entry, model: 'shop-v9' } })).toContain('$.entry.model')
+    expect(problems({ entry: { ...lab.entry, returns: 'Order' } })).toContain('$.entry.returns')
+    expect(problems({ entry: { ...lab.entry, parameters: [] } })).toContain('$.entry.parameters')
+  })
+  it('keeps function challenges off the query-labs track', () => {
+    const fn = { ...lab, languages: ['csharp'], entry: { kind: 'function', name: 'f', parameters: [], returns: 'int32' } }
+    expect(validateMeta(fn).problems.map((p) => p.path)).toContain('$.track')
+  })
+})
+
+describe('query lab cases', () => {
+  it('accepts valid datasets and rows', () => {
+    expect(validateCases(cases, lab).problems).toEqual([])
+  })
+  it.each([
+    ['an unknown status', { ...dataset, orders: [{ ...dataset.orders[0], status: 'Refunded' }] }, '$[0].args[0].orders[0].status'],
+    ['an order for a missing customer', { ...dataset, orders: [{ ...dataset.orders[0], customerId: 9 }] }, '$[0].args[0].orders[0].customerId'],
+    ['a duplicated customer id', { ...dataset, customers: [dataset.customers[0], dataset.customers[0]] }, '$[0].args[0].customers[1].id'],
+    ['an unknown table', { ...dataset, refunds: [] }, '$[0].args[0].refunds'],
+  ])('rejects %s', (_label, bad, path) => {
+    const problems = validateCases([{ ...cases[0]!, args: [bad] }, ...cases.slice(1)], lab).problems
+    expect(problems.map((p) => p.path)).toContain(path)
+  })
+  it('rejects rows that do not match the DTO', () => {
+    const problems = validateCases([{ ...cases[0]!, expected: [{ customerId: 1 }] }, ...cases.slice(1)], lab).problems
+    expect(problems.map((p) => p.path)).toContain('$[0].expected[0]')
+  })
+})
+
+describe('query lab judging', () => {
+  it('passes the right rows from one EF Core SELECT, and shows the SQL', () => {
+    const verdict = judgeOne({ rows, provider: EF, commands: [SQL] })
+    expect(verdict.verdict).toBe('passed')
+    expect(verdict.detail).toContain(SQL)
+  })
+  it('fails the Result check on wrong rows', () => {
+    const verdict = judgeOne({ rows: [], provider: EF, commands: [SQL] })
+    expect(verdict).toMatchObject({ verdict: 'wrong-answer', actual: [] })
+    expect(verdict.detail).toMatch(/^Result:/)
+  })
+  it('fails the Query contract when the query ran in memory, even with the right rows', () => {
+    const verdict = judgeOne({ rows, provider: 'System.Linq.EnumerableQuery`1', commands: ['SELECT * FROM "Orders"'] })
+    expect(verdict.verdict).toBe('wrong-answer')
+    expect(verdict.detail).toMatch(/^Query contract: .*in memory/)
+  })
+  it('fails the Query contract on more than one command, or on none', () => {
+    expect(judgeOne({ rows, provider: EF, commands: [SQL, SQL] }).detail).toMatch(/2 ran/)
+    expect(judgeOne({ rows, provider: EF, commands: [] }).detail).toMatch(/none ran/)
+  })
+  it('reports an unexpected report shape as invalid output', () => {
+    expect(judgeOne(rows).verdict).toBe('invalid-output')
+    expect(judgeOne({ rows: [{ customerId: 'one', totalPence: 1 }], provider: EF, commands: [SQL] }).verdict).toBe('invalid-output')
+  })
+})
+
+describe('query lab C#', () => {
+  it('passes one dataset, as JSON', () => {
+    expect(codecsFor(lab)).toEqual({ params: ['json'], returns: 'json' })
+    expect(entryParameters(lab)).toEqual([{ name: 'dataset', type: 'shop-v1' }])
+  })
+  it('starts the learner with an IQueryable method over the context', () => {
+    expect(starterFor(lab, 'csharp')).toBe(
+      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db)\n{\n    // Your code here\n}\n',
+    )
+  })
+  it('builds a harness that seeds, makes the database read-only and calls the learner', () => {
+    const harness = csharpHarness(lab)
+    expect(harness).toContain('class ShopContext')
+    expect(harness).toContain('PRAGMA query_only = 1')
+    expect(harness).toContain('new Learner.Solution().HighestSpenders(db)')
+    expect(csharpNeedsEfCore(lab)).toBe(true)
+  })
+})

@@ -8,6 +8,7 @@
  *                 `namespace Learner { public class Solution { … } }` (see usings.ts)
  */
 import type { ChallengeMeta } from './challenge.ts'
+import { QUERY_USINGS, queryLabSource } from './query.ts'
 import { pascal } from './starters.ts'
 import { csType, parseType, type ValueType } from './types.ts'
 
@@ -109,12 +110,34 @@ function decoder(type: ValueType, arg: string): string {
 
 /** Calls the learner's PascalCase method with decoded arguments and encodes the result. */
 export function csharpInvocation(meta: ChallengeMeta, solution: string): string {
+  if (meta.entry.kind === 'query')
+    return `System.Text.Json.Nodes.JsonNode.Parse(__QueryLab.Run(a[0], db => new ${solution}().${pascal(meta.entry.name)}(db)))`
   const args = meta.entry.parameters.map((p, i) => decoder(parseType(p.type) as ValueType, `a[${i}]`)).join(', ')
   return `Codec.Out(new ${solution}().${pascal(meta.entry.name)}(${args}))`
 }
 
+/** Whether this challenge's C# compiles against EF Core and SQLite (query labs), which load only when needed. */
+export function csharpNeedsEfCore(meta: ChallengeMeta): boolean {
+  return meta.entry.kind === 'query'
+}
+
 /** harness.cs for the browser runner: `__Harness.Run(argsJson)` returns the encoded result as JSON. */
 export function csharpHarness(meta: ChallengeMeta): string {
+  if (meta.entry.kind === 'query') {
+    return `${QUERY_USINGS.map((u) => `using ${u};`).join('\n')}
+
+public static class __Harness
+{
+    public static string Run(string argsJson)
+    {
+        using var doc = JsonDocument.Parse(argsJson);
+        return __QueryLab.Run(doc.RootElement[0], db => new Learner.Solution().${pascal(meta.entry.name)}(db));
+    }
+}
+
+${queryLabSource(meta.entry.model, meta.entry.returns)}
+`
+  }
   const usings = [...CSHARP_USINGS, 'System.Text.Json', 'System.Text.Json.Nodes'].map((u) => `using ${u};`).join('\n')
   return `${usings}
 

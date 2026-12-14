@@ -10,6 +10,8 @@ const props = defineProps<{
   bannedNamespaces: readonly string[]
   /** C#: the challenge's generated harness, so live analysis sees the program the runner compiles. */
   csharpHarness?: string | undefined
+  /** C#: whether the harness compiles against EF Core (query labs). */
+  csharpEfCore?: boolean
 }>()
 const emit = defineEmits<{ change: [value: string]; run: []; submit: []; ready: [] }>()
 
@@ -62,7 +64,7 @@ onMounted(async () => {
   emit('ready')
   if (props.language === 'csharp' && props.csharpHarness) {
     const { attachCSharp } = await import('./csharp.ts')
-    if (editor.value) detachCSharp = attachCSharp(monaco, model, props.csharpHarness, () => (analysis.value = 'ready'))
+    if (editor.value) detachCSharp = attachCSharp(monaco, model, { harness: props.csharpHarness, efCore: props.csharpEfCore ?? false }, () => (analysis.value = 'ready'))
     else analysis.value = 'off'
   }
 })

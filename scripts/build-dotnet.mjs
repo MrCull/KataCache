@@ -4,8 +4,8 @@
  * .NET reference assemblies learner code compiles against, into a public folder:
  * - CSharpRunner → apps/runner/public/dotnet (compiles and runs, on the runner site)
  * - CSharpAnalysis → apps/web/public/dotnet (diagnostics and completion, on the app site; never runs code)
- * The runner also gets EF Core's assemblies as references (refs/efcore.json),
- * which its worker loads only for query labs.
+ * Both also get EF Core's assemblies as references (refs/efcore.json), which
+ * their workers load only for query labs.
  * Needs the .NET 11 SDK and its wasm-tools workload (the runner links SQLite
  * into .NET): CI has both; without the SDK this prints a notice and the sites
  * build without C#.
@@ -19,7 +19,7 @@ const repo = resolve(import.meta.dirname, '..')
 const efCore = ['Microsoft.EntityFrameworkCore', 'Microsoft.EntityFrameworkCore.Abstractions', 'Microsoft.EntityFrameworkCore.Relational', 'Microsoft.EntityFrameworkCore.Sqlite', 'Microsoft.Data.Sqlite'].map((n) => `${n}.dll`)
 
 const builds = [
-  { project: join(repo, 'src/dotnet/CSharpRunner'), out: join(repo, 'apps/runner/public/dotnet'), efCore: true },
+  { project: join(repo, 'src/dotnet/CSharpRunner'), out: join(repo, 'apps/runner/public/dotnet') },
   { project: join(repo, 'src/dotnet/CSharpAnalysis'), out: join(repo, 'apps/web/public/dotnet') },
 ]
 
@@ -52,9 +52,10 @@ for (const { out } of builds) {
   for (const f of refs) cpSync(join(refDir, f), join(out, 'refs', f))
   writeFileSync(join(out, 'refs', 'refs.json'), JSON.stringify(refs))
 }
-for (const { project, out } of builds.filter((b) => b.efCore)) {
-  const bin = join(project, 'bin/Release/net11.0')
-  for (const f of efCore) cpSync(join(bin, f), join(out, 'refs', f))
+// Both builds compile query labs against EF Core; its assemblies come from the runner, which references the package.
+const efBin = join(builds[0].project, 'bin/Release/net11.0')
+for (const { out } of builds) {
+  for (const f of efCore) cpSync(join(efBin, f), join(out, 'refs', f))
   writeFileSync(join(out, 'refs', 'efcore.json'), JSON.stringify(efCore))
 }
 console.log(`C#: ${refs.length} reference assemblies from ${refDir}, plus ${efCore.length} for EF Core`)

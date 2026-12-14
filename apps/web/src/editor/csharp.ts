@@ -34,11 +34,15 @@ function analyse(request: WithoutId<AnalysisRequest>): Promise<AnalysisReply> {
 }
 
 /** Each C# model knows the harness for its challenge, so analysis sees the same program the runner compiles. */
-const harnesses = new Map<string, string>()
+const harnesses = new Map<string, CSharpProgram>()
+
+/** The generated harness, and whether it compiles against EF Core (query labs). */
+export type CSharpProgram = { harness: string; efCore: boolean }
 
 function request(model: Monaco.editor.ITextModel) {
   const wrapped = csharpSolution(model.getValue())
-  return { harness: harnesses.get(model.uri.toString()) ?? '', source: wrapped.text, lineOffset: wrapped.lineOffset }
+  const program = harnesses.get(model.uri.toString()) ?? { harness: '', efCore: false }
+  return { ...program, source: wrapped.text, lineOffset: wrapped.lineOffset }
 }
 
 const KINDS: Record<AnalysisCompletionKind, keyof typeof Monaco.languages.CompletionItemKind> = {
@@ -89,10 +93,10 @@ function registerCompletion(monaco: Api) {
  * check has answered (or failed), i.e. once .NET has finished loading.
  * Returns a function that stops it.
  */
-export function attachCSharp(monaco: Api, model: Monaco.editor.ITextModel, harness: string, onFirstResult?: () => void): () => void {
+export function attachCSharp(monaco: Api, model: Monaco.editor.ITextModel, program: CSharpProgram, onFirstResult?: () => void): () => void {
   registerCompletion(monaco)
   const key = model.uri.toString()
-  harnesses.set(key, harness)
+  harnesses.set(key, program)
   let timer: number | undefined
   let disposed = false
 

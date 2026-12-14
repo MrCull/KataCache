@@ -5,3 +5,5 @@
 - **Not done yet:** lazy-loading the EF assemblies so other C# challenges skip them. The WebAssembly runtime can (`loadLazyAssembly`), but only Blazor's SDK exposes the build switch for it. Revisit if load time becomes a complaint.
 - **Builds need the `wasm-tools` workload** (Emscripten) to relink .NET. `scripts/install-dotnet.sh` and the CI `dotnet-runner` action install it from nuget.org; `build:dotnet` stops with a clear message without it.
 - **Next:** the first real lab (Highest spending customers, datasets A to D, the three named checks from `05-query-labs.md`) with a reviewed `shop-v1` model, so plan B (LINQ-to-Objects exercises) isn't needed.
+
+_Updated 14 December 2026: the app's IntelliSense build now also ships EF Core's references for query labs; see [2026-12-14-first-ef-lab.md](2026-12-14-first-ef-lab.md)._
