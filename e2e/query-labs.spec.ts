@@ -20,8 +20,11 @@ test.describe('EF Core query labs', () => {
   test('the catalogue lists the lab for C# only', async ({ page }) => {
     await page.goto('/challenges')
     await page.getByRole('searchbox').fill('highest spending')
-    await expect(page.getByText('Highest spending customers')).toBeVisible()
-    await expect(page.getByText('C# ·')).toBeVisible()
+    const lab = page.getByTestId('challenge-highest-spending-customers')
+    await expect(lab).toContainText('Highest spending customers')
+    // Learners practising JavaScript still see it, told it's C# only, and it opens in C#.
+    await expect(lab).toContainText('C# only')
+    await expect(lab.getByRole('link')).toHaveAttribute('href', '/solve/highest-spending-customers/csharp')
   })
 
   test('the problem shows the tables, how they join, and each example as rows', async ({ page }) => {
