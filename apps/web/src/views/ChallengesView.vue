@@ -413,6 +413,7 @@ h1 {
   margin-top: 0.3rem;
 }
 .desc {
+  align-self: stretch;
   color: var(--muted);
   font-size: 0.85rem;
 }

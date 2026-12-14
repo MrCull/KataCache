@@ -215,7 +215,7 @@ function switchLanguage(next: Language) {
 
     <div class="pane-tabs" role="tablist" aria-label="Workspace panes">
       <button type="button" role="tab" :aria-selected="pane === 'problem'" data-testid="tab-problem" @click="pane = 'problem'">Problem</button>
-      <button type="button" role="tab" :aria-selected="pane === 'code'" data-testid="tab-code" @click="pane = 'code'">Code &amp; results</button>
+      <button type="button" role="tab" :aria-selected="pane === 'code'" data-testid="tab-code" @click="pane = 'code'">Code</button>
     </div>
 
     <section class="problem" :class="{ 'pane-hidden': pane !== 'problem' }" aria-label="Problem">
@@ -244,6 +244,8 @@ function switchLanguage(next: Language) {
       </template>
       <template v-else>
         <div class="toolbar" role="toolbar" aria-label="Run controls">
+          <!-- On phones these three sit in a bar fixed to the bottom of the screen, always in reach. -->
+          <span class="run-actions">
           <button type="button" :disabled="busy()" data-testid="run-examples" aria-keyshortcuts="Control+Enter Meta+Enter" @click="go('examples')">
             Run examples <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
           </button>
@@ -251,6 +253,7 @@ function switchLanguage(next: Language) {
             Submit <kbd aria-hidden="true">{{ shortcut('⇧↵') }}</kbd>
           </button>
           <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
+          </span>
           <button type="button" :disabled="busy()" @click="reset">Reset</button>
           <FunctionStyleToggle :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
           <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
@@ -325,6 +328,9 @@ function switchLanguage(next: Language) {
 .pane-tabs {
   display: none;
 }
+.run-actions {
+  display: contents;
+}
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: 1fr;
@@ -332,15 +338,54 @@ function switchLanguage(next: Language) {
   }
   .pane-tabs {
     grid-area: tabs;
-    display: flex;
-    gap: 0.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .pane-tabs button {
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--muted);
   }
   .pane-tabs [aria-selected='true'] {
-    border-color: var(--accent);
+    background: var(--surface);
+    color: var(--text);
     font-weight: 600;
+    box-shadow: 0 1px 3px rgba(20, 20, 40, 0.12);
   }
   .workspace .pane-hidden {
     display: none;
+  }
+  /* Run, Submit and Stop: fixed to the bottom on a solid bar, so they never scroll away. */
+  .workspace {
+    padding-bottom: 4.5rem;
+  }
+  .run-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+  .run-actions button {
+    height: 2.75rem;
+  }
+  .run-actions kbd {
+    display: none;
+  }
+  .ws-report {
+    margin-left: 0;
   }
 }
 .ws-header {

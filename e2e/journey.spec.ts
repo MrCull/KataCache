@@ -37,9 +37,11 @@ test('pick a language, use a hint, solve, and see the tag, the streak and the th
   await expect(card.getByTestId('tag-solution')).toHaveCount(0)
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved')
 
+  const before = await page.evaluate(() => document.documentElement.dataset.theme)
+  const after = before === 'dark' ? 'light' : 'dark'
   await page.getByTestId('theme-toggle').click()
-  const theme = await page.evaluate(() => document.documentElement.dataset.theme)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', after)
   await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', theme!)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', after)
   await expect(page.getByTestId('continue')).toHaveText('Continue: Pair sum')
 })
