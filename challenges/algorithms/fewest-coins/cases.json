@@ -1,0 +1,158 @@
+[
+  {
+    "id": "largest-first-trap",
+    "group": "example",
+    "args": [
+      [
+        1,
+        4,
+        6
+      ],
+      8
+    ],
+    "expected": 2
+  },
+  {
+    "id": "impossible",
+    "group": "example",
+    "args": [
+      [
+        5,
+        10
+      ],
+      7
+    ],
+    "expected": -1
+  },
+  {
+    "id": "zero-amount",
+    "group": "submit",
+    "args": [
+      [
+        3,
+        7
+      ],
+      0
+    ],
+    "expected": 0
+  },
+  {
+    "id": "one-coin-exact",
+    "group": "submit",
+    "args": [
+      [
+        9
+      ],
+      9
+    ],
+    "expected": 1
+  },
+  {
+    "id": "one-coin-repeated",
+    "group": "submit",
+    "args": [
+      [
+        3
+      ],
+      12
+    ],
+    "expected": 4
+  },
+  {
+    "id": "largest-first-gives-up",
+    "group": "submit",
+    "args": [
+      [
+        5,
+        3
+      ],
+      9
+    ],
+    "expected": 3
+  },
+  {
+    "id": "unsorted-coins",
+    "group": "submit",
+    "args": [
+      [
+        25,
+        1,
+        10,
+        5
+      ],
+      63
+    ],
+    "expected": 6
+  },
+  {
+    "id": "coin-larger-than-amount",
+    "group": "submit",
+    "args": [
+      [
+        10000,
+        2
+      ],
+      6
+    ],
+    "expected": 3
+  },
+  {
+    "id": "odd-amount-even-coins",
+    "group": "submit",
+    "args": [
+      [
+        2,
+        4,
+        8
+      ],
+      9999
+    ],
+    "expected": -1
+  },
+  {
+    "id": "twelve-coins",
+    "group": "submit",
+    "args": [
+      [
+        97,
+        89,
+        83,
+        79,
+        73,
+        71,
+        67,
+        61,
+        59,
+        53,
+        47,
+        43
+      ],
+      10000
+    ],
+    "expected": 104
+  },
+  {
+    "id": "large-coins-large-amount",
+    "group": "submit",
+    "args": [
+      [
+        7919,
+        3,
+        4999
+      ],
+      9998
+    ],
+    "expected": 2
+  },
+  {
+    "id": "only-ones",
+    "group": "submit",
+    "args": [
+      [
+        1
+      ],
+      10000
+    ],
+    "expected": 10000
+  }
+]
