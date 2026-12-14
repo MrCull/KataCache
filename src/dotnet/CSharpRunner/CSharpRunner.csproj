@@ -12,10 +12,19 @@
     <!-- Learner code may call any BCL API, so nothing can be trimmed away. -->
     <PublishTrimmed>false</PublishTrimmed>
     <RunAOTCompilation>false</RunAOTCompilation>
+    <!--
+      Relinks dotnet.native.wasm so SQLite (SQLitePCLRaw's browser-wasm e_sqlite3.a) is linked in
+      statically, for the EF Core query labs. Needs the wasm-tools workload (scripts/install-dotnet.sh, CI).
+    -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- SQLitePCLRaw declares sqlite3_config and sqlite3_db_config (C varargs); EF Core never calls them. -->
+    <NoWarn>$(NoWarn);WASM0001</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- Newest stable Roslyn (Dec 2026): the latest C# language version for learners. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <!-- EF Core with SQLite for query labs (docs/decisions.md, 14 December 2026). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
     <SupportedPlatform Include="browser" />
   </ItemGroup>
 </Project>

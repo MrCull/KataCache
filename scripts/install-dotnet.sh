@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
 # Installs the .NET 11 SDK into ~/.dotnet-sdk from the official dotnet/sdk image
 # on mcr.microsoft.com, for sandboxes where builds.dotnet.microsoft.com is blocked.
-# Skips the download when that folder already holds an 11.x SDK.
+# Then adds the wasm-tools workload (from nuget.org), which the runner needs to
+# link SQLite into .NET. Skips each step that is already done.
 #
 #   bash scripts/install-dotnet.sh   # then: export DOTNET_ROOT=~/.dotnet-sdk PATH=~/.dotnet-sdk:$PATH
 set -euo pipefail
 
 dest="${DOTNET_INSTALL_DIR:-$HOME/.dotnet-sdk}"
+
+add_workload() {
+  if ! DOTNET_NOLOGO=1 "$dest/dotnet" workload list | grep -q '^wasm-tools\b'; then
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 "$dest/dotnet" workload install wasm-tools
+  fi
+}
+
 if "$dest/dotnet" --list-sdks 2>/dev/null | grep -q '^11\.'; then
+  add_workload
   exit 0
 fi
 
@@ -28,3 +37,4 @@ rm -rf "$dest"
 mkdir -p "$(dirname "$dest")"
 mv "$tmp/usr/share/dotnet" "$dest"
 "$dest/dotnet" --list-sdks
+add_workload

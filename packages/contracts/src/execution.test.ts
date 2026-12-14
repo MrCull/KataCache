@@ -44,6 +44,12 @@ describe('C# requests', () => {
     expect(parseExecuteOrCancel(noHarness)).toBeNull()
     expect(parseExecuteOrCancel({ ...request, csharp: cs.csharp })).toBeNull()
   })
+  it('accepts the EF Core flag only as true', () => {
+    const ef = { ...cs, csharp: { ...cs.csharp, efCore: true } }
+    expect(parseExecuteOrCancel(ef)).toEqual(ef)
+    expect(parseExecuteOrCancel({ ...cs, csharp: { ...cs.csharp, efCore: false } })).toBeNull()
+    expect(parseExecuteOrCancel({ ...cs, csharp: { ...cs.csharp, efCore: 'yes' } })).toBeNull()
+  })
 })
 
 describe('execution events', () => {

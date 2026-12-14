@@ -4,16 +4,22 @@
  * .NET reference assemblies learner code compiles against, into a public folder:
  * - CSharpRunner → apps/runner/public/dotnet (compiles and runs, on the runner site)
  * - CSharpAnalysis → apps/web/public/dotnet (diagnostics and completion, on the app site; never runs code)
- * Needs the .NET 11 SDK: CI has it; without it this prints a notice and the
- * sites build without C#.
+ * The runner also gets EF Core's assemblies as references (refs/efcore.json),
+ * which its worker loads only for query labs.
+ * Needs the .NET 11 SDK and its wasm-tools workload (the runner links SQLite
+ * into .NET): CI has both; without the SDK this prints a notice and the sites
+ * build without C#.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 const repo = resolve(import.meta.dirname, '..')
+// Implementation assemblies learner code in a query lab compiles against, copied from the runner's build output.
+const efCore = ['Microsoft.EntityFrameworkCore', 'Microsoft.EntityFrameworkCore.Abstractions', 'Microsoft.EntityFrameworkCore.Relational', 'Microsoft.EntityFrameworkCore.Sqlite', 'Microsoft.Data.Sqlite'].map((n) => `${n}.dll`)
+
 const builds = [
-  { project: join(repo, 'src/dotnet/CSharpRunner'), out: join(repo, 'apps/runner/public/dotnet') },
+  { project: join(repo, 'src/dotnet/CSharpRunner'), out: join(repo, 'apps/runner/public/dotnet'), efCore: true },
   { project: join(repo, 'src/dotnet/CSharpAnalysis'), out: join(repo, 'apps/web/public/dotnet') },
 ]
 
@@ -21,6 +27,9 @@ const probe = spawnSync('dotnet', ['--version'], { encoding: 'utf8' })
 if (probe.error || probe.status !== 0) {
   console.log('::notice::.NET SDK not found; building the runner without C#.')
   process.exit(0)
+}
+if (!/^wasm-tools\b/m.test(execFileSync('dotnet', ['workload', 'list'], { encoding: 'utf8' }))) {
+  throw new Error('The runner links SQLite into .NET, which needs the wasm-tools workload: run `dotnet workload install wasm-tools`.')
 }
 
 for (const { project, out } of builds) {
@@ -43,4 +52,9 @@ for (const { out } of builds) {
   for (const f of refs) cpSync(join(refDir, f), join(out, 'refs', f))
   writeFileSync(join(out, 'refs', 'refs.json'), JSON.stringify(refs))
 }
-console.log(`C#: ${refs.length} reference assemblies from ${refDir}`)
+for (const { project, out } of builds.filter((b) => b.efCore)) {
+  const bin = join(project, 'bin/Release/net11.0')
+  for (const f of efCore) cpSync(join(bin, f), join(out, 'refs', f))
+  writeFileSync(join(out, 'refs', 'efcore.json'), JSON.stringify(efCore))
+}
+console.log(`C#: ${refs.length} reference assemblies from ${refDir}, plus ${efCore.length} for EF Core`)

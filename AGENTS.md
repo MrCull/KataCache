@@ -13,7 +13,7 @@
 - Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit tests fail on `console.error`/`warn`.
 - Drive Monaco in e2e by seeding a draft in IndexedDB and reloading (see `setCode` in `e2e/workspace.spec.ts`). Typing long code triggers auto-closing brackets, and synthetic paste only works in Chromium.
 - `.ts` files run directly in Node (type stripping): use only erasable syntax. `erasableSyntaxOnly` enforces this.
-- Cloud sessions install .NET 11 and npm packages at startup (`.claude/hooks/session-start.sh`). Elsewhere, `bash scripts/install-dotnet.sh` installs the SDK from `mcr.microsoft.com` when `builds.dotnet.microsoft.com` is blocked.
+- Cloud sessions install .NET 11 (with the `wasm-tools` workload, which links SQLite into the runner) and npm packages at startup (`.claude/hooks/session-start.sh`). Elsewhere, `bash scripts/install-dotnet.sh` installs the SDK from `mcr.microsoft.com` when `builds.dotnet.microsoft.com` is blocked.
 - After pushing, `npm run ci:report` waits for CI and prints only the failures. It also says when the PR conflicts with main, because GitHub then runs no CI and sends no event.
 - The C# checks need the .NET 11 SDK. Without it, `build:dotnet` prints a notice and the runner builds without C#, so the C# e2e tests skip instead of failing.
 - `npm run smoke` solves Pair sum in JavaScript and C# on kata-cache.com (or `LIVE_URL`). CI runs it after each production deploy.
