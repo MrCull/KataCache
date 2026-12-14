@@ -4,10 +4,7 @@
  */
 import { existsSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
-import { editorText, setCode } from './helpers.ts'
-
-// Desktop Safari's user agent says Mac, so Monaco expects Cmd there, even on a Linux host.
-const mod = (browserName: string) => (browserName === 'webkit' ? 'Meta' : 'Control')
+import { editorText, mod, setCode } from './helpers.ts'
 
 const hasCSharp = () => existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') || !!process.env.REQUIRE_CSHARP
 

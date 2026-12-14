@@ -48,3 +48,10 @@ export async function editorText(page: Page) {
     .join('\n')
     .replaceAll('\u00a0', ' ')
 }
+
+/**
+ * The editor's shortcut modifier: `${mod(browserName)}+z`. Desktop Safari's user agent
+ * says Mac, so Monaco expects Cmd in WebKit, even on a Linux host. Playwright's
+ * `ControlOrMeta` follows the host OS instead, so it presses Ctrl there and fails.
+ */
+export const mod = (browserName: string) => (browserName === 'webkit' ? 'Meta' : 'Control')
