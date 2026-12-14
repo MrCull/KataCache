@@ -36,57 +36,19 @@ test('Ctrl+. on a known type offers to add its using', async ({ page, browserNam
   await expect.poll(() => editorText(page)).toMatch(/^using System;\nusing System\.Text;\n/)
 })
 
-test('C# drafts saved before this change keep the usings they relied on', async ({ page }) => {
-  const old = 'public int[] PairSum(int[] numbers, int target)\n{\n    return new List<int>().ToArray();\n}\n'
-  // A version 1 database, as an earlier release left it. Later page loads fail to open
-  // version 1 (the app has upgraded it), so this seeds only once.
-  await page.addInitScript((source) => {
-    const open = indexedDB.open('practice', 1)
-    open.onupgradeneeded = () => {
-      const db = open.result
-      db.createObjectStore('drafts', { keyPath: ['challengeId', 'revision', 'language'] })
-      const attempts = db.createObjectStore('attempts', { keyPath: 'attemptId' })
-      attempts.createIndex('byChallenge', ['challengeId', 'revision', 'language'])
-      const progress = db.createObjectStore('progress', { keyPath: ['challengeId', 'revision', 'language'] })
-      progress.createIndex('byChallengeId', 'challengeId')
-      db.createObjectStore('settings', { keyPath: 'key' })
-      const draft = { challengeId: 'pair-sum', revision: 1, language: 'csharp', source, editedUtc: '2026-12-13T00:00:00.000Z' }
-      open.transaction!.objectStore('drafts').put(draft)
-      open.transaction!.objectStore('drafts').put({ ...draft, language: 'javascript', source: '// untouched' })
-    }
-    open.onsuccess = () => open.result.close()
-    open.onerror = (e) => e.preventDefault()
-  }, old)
-  await page.goto('/solve/pair-sum/csharp')
-  await expect
-    .poll(() => editorText(page))
-    .toContain('using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n\npublic int[] PairSum')
-  await page.goto('/solve/pair-sum/javascript')
-  await expect.poll(() => editorText(page)).toBe('// untouched')
-})
-
-test('a banned namespace is stated up front, greyed out, and refused with a clear message', async ({ page }) => {
+// The rules line and the greyed-out menu item are component tests (SolveView.test.ts).
+test('a banned namespace is refused with a clear message on its line', async ({ page }) => {
   await page.route('**/content/packs/pair-sum.*.json', async (route) => {
     const pack = await (await route.fetch()).json()
     pack.meta.bannedNamespaces = ['System.Linq']
     await route.fulfill({ json: pack })
   })
   await page.goto('/solve/pair-sum/csharp')
-  await expect(page.getByTestId('rules')).toContainText("you can't use System.Linq in this challenge")
-  const menu = page.getByTestId('namespace-menu')
-  await menu.getByText('Add using').click()
-  await expect(menu.getByTestId('add-using-System.Linq')).toBeDisabled()
-  await expect(menu.getByTestId('add-using-System.Linq')).toContainText('Not allowed in this challenge')
-
   await setCode(page, 'using System;\nusing System.Linq;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    return [];\n}\n')
   await page.getByTestId('run-examples').click()
   const errors = page.getByTestId('compile-errors')
   await expect(errors).toContainText("System.Linq isn't allowed in this challenge")
   await expect(errors.getByRole('button', { name: 'Line 2' })).toBeVisible()
-  // JavaScript has no namespaces, so no rules line there.
-  await page.goto('/solve/pair-sum/javascript')
-  await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
-  await expect(page.getByTestId('rules')).toHaveCount(0)
 })
 
 test('a compile error for a missing using has a button that adds it', async ({ page }) => {

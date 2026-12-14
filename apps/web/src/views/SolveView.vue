@@ -205,7 +205,7 @@ function switchLanguage(next: Language) {
         class="ws-lang"
         @update:model-value="switchLanguage"
       />
-      <ReportProblem class="ws-report" :meta="load.pack.meta" :language="language" :failing="failing" :source="source" />
+      <ReportProblem :meta="load.pack.meta" :language="language" :failing="failing" :source="source" />
       <p v-if="language === 'csharp' && banned.length" class="rules" data-testid="rules">
         <strong>Rules:</strong> you can't use
         <template v-for="(ns, i) in banned" :key="ns"><template v-if="i">, </template><code>{{ ns }}</code></template>
@@ -384,9 +384,6 @@ function switchLanguage(next: Language) {
   .run-actions kbd {
     display: none;
   }
-  .ws-report {
-    margin-left: 0;
-  }
 }
 .ws-header {
   grid-area: header;
@@ -451,9 +448,6 @@ function switchLanguage(next: Language) {
   border-left: 3px solid var(--accent-bright);
   border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--surface);
-}
-.ws-report {
-  margin-left: auto;
 }
 kbd {
   margin-left: 0.35rem;

@@ -1,0 +1,61 @@
+// @vitest-environment happy-dom
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { IDBFactory } from 'fake-indexeddb'
+import { describe, expect, it, vi } from 'vitest'
+import { saveDraft } from '../storage/db.ts'
+import { submitForTest } from '../test/harness.ts'
+import ProgressView from './ProgressView.vue'
+
+/** Picks this file in the hidden file input, as the learner would. */
+async function choose(w: VueWrapper, file: File) {
+  const input = w.get('[data-testid=import-file]')
+  Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+  await input.trigger('change')
+  await flushPromises()
+}
+
+const summary = (w: VueWrapper) => w.get('[data-testid=progress-summary]').text()
+const message = (w: VueWrapper) => w.get('[data-testid=progress-message]').text()
+
+describe('progress', () => {
+  it('a learner exports their progress and imports it into a fresh browser', async () => {
+    // This browser: one solve and its draft.
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    await submitForTest('pair-sum', 'javascript', 100)
+    await saveDraft({ challengeId: 'pair-sum', revision: 1, language: 'javascript', source: 'export function pairSum() {}', editedUtc: new Date().toISOString() })
+    let blob: Blob | undefined
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: (b: Blob) => ((blob = b), 'blob:backup'), revokeObjectURL() {} }))
+    const here = mount(ProgressView)
+    await vi.waitFor(() => expect(summary(here)).toContain("You've solved 1 challenge, and you're on a 1-day streak."))
+    await here.get('[data-testid=export-progress]').trigger('click')
+    await vi.waitFor(() => expect(blob).toBeDefined())
+    const backup = await blob!.text()
+    expect(JSON.parse(backup)).toMatchObject({ format: 'practice-progress', schemaVersion: 1 })
+    expect(message(here)).toContain('Backup downloaded')
+    here.unmount()
+
+    // Another browser, with nothing saved: a new device, or Safari after it cleared the site.
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    vi.resetModules()
+    const { default: FreshProgressView } = await import('./ProgressView.vue')
+    const other = mount(FreshProgressView)
+    await vi.waitFor(() => expect(summary(other)).toContain("You've solved 0 challenges."))
+
+    await choose(other, new File(['{"format":"other"}'], 'junk.json', { type: 'application/json' }))
+    await vi.waitFor(() => expect(message(other)).toContain('damaged'))
+
+    let asked = ''
+    vi.stubGlobal('confirm', (m: string) => ((asked = m), true))
+    const file = new File([backup], 'katacache-progress.json', { type: 'application/json' })
+    await choose(other, file)
+    await vi.waitFor(() => expect(asked).toContain('Import 1 new solved challenge, 1 saved draft, 1 past submission?'))
+    await vi.waitFor(() => expect(message(other)).toBe('Imported 1 new solved challenge, 1 saved draft, 1 past submission.'))
+    await vi.waitFor(() => expect(summary(other)).toContain("You've solved 1 challenge, and you're on a 1-day streak."))
+
+    // Importing the same file again changes nothing.
+    await choose(other, file)
+    await vi.waitFor(() => expect(message(other)).toContain('Nothing to import'))
+    const { getDraft } = await import('../storage/db.ts')
+    expect((await getDraft(['pair-sum', 1, 'javascript']))?.source).toBe('export function pairSum() {}')
+  })
+})

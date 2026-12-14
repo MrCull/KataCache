@@ -7,7 +7,8 @@
   - Pure rules, such as streak days and tags, get plain unit tests.
   - Views and components get component tests. A component test mounts the real component and its children and stubs only what a simulated DOM can't run (Monaco, the runner, workers).
   - Playwright keeps a few end-to-end journeys for what needs a real browser: Monaco, the runner, IndexedDB, the CSP and real layout.
-- **Existing e2e tests stay** and are updated for the new layout. Moving them over to component tests is a later job.
+- **UI-only e2e tests have moved to component and unit tests**, chosen by the owner: the catalogue, the solved panel, Report a problem, the query lab's data view, unsupported languages, not-found, the build stamp, phone Add using, the banned-namespace menu, the function style toggle, progress export and import, and the old C# drafts upgrade.
+- **Playwright keeps** the runner boundary, CSP and hosting; runner execution; all C# and EF Core runtime; references; Monaco; layout (the editor stays put, the phone layout); and the fail, fix, submit and refresh journey. One test (`e2e/pages.spec.ts`) visits every page in each browser with the console and CSP trap on, so a page that only breaks in a real browser still fails.
 - **How to write one:** a component test is a `*.test.ts` next to the component, starting with `// @vitest-environment happy-dom`. Query by role and accessible name, as the e2e suite does.
 
 ## Theme storage

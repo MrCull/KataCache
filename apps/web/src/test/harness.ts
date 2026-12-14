@@ -6,7 +6,7 @@
 import 'fake-indexeddb/auto'
 import { vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { CONTENT_FORMAT, type IndexEntry } from '@practice/content'
+import { CONTENT_FORMAT, topicStyle, type ChallengePack, type IndexEntry } from '@practice/content'
 import type { Language } from '@practice/judge'
 import { recordSubmission } from '../storage/db.ts'
 
@@ -68,5 +68,43 @@ export async function submitForTest(challengeId: string, language: Language, sco
     cases: [],
     submittedUtc: new Date().toISOString(),
     pinned: false,
+  })
+}
+
+/** A real challenge from `challenges/`, as the content build ships it: its catalogue entry and its pack. */
+export async function realChallenge(track: string, id: string): Promise<{ entry: IndexEntry; pack: ChallengePack }> {
+  const { loadChallenge } = await import('../../../../packages/content/src/load.ts')
+  const { toPack } = await import('../../../../packages/content/src/build.ts')
+  const { loadIcon } = await import('../../../../packages/content/src/icons.ts')
+  const { resolve } = await import('node:path')
+  const root = resolve(process.cwd(), 'challenges')
+  const { challenge, problems } = await loadChallenge(root, resolve(root, track, id))
+  if (!challenge) throw new Error(`Could not load ${id}: ${JSON.stringify(problems)}`)
+  const pack = toPack(challenge)
+  const m = challenge.meta
+  const style = topicStyle(m.topics[0])
+  const iconName = m.icon ?? style.icon
+  const entry: IndexEntry = {
+    id: m.id,
+    revision: m.revision,
+    track: m.track,
+    title: m.title,
+    summary: m.summary,
+    aliases: m.aliases,
+    difficulty: m.difficulty,
+    topics: m.topics,
+    languages: m.languages,
+    icon: { name: iconName, hue: style.hue, node: await loadIcon(iconName) },
+    pack: `packs/${m.id}.json`,
+  }
+  return { entry, pack }
+}
+
+/** Serves the catalogue index and these challenges' packs, as the static site does. */
+export function serveContent(challenges: { entry: IndexEntry; pack: ChallengePack }[]) {
+  vi.stubGlobal('fetch', async (path: string) => {
+    if (path === '/content/index.json') return new Response(JSON.stringify({ format: CONTENT_FORMAT, challenges: challenges.map((c) => c.entry) }))
+    const hit = challenges.find((c) => path === `/content/${c.entry.pack}`)
+    return hit ? new Response(JSON.stringify(hit.pack)) : new Response('missing', { status: 404 })
   })
 }

@@ -1,0 +1,109 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { realChallenge, serveContent, testRouter } from '../test/harness.ts'
+
+// The runner is a cross-origin sandbox: e2e covers it. Here it never answers.
+vi.mock('../runner/session.ts', async (original) => ({
+  ...(await original<typeof import('../runner/session.ts')>()),
+  runner: () => new Promise(() => {}),
+}))
+
+const reference = readFileSync(resolve(process.cwd(), 'challenges/algorithms/pair-sum/reference/solution.ts'), 'utf8')
+
+let content: Awaited<ReturnType<typeof realChallenge>>[]
+beforeAll(async () => {
+  content = [await realChallenge('algorithms', 'pair-sum')]
+})
+
+/** Pretends to be a phone (no fine pointer), so the solve page uses the plain editor. */
+function phone() {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse') || q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
+}
+
+async function solve(id: string, language: string, pack?: (p: (typeof content)[0]['pack']) => void) {
+  const served = content.map((c) => ({ entry: c.entry, pack: structuredClone(c.pack) }))
+  served.forEach((c) => pack?.(c.pack))
+  serveContent(served)
+  // A fresh app each time: it caches the catalogue and packs for the session.
+  vi.resetModules()
+  const { default: SolveView } = await import('./SolveView.vue')
+  const router = await testRouter(`/solve/${id}/${language}`)
+  const wrapper = mount(SolveView, { props: { id, language }, global: { plugins: [router] }, attachTo: document.body })
+  await vi.waitFor(() => expect(wrapper.find('h1').exists()).toBe(true))
+  await flushPromises()
+  return wrapper
+}
+
+describe('solve page', () => {
+  afterEach(() => document.body.replaceChildren())
+
+  it('offers the languages a challenge has when the URL names another', async () => {
+    phone()
+    const w = await solve('pair-sum', 'cobol')
+    expect(w.get('[role=alert]').text()).toContain('isn\'t available in “cobol”')
+    expect(w.findAll('.lang-link').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['C#', '/solve/pair-sum/csharp'],
+      ['JavaScript', '/solve/pair-sum/javascript'],
+      ['TypeScript', '/solve/pair-sum/typescript'],
+    ])
+  })
+
+  it('on a phone, Add using writes the using into the plain editor', async () => {
+    phone()
+    const w = await solve('pair-sum', 'csharp')
+    const editor = () => (w.get('[data-testid=plain-editor]').element as HTMLTextAreaElement).value
+    await vi.waitFor(() => expect(editor()).toMatch(/^using System;\n\npublic int\[\] PairSum/))
+    await w.get('[data-testid=add-using-System\\.Collections\\.Generic]').trigger('click')
+    expect(editor()).toMatch(/^using System;\nusing System\.Collections\.Generic;\n\npublic int\[\] PairSum/)
+  })
+
+  it('states a banned namespace up front in C#, greys it out in the menu, and says nothing in JavaScript', async () => {
+    phone()
+    const ban = (p: (typeof content)[0]['pack']) => (p.meta.bannedNamespaces = ['System.Linq'])
+    const cs = await solve('pair-sum', 'csharp', ban)
+    expect(cs.get('[data-testid=rules]').text()).toContain("you can't use System.Linq in this challenge")
+    const linq = cs.get('[data-testid=add-using-System\\.Linq]')
+    expect(linq.attributes('disabled')).toBeDefined()
+    expect(linq.text()).toContain('Not allowed in this challenge')
+    cs.unmount()
+
+    const js = await solve('pair-sum', 'javascript', ban)
+    expect(js.find('[data-testid=rules]').exists()).toBe(false)
+  })
+
+  it('the function style toggle swaps an untouched starter, converts working code, and asks before replacing code it cannot convert', async () => {
+    phone()
+    const w = await solve('pair-sum', 'typescript')
+    const editor = w.get('[data-testid=plain-editor]')
+    const code = () => (editor.element as HTMLTextAreaElement).value
+    const pressed = (style: string) => w.get(`[data-testid=function-style-${style}]`).attributes('aria-pressed')
+    await vi.waitFor(() => expect(code()).toContain('export function pairSum'))
+    expect(pressed('standard')).toBe('true')
+
+    // An untouched starter swaps for the other starter, and Reset remembers the choice.
+    await w.get('[data-testid=function-style-arrow]').trigger('click')
+    expect(code()).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
+    expect(pressed('arrow')).toBe('true')
+    vi.stubGlobal('confirm', () => true)
+    await w.findAll('button').find((b) => b.text() === 'Reset')!.trigger('click')
+    await vi.waitFor(() => expect(code()).toContain('export const pairSum = ('))
+
+    // A working solution converts in place.
+    await editor.setValue(reference)
+    expect(pressed('standard')).toBe('true')
+    await w.get('[data-testid=function-style-arrow]').trigger('click')
+    expect(code()).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
+    expect(code()).toContain('const next = new Map<number, number>()')
+
+    // Code that can't be converted safely is only replaced if the learner agrees.
+    await editor.setValue('export const pairSum = (numbers: number[], target: number): number[] => [numbers.length, target]\n')
+    let asked = ''
+    vi.stubGlobal('confirm', (m: string) => ((asked = m), false))
+    await w.get('[data-testid=function-style-standard]').trigger('click')
+    expect(asked).toContain('can’t be converted')
+    expect(code()).toContain('=> [numbers.length, target]')
+  })
+})

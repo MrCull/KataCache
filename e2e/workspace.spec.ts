@@ -8,24 +8,6 @@ const referenceCs = readFileSync('challenges/algorithms/pair-sum/reference/solut
 const reusesIndex = readFileSync('challenges/algorithms/pair-sum/checks/wrong-reuses-index.js', 'utf8')
 
 
-test('the catalogue finds Pair sum by its alias and shows an empty state', async ({ page }) => {
-  await page.goto('/challenges')
-  await page.getByTestId('catalogue-search').fill('two sum')
-  await expect(page.getByRole('link', { name: 'Pair sum' })).toBeVisible()
-  await expect(page).toHaveURL(/q=two\+sum|q=two%20sum/)
-  await page.getByTestId('catalogue-search').fill('zzz-nothing')
-  await expect(page.getByText('No challenges match these filters.')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear filters' }).click()
-  await expect(page.getByRole('link', { name: 'Pair sum' })).toBeVisible()
-  // A first visit opens challenges in JavaScript.
-  await expect(page.getByRole('link', { name: 'Pair sum' })).toHaveAttribute('href', '/solve/pair-sum/javascript')
-})
-
-test('every page shows which build is running', async ({ page }) => {
-  await page.goto('/challenges')
-  await expect(page.getByTestId('build-version')).toHaveText(/^\S{1,7} · \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/)
-})
-
 test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
@@ -67,26 +49,6 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
 
   await page.goto('/challenges')
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved')
-})
-
-test('solving shows the stats and Next challenge opens the next one in the same language', async ({ page }) => {
-  await page.goto('/solve/pair-sum/javascript')
-  await setCode(page, reference)
-  await page.getByTestId('submit').click()
-  await expect(page.getByTestId('completion')).toBeVisible()
-  await expect(page.getByTestId('solve-time')).toHaveText(/\d+ s|\d+ min/)
-
-  // Submitting the solved code again shows the same solve, not a new (faster) one.
-  await page.getByTestId('submit').click()
-  await expect(page.getByTestId('completion')).toContainText('Solved again')
-  await expect(page.getByTestId('solve-submits')).toHaveText('1')
-
-  const next = page.getByTestId('next-challenge')
-  const href = await next.getAttribute('href')
-  expect(href).toMatch(/^\/solve\/(?!pair-sum\/)[^/]+\/javascript$/)
-  await next.click()
-  await expect(page).toHaveURL(href!)
-  await expect(page.getByTestId('completion')).toHaveCount(0)
 })
 
 test('the editor stays put while the save status changes', async ({ page }) => {
@@ -197,39 +159,6 @@ test('C# compile errors are shown on the learner’s line, then the reference pa
   await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 60_000 })
 })
 
-test('the function style toggle switches between a function and an arrow function', async ({ page }) => {
-  await page.goto('/solve/pair-sum/typescript')
-  const asFunction = page.getByTestId('function-style-standard')
-  const asArrow = page.getByTestId('function-style-arrow')
-  await expect(asFunction).toHaveAttribute('aria-pressed', 'true')
-
-  // An untouched starter swaps for the other starter, and the choice is remembered.
-  await asArrow.click()
-  await expect.poll(() => editorText(page)).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
-  await expect(asArrow).toHaveAttribute('aria-pressed', 'true')
-  page.once('dialog', (d) => void d.accept())
-  await page.getByRole('button', { name: 'Reset' }).click()
-  await expect.poll(() => editorText(page)).toContain('export const pairSum = (')
-
-  // A working solution converts in place and still passes.
-  await setCode(page, referenceTs)
-  await expect(asFunction).toHaveAttribute('aria-pressed', 'true')
-  await asArrow.click()
-  await expect.poll(() => editorText(page)).toContain('export const pairSum = (numbers: number[], target: number): number[] => {')
-  await expect.poll(() => editorText(page)).toContain('const next = new Map<number, number>()')
-  await page.getByTestId('submit').click()
-  await expect(page.getByTestId('run-summary')).toContainText('Score 100')
-
-  // Code that can't be converted safely is only replaced if the learner agrees.
-  const expressionBody = 'export const pairSum = (numbers: number[], target: number): number[] => [numbers.length, target]\n'
-  await setCode(page, expressionBody)
-  let asked = ''
-  page.once('dialog', (d) => ((asked = d.message()), void d.dismiss()))
-  await asFunction.click()
-  await expect.poll(() => asked).toContain('can’t be converted')
-  await expect.poll(() => editorText(page)).toContain('=> [numbers.length, target]')
-})
-
 test.describe('C# IntelliSense', () => {
   test.skip(!existsSync('apps/web/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'App built without .NET.')
 
@@ -261,28 +190,4 @@ test.describe('C# IntelliSense', () => {
     await page.keyboard.type('Whe')
     await expect(label('Where')).toBeVisible()
   })
-})
-
-test('Report a problem opens a prefilled GitHub issue, with code only when the learner asks', async ({ page }) => {
-  await page.goto('/solve/pair-sum/javascript')
-  await setCode(page, reusesIndex)
-  await page.getByTestId('run-examples').click()
-  await expect(page.getByTestId('run-summary')).toContainText('Passed 1 of 2 examples')
-
-  await page.getByTestId('report-problem').click()
-  const dialog = page.getByTestId('report-dialog')
-  await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('the failing case, single')
-  const body = async () => new URL((await page.getByTestId('report-open').getAttribute('href'))!).searchParams.get('body')!
-  const href = new URL((await page.getByTestId('report-open').getAttribute('href'))!)
-  expect(href.origin + href.pathname).toBe('https://github.com/MrCull/KataCache/issues/new')
-  expect(await body()).toContain('`pair-sum`, revision 1')
-  expect(await body()).toContain('Language: javascript')
-  expect(await body()).toContain('Failing case: `single` (wrong-answer)')
-  expect(await body()).not.toContain('export function pairSum')
-
-  await page.getByTestId('report-include-code').check()
-  expect(await body()).toContain('export function pairSum')
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(dialog).toBeHidden()
 })
