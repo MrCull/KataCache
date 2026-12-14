@@ -1,6 +1,6 @@
 # 14 December 2026: visual design (Flex 2)
 
-The owner looked at three rounds of mockups and chose **Flex 2**: colourful icon tiles on clean hairline cards, with a soft light that follows the pointer. The final mockup is the reference for the restyle. Its source is in the project files under `design-directions/v4/`. The live app keeps its current look until the restyle PRs land.
+The owner looked at three rounds of mockups and chose **Flex 2**: colourful icon tiles on clean hairline cards, with a soft light that follows the pointer. The final mockup is the reference for the restyle. Its source is in [`docs/design/flex-2/`](../design/flex-2/): open `index.html` in a browser. The live app keeps its current look until the restyle PRs land.
 
 ## Layout
 

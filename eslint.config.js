@@ -5,7 +5,7 @@ import vue from 'eslint-plugin-vue'
 import globals from 'globals'
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'apps/web/public/content/**', '**/public/dotnet/**', 'src/dotnet/**/bin/**', 'src/dotnet/**/obj/**', 'test-results/**', 'playwright-report/**', '.claude/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'apps/web/public/content/**', '**/public/dotnet/**', 'src/dotnet/**/bin/**', 'src/dotnet/**/obj/**', 'test-results/**', 'playwright-report/**', '.claude/**', 'docs/design/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/recommended'],
