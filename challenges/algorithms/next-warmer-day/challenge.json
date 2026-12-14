@@ -15,6 +15,7 @@
     "stacks",
     "arrays"
   ],
+  "icon": "thermometer-sun",
   "languages": [
     "csharp",
     "javascript",

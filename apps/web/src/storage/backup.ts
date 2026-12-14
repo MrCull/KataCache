@@ -7,7 +7,7 @@
  * is written, and its code is stored as text, never run.
  */
 import { LANGUAGES, type Language } from '@practice/judge'
-import type { Activity, Attempt, CaseSummary, Draft, Progress } from './db.ts'
+import type { Activity, Attempt, CaseSummary, Draft, PassDay, Progress } from './db.ts'
 
 export const BACKUP_FORMAT = 'practice-progress'
 export const BACKUP_VERSION = 1
@@ -25,6 +25,7 @@ export type Records = {
   progress: Progress[]
   activity: Activity[]
   settings: Setting[]
+  passDays: PassDay[]
 }
 
 export type Backup = {
@@ -146,14 +147,22 @@ const progress = (v: unknown, p: string): Progress => {
 }
 
 const activity = (v: unknown, p: string): Activity => {
-  const o = obj(v, p, ['challengeId', 'revision', 'language', 'activeMs', 'runs', 'submits', 'solvedUtc'])
+  const o = obj(v, p, ['challengeId', 'revision', 'language', 'activeMs', 'runs', 'submits', 'solvedUtc'], ['hintUsed', 'solutionRevealed'])
   return {
     ...keyed(o, p),
     activeMs: int(o.activeMs, `${p}.activeMs`),
     runs: int(o.runs, `${p}.runs`),
     submits: int(o.submits, `${p}.submits`),
     solvedUtc: o.solvedUtc === null ? null : utc(o.solvedUtc, `${p}.solvedUtc`),
+    ...(o.hintUsed !== undefined ? { hintUsed: bool(o.hintUsed, `${p}.hintUsed`) } : {}),
+    ...(o.solutionRevealed !== undefined ? { solutionRevealed: bool(o.solutionRevealed, `${p}.solutionRevealed`) } : {}),
   }
+}
+
+const passDay = (v: unknown, p: string): PassDay => {
+  const o = obj(v, p, ['day'])
+  if (typeof o.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.day)) fail(`${p}.day`, 'should be a date like 2026-12-14')
+  return { day: o.day }
 }
 
 /** Settings are small JSON values: a language or a style name. */
@@ -191,19 +200,22 @@ export function parseBackup(text: string): ParseResult {
     if (top.format !== BACKUP_FORMAT) return { ok: false, error: "This file isn't a progress backup from this site." }
     const version = int(top.schemaVersion, 'schemaVersion', 1)
     if (version > BACKUP_VERSION) return { ok: false, error: 'This backup comes from a newer version of the site. Reload the page and try again.' }
-    const r = obj(top.records, 'records', ['drafts', 'attempts', 'progress', 'activity', 'settings'])
+    // passDays came later: older backups don't have them.
+    const r = obj(top.records, 'records', ['drafts', 'attempts', 'progress', 'activity', 'settings'], ['passDays'])
     const records: Records = {
       drafts: list(r.drafts, 'drafts', draft),
       attempts: list(r.attempts, 'attempts', attempt),
       progress: list(r.progress, 'progress', progress),
       activity: list(r.activity, 'activity', activity),
       settings: list(r.settings, 'settings', setting),
+      passDays: r.passDays === undefined ? [] : list(r.passDays, 'passDays', passDay),
     }
     unique(records.drafts, recordKey, 'drafts')
     unique(records.attempts, (a) => a.attemptId, 'attempts')
     unique(records.progress, recordKey, 'progress')
     unique(records.activity, recordKey, 'activity')
     unique(records.settings, (s) => s.key, 'settings')
+    unique(records.passDays, (d) => d.day, 'passDays')
     return {
       ok: true,
       backup: { format: BACKUP_FORMAT, schemaVersion: version, createdUtc: utc(top.createdUtc, 'createdUtc'), appBuild: str(top.appBuild, 'appBuild'), records },
@@ -274,9 +286,12 @@ export function planImport(local: Records, incoming: Records): MergePlan {
   }
   const activity = incoming.activity.filter((a) => !localActivity.has(recordKey(a)))
   const settings = incoming.settings.filter((s) => !localSettings.has(s.key))
+  // Pass days only add up: the streak counts days from either device.
+  const localDays = new Set(local.passDays.map((d) => d.day))
+  const passDays = incoming.passDays.filter((d) => !localDays.has(d.day))
 
   return {
-    writes: { drafts, attempts, progress, activity, settings },
+    writes: { drafts, attempts, progress, activity, settings, passDays },
     summary: { newSolves, drafts: drafts.length, attempts: attempts.length, draftsKept },
   }
 }

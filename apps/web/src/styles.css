@@ -248,7 +248,23 @@ textarea {
   text-overflow: ellipsis;
 }
 @media (max-width: 40rem) {
-  .site-header nav a.continue {
+  .site-header {
+    gap: 0.75rem;
+  }
+  .site-header nav a.continue,
+  .site-header nav a.diagnostics {
     display: none;
+  }
+  /* The mark alone, with the name kept for screen readers. */
+  .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .site-header nav a {
+    padding: 0.35rem 0.6rem;
   }
 }

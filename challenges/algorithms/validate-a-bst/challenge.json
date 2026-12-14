@@ -15,6 +15,7 @@
     "trees",
     "binary-search-trees"
   ],
+  "icon": "shield-check",
   "languages": [
     "csharp",
     "javascript",

@@ -16,6 +16,7 @@
     "two-pointers",
     "sorting"
   ],
+  "icon": "triangle",
   "languages": [
     "csharp",
     "javascript",

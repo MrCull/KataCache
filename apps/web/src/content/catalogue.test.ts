@@ -11,6 +11,7 @@ const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
   difficulty: 'easy',
   topics: [],
   languages,
+  icon: { name: 'code', hue: 220, node: [] },
   pack: `${id}.json`,
 })
 

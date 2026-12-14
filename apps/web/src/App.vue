@@ -5,6 +5,7 @@ import { siteConfig } from './config.ts'
 import { checkPersistence, persistence } from './storage/db.ts'
 import ThemeToggle from './components/ThemeToggle.vue'
 import QuickSearch from './shell/QuickSearch.vue'
+import StreakBadge from './shell/StreakBadge.vue'
 import { lastOpened, loadLastOpened } from './shell/lastOpened.ts'
 
 // Shows which build is running, so a stale cache is easy to spot.
@@ -20,16 +21,17 @@ onMounted(() => {
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <RouterLink to="/challenges" class="brand"><span class="brand-mark" aria-hidden="true">K</span>{{ siteConfig.displayName }}</RouterLink>
+    <RouterLink to="/challenges" class="brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-name">{{ siteConfig.displayName }}</span></RouterLink>
     <nav aria-label="Main">
       <RouterLink to="/challenges">Challenges</RouterLink>
       <RouterLink v-if="lastOpened" :to="`/solve/${lastOpened.id}/${lastOpened.language}`" class="continue" data-testid="continue">
         Continue: {{ lastOpened.title }}
       </RouterLink>
       <RouterLink to="/progress">Progress</RouterLink>
-      <RouterLink to="/diagnostics">Diagnostics</RouterLink>
+      <RouterLink to="/diagnostics" class="diagnostics">Diagnostics</RouterLink>
     </nav>
     <div class="header-tools">
+      <StreakBadge />
       <ThemeToggle />
     </div>
   </header>

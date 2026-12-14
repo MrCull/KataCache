@@ -29,13 +29,14 @@ const progress = (best: number, more: Partial<Progress> = {}): Progress => ({
   submittedCount: 1,
   ...more,
 })
-const empty = (): Records => ({ drafts: [], attempts: [], progress: [], activity: [], settings: [] })
+const empty = (): Records => ({ drafts: [], attempts: [], progress: [], activity: [], settings: [], passDays: [] })
 const full = (): Records => ({
   drafts: [draft('let x = 1')],
   attempts: [attempt('a', 100)],
   progress: [progress(100, { fastestSolveMs: 60_000 })],
   activity: [{ challengeId: 'pair-sum', revision: 1, language: 'javascript', activeMs: 60_000, runs: 2, submits: 1, solvedUtc: '2026-12-14T10:01:00.000Z' }],
   settings: [{ key: 'preferredLanguage', value: 'javascript' }],
+  passDays: [{ day: '2026-12-14' }],
 })
 const text = (records: Records) => JSON.stringify(buildBackup(records, 'abc1234', new Date('2026-12-14T12:00:00Z')))
 
@@ -94,5 +95,35 @@ describe('progress backup', () => {
     expect(merged).toMatchObject({ best: 100, latest: 60, bestAttemptId: 'a', firstPassId: 'a', submittedCount: 3, fastestSolveMs: 90_000 })
     expect(mergeProgress(progress(100, { fastestSolveMs: 30_000 }), progress(100, { fastestSolveMs: 90_000 })).fastestSolveMs).toBe(30_000)
     expect(planImport({ ...empty(), progress: [progress(60)] }, { ...empty(), progress: [progress(100)] }).summary.newSolves).toBe(1)
+  })
+})
+
+describe('tags and pass days in backups', () => {
+  it('round-trip help tags and pass days', () => {
+    const records = full()
+    records.activity[0] = { ...records.activity[0]!, hintUsed: true, solutionRevealed: true }
+    const parsed = parseBackup(text(records))
+    expect(parsed.ok && parsed.backup.records.activity[0]).toMatchObject({ hintUsed: true, solutionRevealed: true })
+    expect(parsed.ok && parsed.backup.records.passDays).toEqual([{ day: '2026-12-14' }])
+  })
+
+  it('reads backups made before pass days existed', () => {
+    const { passDays: _, ...older } = full()
+    const parsed = parseBackup(text(older as Records))
+    expect(parsed.ok && parsed.backup.records.passDays).toEqual([])
+  })
+
+  it('rejects a pass day that is not a date', () => {
+    const records = full()
+    records.passDays = [{ day: 'yesterday' }]
+    const parsed = parseBackup(text(records))
+    expect(parsed.ok).toBe(false)
+  })
+
+  it('adds the other device\'s pass days, so the streak counts days from both', () => {
+    const local = full()
+    const incoming = full()
+    incoming.passDays = [{ day: '2026-12-13' }, { day: '2026-12-14' }]
+    expect(planImport(local, incoming).writes.passDays).toEqual([{ day: '2026-12-13' }])
   })
 })

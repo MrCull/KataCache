@@ -15,6 +15,7 @@
     "dynamic-programming",
     "greedy"
   ],
+  "icon": "coins",
   "languages": [
     "csharp",
     "javascript",

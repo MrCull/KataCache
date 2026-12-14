@@ -15,6 +15,7 @@
     "strings",
     "hashing"
   ],
+  "icon": "shuffle",
   "languages": [
     "csharp",
     "javascript",

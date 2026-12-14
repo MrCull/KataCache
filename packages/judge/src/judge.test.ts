@@ -63,6 +63,11 @@ describe('validateMeta', () => {
   it('accepts the Pair sum metadata', () => {
     expect(validateMeta(meta, 'pair-sum').problems).toEqual([])
   })
+  it('accepts an optional kebab-case icon name', () => {
+    expect(validateMeta({ ...meta, icon: 'coins' }, 'pair-sum').problems).toEqual([])
+    expect(validateMeta({ ...meta, icon: 'Coins' }, 'pair-sum').problems.map((p) => p.path)).toEqual(['$.icon'])
+  })
+
   it('reports unknown fields, bad ids and a folder mismatch', () => {
     const { problems } = validateMeta({ ...meta, id: 'Pair_Sum', colour: 'red' }, 'pair-sum')
     const paths = problems.map((p) => p.path)

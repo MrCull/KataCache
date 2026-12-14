@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { starters, type Difficulty } from '@practice/judge'
 import { CONTENT_FORMAT, type ChallengePack, type ContentIndex, type IndexEntry } from './format.ts'
 import type { LoadedChallenge } from './load.ts'
+import { loadIcon } from './icons.ts'
+import { topicStyle } from './topics.ts'
 
 const DIFFICULTY_ORDER: Record<Difficulty, number> = { 'warm-up': 0, easy: 1, medium: 2, hard: 3 }
 
@@ -14,6 +16,7 @@ export function toPack(c: LoadedChallenge): ChallengePack {
     problem: c.problem,
     hints: c.hints,
     explanation: c.explanation,
+    references: c.references,
     cases: c.cases,
     starters: starters(c.meta),
   }
@@ -33,7 +36,10 @@ export async function buildContent(challenges: LoadedChallenge[], outDir: string
     const pack = `packs/${c.meta.id}.r${c.meta.revision}.${hash}.json`
     await writeFile(join(outDir, pack), json)
     const { id, revision, track, title, summary, aliases, difficulty, topics, languages } = c.meta
-    entries.push({ id, revision, track, title, summary, aliases, difficulty, topics, languages, pack })
+    const style = topicStyle(topics[0])
+    const iconName = c.meta.icon ?? style.icon
+    const icon = { name: iconName, hue: style.hue, node: await loadIcon(iconName) }
+    entries.push({ id, revision, track, title, summary, aliases, difficulty, topics, languages, icon, pack })
   }
   entries.sort((a, b) => DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty] || a.title.localeCompare(b.title))
   const index: ContentIndex = { format: CONTENT_FORMAT, challenges: entries }

@@ -10,7 +10,7 @@ import { ref } from 'vue'
 import type { Language } from '@practice/judge'
 import { planImport, type MergePlan, type Records } from './backup.ts'
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 /** Until schema 3, every C# draft compiled with these usings added out of sight. Now learners write their own. */
 const LEGACY_CSHARP_USINGS = 'using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text;\n\n'
 const MAX_ATTEMPTS_KEPT = 20
@@ -70,7 +70,17 @@ export type Activity = {
   runs: number
   submits: number
   solvedUtc: string | null
+  /** A hint was shown before this solve passed. Never affects the score (docs/decisions/2026-12-14-visual-design.md). */
+  hintUsed?: boolean
+  /** The reference solution was shown before this solve passed. */
+  solutionRevealed?: boolean
 }
+
+/** Help the learner can ask for while solving. */
+export type Help = 'hint' | 'solution'
+
+/** A local date (YYYY-MM-DD) on which the learner passed every test at least once: the day streak counts these. */
+export type PassDay = { day: string }
 
 export type Effort = Pick<Activity, 'activeMs' | 'runs' | 'submits'>
 
@@ -83,6 +93,8 @@ export type Completion = Effort & {
   fastestMs: number
   /** This activity was already solved: the stats are from that solve. */
   repeat: boolean
+  hintUsed: boolean
+  solutionRevealed: boolean
 }
 
 interface PracticeDB extends DBSchema {
@@ -95,6 +107,7 @@ interface PracticeDB extends DBSchema {
   progress: { key: DraftKey; value: Progress; indexes: { byChallengeId: string } }
   settings: { key: string; value: { key: string; value: unknown } }
   activity: { key: DraftKey; value: Activity }
+  passDays: { key: string; value: PassDay }
 }
 
 /** Pure: an old C# draft with the usings it used to get implicitly, written at its top. */
@@ -117,6 +130,7 @@ function db(): Promise<IDBPDatabase<PracticeDB> | null> {
         database.createObjectStore('settings', { keyPath: 'key' })
       }
       if (oldVersion < 2) database.createObjectStore('activity', { keyPath: ['challengeId', 'revision', 'language'] })
+      if (oldVersion < 4) database.createObjectStore('passDays', { keyPath: 'day' })
       // Version 3: C# drafts get the usings they were relying on, written out once, so they keep compiling.
       if (oldVersion >= 1 && oldVersion < 3) {
         let cursor = await transaction.objectStore('drafts').openCursor()
@@ -140,6 +154,7 @@ const memory = {
   progress: new Map<string, Progress>(),
   settings: new Map<string, unknown>(),
   activity: new Map<string, Activity>(),
+  passDays: new Set<string>(),
 }
 const k = (key: DraftKey) => key.join('\u0000')
 
@@ -207,6 +222,20 @@ export function addEffort(previous: Activity | undefined, key: DraftKey, effort:
   }
 }
 
+/** Pure: records help on the current solve. Once it has passed, help is free: studying a solved challenge adds no tag. */
+export function withHelp(previous: Activity | undefined, key: DraftKey, help: Help): Activity {
+  const [challengeId, revision, language] = key
+  const base = previous ?? { challengeId, revision, language, activeMs: 0, runs: 0, submits: 0, solvedUtc: null }
+  if (base.solvedUtc) return base
+  return help === 'hint' ? { ...base, hintUsed: true } : { ...base, solutionRevealed: true }
+}
+
+/** Pure: the learner's local date, as YYYY-MM-DD. */
+export function localDay(at: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
+}
+
 /** Pure: a submission's effect on progress and activity, and the completion to show if it passed. */
 export function settleSubmission(
   previous: { progress: Progress | undefined; activity: Activity | undefined },
@@ -218,7 +247,13 @@ export function settleSubmission(
   let activity = addEffort(previous.activity, key, { ...effort, submits: effort.submits + 1 })
   if (attempt.score !== 100) return { progress, activity, completion: null }
 
-  const stats = { activeMs: activity.activeMs, runs: activity.runs, submits: activity.submits }
+  const stats = {
+    activeMs: activity.activeMs,
+    runs: activity.runs,
+    submits: activity.submits,
+    hintUsed: activity.hintUsed === true,
+    solutionRevealed: activity.solutionRevealed === true,
+  }
   const firstPass = !previous.progress?.firstPassId
   const earlier = previous.progress?.fastestSolveMs
   if (activity.solvedUtc) {
@@ -253,9 +288,10 @@ export async function recordSubmission(
     memory.attempts.set(attempt.attemptId, attempt)
     memory.progress.set(k(key), settled.progress)
     memory.activity.set(k(key), settled.activity)
+    if (attempt.score === 100) memory.passDays.add(localDay(new Date(attempt.submittedUtc)))
     return settled
   }
-  const tx = d.transaction(['attempts', 'progress', 'activity'], 'readwrite')
+  const tx = d.transaction(['attempts', 'progress', 'activity', 'passDays'], 'readwrite')
   const settled = settleSubmission(
     { progress: await tx.objectStore('progress').get(key), activity: await tx.objectStore('activity').get(key) },
     attempt,
@@ -264,10 +300,31 @@ export async function recordSubmission(
   await tx.objectStore('attempts').put(attempt)
   await tx.objectStore('progress').put(settled.progress)
   await tx.objectStore('activity').put(settled.activity)
+  if (attempt.score === 100) await tx.objectStore('passDays').put({ day: localDay(new Date(attempt.submittedUtc)) })
   const existing = await tx.objectStore('attempts').index('byChallenge').getAll(key)
   for (const id of attemptsToPrune(existing, settled.progress)) await tx.objectStore('attempts').delete(id)
   await tx.done
   return settled
+}
+
+/** Tags the current solve with help the learner used (see `withHelp`). */
+export async function recordHelp(key: DraftKey, help: Help): Promise<void> {
+  const d = await db()
+  if (!d) return void memory.activity.set(k(key), withHelp(memory.activity.get(k(key)), key, help))
+  const tx = d.transaction('activity', 'readwrite')
+  await tx.store.put(withHelp(await tx.store.get(key), key, help))
+  await tx.done
+}
+
+export async function allActivity(): Promise<Activity[]> {
+  const d = await db()
+  return d ? d.getAll('activity') : [...memory.activity.values()]
+}
+
+/** The local dates with a pass, for the day streak. */
+export async function allPassDays(): Promise<string[]> {
+  const d = await db()
+  return d ? (await d.getAll('passDays')).map((p) => p.day) : [...memory.passDays]
 }
 
 /** Adds editing time or example runs to the learner's activity. */
@@ -308,18 +365,20 @@ export async function allRecords(): Promise<Records> {
       progress: [...memory.progress.values()],
       activity: [...memory.activity.values()],
       settings: [...memory.settings].map(([key, value]) => ({ key, value })),
+      passDays: [...memory.passDays].map((day) => ({ day })),
     }
   }
-  const tx = d.transaction(['drafts', 'attempts', 'progress', 'activity', 'settings'])
-  const [drafts, attempts, progress, activity, settings] = await Promise.all([
+  const tx = d.transaction(['drafts', 'attempts', 'progress', 'activity', 'settings', 'passDays'])
+  const [drafts, attempts, progress, activity, settings, passDays] = await Promise.all([
     tx.objectStore('drafts').getAll(),
     tx.objectStore('attempts').getAll(),
     tx.objectStore('progress').getAll(),
     tx.objectStore('activity').getAll(),
     tx.objectStore('settings').getAll(),
+    tx.objectStore('passDays').getAll(),
   ])
   await tx.done
-  return { drafts, attempts, progress, activity, settings }
+  return { drafts, attempts, progress, activity, settings, passDays }
 }
 
 /**
@@ -337,17 +396,19 @@ export async function importRecords(incoming: Records): Promise<MergePlan> {
     for (const r of w.progress) memory.progress.set(k([r.challengeId, r.revision, r.language]), r)
     for (const r of w.activity) memory.activity.set(k([r.challengeId, r.revision, r.language]), r)
     for (const r of w.settings) memory.settings.set(r.key, r.value)
+    for (const r of w.passDays) memory.passDays.add(r.day)
     return plan
   }
-  const tx = d.transaction(['drafts', 'attempts', 'progress', 'activity', 'settings'], 'readwrite')
-  const [drafts, attempts, progress, activity, settings] = await Promise.all([
+  const tx = d.transaction(['drafts', 'attempts', 'progress', 'activity', 'settings', 'passDays'], 'readwrite')
+  const [drafts, attempts, progress, activity, settings, passDays] = await Promise.all([
     tx.objectStore('drafts').getAll(),
     tx.objectStore('attempts').getAll(),
     tx.objectStore('progress').getAll(),
     tx.objectStore('activity').getAll(),
     tx.objectStore('settings').getAll(),
+    tx.objectStore('passDays').getAll(),
   ])
-  const plan = planImport({ drafts, attempts, progress, activity, settings }, incoming)
+  const plan = planImport({ drafts, attempts, progress, activity, settings, passDays }, incoming)
   const w = plan.writes
   await Promise.all([
     ...w.drafts.map((r) => tx.objectStore('drafts').put(r)),
@@ -355,6 +416,7 @@ export async function importRecords(incoming: Records): Promise<MergePlan> {
     ...w.progress.map((r) => tx.objectStore('progress').put(r)),
     ...w.activity.map((r) => tx.objectStore('activity').put(r)),
     ...w.settings.map((r) => tx.objectStore('settings').put(r)),
+    ...w.passDays.map((r) => tx.objectStore('passDays').put(r)),
   ])
   await tx.done
   return plan

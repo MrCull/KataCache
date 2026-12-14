@@ -15,6 +15,7 @@
     "linked-lists",
     "two-pointers"
   ],
+  "icon": "git-merge",
   "languages": [
     "csharp",
     "javascript",

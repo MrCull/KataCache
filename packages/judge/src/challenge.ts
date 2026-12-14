@@ -37,6 +37,8 @@ export type ChallengeMeta = {
   languages: Language[]
   entry: FunctionEntry | QueryEntry
   comparison: { kind: ComparatorKind }
+  /** A Lucide icon name (kebab-case) for the catalogue; without it, the main topic's icon. */
+  icon?: string
   /** C# namespaces learners may not use here, e.g. `System.Linq` for "implement it yourself". */
   bannedNamespaces?: string[]
   provenance:
@@ -97,7 +99,7 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
   c.keys('$', value, [
     'schemaVersion', 'id', 'revision', 'track', 'title', 'summary', 'aliases', 'difficulty',
     'topics', 'languages', 'entry', 'comparison', 'provenance',
-  ], ['bannedNamespaces'])
+  ], ['bannedNamespaces', 'icon'])
   if (value.schemaVersion !== 1) c.add('$.schemaVersion', 'must be 1')
   if (c.string('$.id', value.id, { max: 64, pattern: ID }) && folderId && value.id !== folderId)
     c.add('$.id', `must match its folder name "${folderId}"`)
@@ -151,6 +153,8 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
     c.oneOf('$.comparison.kind', value.comparison.kind, COMPARATORS)
   } else c.add('$.comparison', 'must be an object')
 
+  // Whether the icon exists is checked by the content package, which has the icon set.
+  if (value.icon !== undefined) c.string('$.icon', value.icon, { max: 64, pattern: ID })
   if (value.bannedNamespaces !== undefined) {
     c.stringList('$.bannedNamespaces', value.bannedNamespaces, { max: 100, min: 1 })
     if (Array.isArray(value.bannedNamespaces))

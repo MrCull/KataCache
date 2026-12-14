@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { siteConfig } from '../config.ts'
 import { buildBackup, isEmptyPlan, parseBackup, planImport, type MergePlan } from '../storage/backup.ts'
 import { allRecords, importRecords, persistence, requestPersistence, storageAvailable } from '../storage/db.ts'
+import { dayStreak, refreshStreak } from '../shell/streak.ts'
 
 const solved = ref<number | null>(null)
 const saving = ref(true)
@@ -13,6 +14,7 @@ async function count() {
   const records = await allRecords()
   saving.value = storageAvailable
   solved.value = new Set(records.progress.filter((p) => p.best === 100).map((p) => p.challengeId)).size
+  await refreshStreak()
 }
 
 onMounted(async () => {
@@ -62,7 +64,9 @@ async function importProgress(event: Event) {
 <template>
   <h1>Your progress</h1>
   <p data-testid="progress-summary">
-    <template v-if="solved !== null">You've solved {{ solved }} challenge{{ solved === 1 ? '' : 's' }}. </template>
+    <template v-if="solved !== null">
+      You've solved {{ solved }} challenge{{ solved === 1 ? '' : 's' }}<template v-if="dayStreak">, and you're on a {{ dayStreak }}-day streak</template>.
+    </template>
     Your code and progress are saved in this browser only, on this device.
   </p>
 

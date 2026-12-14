@@ -16,6 +16,7 @@
     "greedy",
     "dynamic-programming"
   ],
+  "icon": "chart-column-increasing",
   "languages": [
     "csharp",
     "javascript",

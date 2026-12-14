@@ -15,6 +15,7 @@
     "greedy",
     "arrays"
   ],
+  "icon": "flag",
   "languages": [
     "csharp",
     "javascript",

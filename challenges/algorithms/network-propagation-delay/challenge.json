@@ -16,6 +16,7 @@
     "shortest-paths",
     "heaps"
   ],
+  "icon": "radio-tower",
   "languages": [
     "csharp",
     "javascript",

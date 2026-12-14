@@ -12,6 +12,7 @@
   "topics": [
     "dynamic-programming"
   ],
+  "icon": "stairs-arrow-up-right",
   "languages": [
     "csharp",
     "javascript",

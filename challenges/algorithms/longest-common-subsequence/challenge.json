@@ -15,6 +15,7 @@
     "strings",
     "dynamic-programming"
   ],
+  "icon": "git-compare",
   "languages": [
     "csharp",
     "javascript",

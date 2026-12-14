@@ -15,6 +15,7 @@
     "matrices",
     "simulation"
   ],
+  "icon": "loader-pinwheel",
   "languages": [
     "csharp",
     "javascript",

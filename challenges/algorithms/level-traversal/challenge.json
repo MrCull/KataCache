@@ -15,6 +15,7 @@
     "trees",
     "breadth-first-search"
   ],
+  "icon": "network",
   "languages": [
     "csharp",
     "javascript",

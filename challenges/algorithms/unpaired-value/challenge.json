@@ -15,6 +15,7 @@
     "bits",
     "hashing"
   ],
+  "icon": "binary",
   "languages": [
     "csharp",
     "javascript",

@@ -16,6 +16,7 @@
     "sliding-window",
     "hashing"
   ],
+  "icon": "text-cursor-input",
   "languages": [
     "csharp",
     "javascript",

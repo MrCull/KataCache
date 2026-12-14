@@ -15,6 +15,7 @@
     "graphs",
     "topological-sort"
   ],
+  "icon": "graduation-cap",
   "languages": [
     "csharp",
     "javascript",

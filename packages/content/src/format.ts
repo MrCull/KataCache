@@ -10,9 +10,14 @@ export type ChallengePack = {
   problem: string
   hints: string[]
   explanation: string
+  /** The reference solution per language, shown behind "Are you sure?" on the Solutions tab. The repo is public, so nothing here is secret. */
+  references?: Partial<Record<Language, string>>
   cases: TestCase[]
   starters: Record<Language, string>
 }
+
+/** An icon's SVG elements, as Lucide ships them: `[tag, attributes]` pairs on a 24×24 grid. */
+export type IconNode = [tag: string, attrs: Record<string, string>][]
 
 /** One row of the catalogue. Small enough to load all at once for search. */
 export type IndexEntry = {
@@ -25,6 +30,8 @@ export type IndexEntry = {
   difficulty: Difficulty
   topics: string[]
   languages: Language[]
+  /** The challenge's icon (its own, or its main topic's) and its topic colour. */
+  icon: { name: string; hue: number; node: IconNode }
   pack: string
 }
 

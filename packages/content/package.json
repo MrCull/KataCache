@@ -4,10 +4,15 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
   "dependencies": {
+    "@practice/js-exec": "*",
     "@practice/judge": "*",
-    "@practice/js-exec": "*"
+    "lucide": "^1.91.0"
   }
 }

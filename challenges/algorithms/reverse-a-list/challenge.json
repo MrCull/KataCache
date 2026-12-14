@@ -12,6 +12,7 @@
   "topics": [
     "linked-lists"
   ],
+  "icon": "arrow-down-up",
   "languages": [
     "csharp",
     "javascript",
