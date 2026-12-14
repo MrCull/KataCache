@@ -48,7 +48,7 @@ Then the first ten challenges, then batches.
 - **JS/TS first.** JavaScript and TypeScript Pair sum ship before C#, because QuickJS comes from npm and the agent workspace can't reach .NET yet. C# plugs into the same runner protocol, judge and storage.
 - **TypeScript is checked and emitted in the app**, by Monaco's TS worker (TypeScript 5.9.3, bundled with Monaco 0.58). Only plain JavaScript crosses into the runner. The content checker uses the repo's TypeScript 6.0 with the same strict options. Analysis never executes code.
 - **Inline styles allowed in the app's CSP** (`style-src 'self' 'unsafe-inline'`), because Monaco creates styles at runtime. `script-src`, `img-src`, `font-src` and `connect-src` stay `'self'`, so injected CSS can't send data anywhere else. The runner's CSP is unchanged.
-- **The default language is JavaScript** until C# is runnable. The brief's default of C# applies once C# works. *(C# became the default on 13 December 2026.)*
+- **The default language is JavaScript** until C# is runnable. The brief's default of C# applies once C# works. *(C# became the default on 13 December 2026, and JavaScript again on 14 December 2026.)*
 - **Phones** get Problem and Code tabs and a plain editor. JS runs as typed; TypeScript needs the desktop editor for type checks.
 - **`npm audit`** reports DOMPurify via monaco-editor. Monaco vendors its own copy and never uses the affected `SAFE_FOR_TEMPLATES` mode. Re-check on each Monaco upgrade.
 
@@ -106,3 +106,8 @@ PRs took about 5 minutes to go green and 7 to 8 minutes including the preview de
 - **A challenge can ban namespaces** with `bannedNamespaces` in `challenge.json`, for example `System.Linq` for "implement it yourself". The ban shows as a Rules line under the title, greys the namespace out in the menu, and a run that uses it fails with a plain message before compiling. It's a text check, a guard against mistakes rather than a sandbox.
 - **Reference solutions write their own usings**, like a learner. CI compiles each one in its own file with implicit usings off.
 - **Saved drafts:** IndexedDB schema 3 writes the four usings that old C# drafts relied on at their top, once, so they keep compiling. Past attempts are left as they were.
+- C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience. *(Reversed on 14 December 2026.)*
+
+## 14 December 2026: JavaScript is the default language again
+
+- **New visitors open challenges in JavaScript, on desktop and phones**, asked for by the owner before sharing the site with friends. This reverses the 13 December C# default and the brief's C# default. JavaScript starts at once, while the first C# run downloads .NET and Roslyn, and most visitors can read JavaScript. The language a learner last opened still wins, so C# learners keep C#. A challenge without JavaScript opens in its first listed language.
