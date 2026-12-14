@@ -8,6 +8,7 @@ import NamespaceMenu from '../components/NamespaceMenu.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
 import CompletionPanel from '../components/CompletionPanel.vue'
 import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
+import ReportProblem from '../components/ReportProblem.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
 import PlainEditor from '../editor/PlainEditor.vue'
 import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, requestPersistence, setSetting } from '../storage/db.ts'
@@ -15,6 +16,7 @@ import { useRun, type RunMode } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
+import { firstFailing } from '../workspace/report.ts'
 import { runner } from '../runner/session.ts'
 
 const props = defineProps<{ id: string; language: string }>()
@@ -54,6 +56,8 @@ const runnable = computed(
 const banned = computed(() => pack.value?.meta.bannedNamespaces ?? [])
 const draftKey = computed<DraftKey | null>(() => (pack.value ? [pack.value.meta.id, pack.value.meta.revision, language.value] : null))
 const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDraft } = useDraft(draftKey, clock)
+/** The case a problem report names: the first one that didn't pass in the visible results. */
+const failing = computed(() => (state.value.kind === 'complete' ? firstFailing(state.value.result.cases) : null))
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
 const modelUri = computed(() =>
   pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${EXTENSIONS[language.value] ?? 'js'}` : '',
@@ -171,6 +175,7 @@ function switchLanguage(next: Language) {
         </select>
       </label>
       <span v-if="best !== null" class="best" data-testid="best-score">Best: {{ best }}</span>
+      <ReportProblem :meta="load.pack.meta" :language="language" :failing="failing" :source="source" />
       <p v-if="language === 'csharp' && banned.length" class="rules" data-testid="rules">
         <strong>Rules:</strong> you can't use
         <template v-for="(ns, i) in banned" :key="ns"><template v-if="i">, </template><code>{{ ns }}</code></template>
