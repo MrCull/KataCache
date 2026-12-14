@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "validate-a-bst",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Validate a BST",
+  "summary": "Decide whether a binary tree keeps every smaller value on the left and every larger value on the right.",
+  "aliases": [
+    "validate binary search tree",
+    "is BST",
+    "search tree check"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "trees",
+    "binary-search-trees"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "isSearchTree",
+    "parameters": [
+      {
+        "name": "root",
+        "type": "tree<int32>"
+      }
+    ],
+    "returns": "boolean"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
