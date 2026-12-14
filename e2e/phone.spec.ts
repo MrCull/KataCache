@@ -15,7 +15,7 @@ test('on a phone the problem comes first, then a plain editor that runs code', a
     'export function pairSum(n, t) { for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) if (n[i] + n[j] === t) return [i, j]; return [] }',
   )
   // Run and Submit sit in a bar fixed to the bottom of the screen, even after scrolling.
-  await page.mouse.wheel(0, 2000)
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   const viewport = page.viewportSize()!
   for (const id of ['run-examples', 'submit']) {
     const box = (await page.getByTestId(id).boundingBox())!
