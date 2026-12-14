@@ -1,0 +1,3 @@
+1. A dictionary gives O(1) lookups by key, but it doesn't tell you which key was used least recently. What would keep the keys in order of use?
+2. Keep the keys in a list ordered from least to most recently used. On every use, move the key to the most-recent end; to evict, remove from the other end. Which list lets you move an item from the middle in O(1)?
+3. Use a doubly linked list of nodes (key, value) and a dictionary from key to node. Unlinking a node and appending it at the tail are both O(1), and the head is always the key to evict. Store the key in the node so eviction can delete it from the dictionary too.

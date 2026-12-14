@@ -155,5 +155,65 @@ describe('runCase', () => {
       expect(out.outcome === 'threw' && out.error).toContain('same node twice')
     })
   })
-})
 
+  describe('classes', () => {
+    const calls = (source: string, ctor: unknown[], list: unknown[][], voidMethods = ['put'], ms = 1000) =>
+      runCase(quickjs, {
+        source,
+        entry: 'Box',
+        args: [ctor, list],
+        codecs: { params: ['json', 'json'], returns: 'json' },
+        classEntry: { voidMethods },
+        limits: { ...DEFAULT_LIMITS, deadline: Date.now() + ms },
+      })
+    const box = `export class Box {
+      constructor(start) { this.items = [start] }
+      put(x) { this.items.push(x); return this }
+      all() { return this.items }
+      get(i) { return this.items[i] }
+      fail() { throw new RangeError('nope') }
+    }`
+
+    it('constructs the class, makes each call in order and ignores what void methods return', () => {
+      const out = calls(box, [1], [['put', 2], ['get', 1], ['put', 3], ['get', 0]])
+      expect(out).toMatchObject({ outcome: 'returned', value: { results: [null, 2, null, 1] } })
+    })
+
+    it('copies each result when it is returned, so later calls cannot change it', () => {
+      const out = calls(box, [1], [['all'], ['put', 2], ['all']])
+      expect(out).toMatchObject({ value: { results: [[1], null, [1, 2]] } })
+    })
+
+    it('reports the call that threw, with the results before it', () => {
+      const out = calls(box, [1], [['get', 0], ['fail'], ['get', 0]])
+      expect(out).toMatchObject({ outcome: 'returned', value: { results: [1], error: { call: 2 } } })
+      expect(out.outcome === 'returned' && JSON.stringify(out.value)).toContain('RangeError: nope')
+    })
+
+    it('reports a throwing constructor as call 0', () => {
+      const out = calls('export class Box { constructor() { throw new Error("no") } }', [], [['get', 0]])
+      expect(out).toMatchObject({ value: { results: [], error: { call: 0 } } })
+    })
+
+    it('reports a missing method and a forgotten return at the call', () => {
+      expect(calls(box, [1], [['size']])).toMatchObject({ value: { results: [], error: { call: 1, message: expect.stringContaining('Box has no method named size') } } })
+      expect(calls(box, [1], [['get', 5]])).toMatchObject({ value: { error: { call: 1, message: expect.stringContaining('get returned undefined') } } })
+    })
+
+    it('asks for an exported class when there is none', () => {
+      const out = calls('export function solve() {}', [], [['get', 0]])
+      expect(out.outcome === 'threw' && out.error).toContain('export a class named Box')
+    })
+
+    it('ends the case on an engine error such as a stack overflow, as a function would', () => {
+      const out = calls('export class Box { deep(n) { return n === 0 ? 0 : 1 + this.deep(n - 1) } }', [], [['deep', 1e6]], [])
+      expect(out.outcome).toBe('threw')
+      expect(out.outcome === 'threw' && out.error).toMatch(/stack/i)
+    })
+
+    it('still stops an endless call at the deadline', () => {
+      const out = calls('export class Box { spin() { while (true) {} } }', [], [['spin']], [], 200)
+      expect(out.outcome).toBe('timeout')
+    })
+  })
+})

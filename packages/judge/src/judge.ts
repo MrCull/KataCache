@@ -1,4 +1,5 @@
 import type { ChallengeMeta, TestCase } from './challenge.ts'
+import { judgeClassCase } from './classes.ts'
 import { checkRows, parseQueryReport, queryContractProblem, querySql } from './query.ts'
 import { checkValue, parseType, type ValueType } from './types.ts'
 
@@ -18,6 +19,8 @@ export type CaseVerdict = {
   /** Present when the solution returned something. */
   actual?: unknown
   detail?: string
+  /** Class challenges: the call that went wrong (0 is the constructor, calls count from 1). */
+  failedCall?: number
   stdout: string
   durationMs: number
 }
@@ -61,6 +64,7 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
         const ok = deepEqual(tc.expected, rows)
         return { ...base, ...shared, verdict: ok ? 'passed' : 'wrong-answer', actual: rows, detail: ok ? sql : `Result: the rows differ from the expected rows.\n\n${sql}` }
       }
+      if (meta.entry.kind === 'class') return { ...base, ...shared, ...judgeClassCase(meta.entry, tc.args, tc.expected, report.value) }
       const returnType = parseType(meta.entry.returns) as ValueType
       const problem = checkValue(returnType, report.value)
       if (problem) return { ...base, ...shared, verdict: 'invalid-output', actual: report.value, detail: problem }

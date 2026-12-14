@@ -33,6 +33,8 @@ export type ExecuteRequest = {
   cases: { caseId: string; args: unknown[] }[]
   limits: { executionMs: number; outputBytes: number; memoryBytes: number }
   codecs: { params: WireCodec[]; returns: WireCodec }
+  /** Set when `entry` names a class: each case's args are `[constructorArgs, calls]`, and these methods' results are ignored. */
+  classEntry?: { voidMethods: string[] }
   /**
    * C# only: the generated harness, and how many lines of wrapper precede the learner's code in `source`.
    * `efCore` also compiles against EF Core and SQLite, for query labs; those references load on first use.
@@ -103,8 +105,8 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     return { kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   }
   if (value.kind !== 'execute') return null
-  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'csharp'])) return null
-  const { runId, language, source, entry, cases, limits, codecs, csharp } = value
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'classEntry', 'csharp'])) return null
+  const { runId, language, source, entry, cases, limits, codecs, classEntry, csharp } = value
   if (!isId(runId) || (language !== 'javascript' && language !== 'csharp') || !isIdent(entry)) return null
   if (typeof source !== 'string' || utf8(source) > EXEC_LIMITS.maxSourceBytes) return null
   if (!Array.isArray(cases) || cases.length === 0 || cases.length > EXEC_LIMITS.maxCases) return null
@@ -124,6 +126,14 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
   if (!Array.isArray(params) || params.length > 16 || !params.every((c) => CODECS.includes(c as WireCodec))) return null
   if (!CODECS.includes(codecs.returns as WireCodec)) return null
   if (!cases.every((c) => ((c as Rec).args as unknown[]).length === params.length)) return null
+  let instance: ExecuteRequest['classEntry']
+  if (classEntry !== undefined) {
+    if (!isRec(classEntry) || !hasOnly(classEntry, ['voidMethods'])) return null
+    const voids = classEntry.voidMethods
+    if (!Array.isArray(voids) || voids.length > 64 || !voids.every(isIdent)) return null
+    if (params.length !== 2) return null
+    instance = { voidMethods: [...(voids as string[])] }
+  }
   let cs: ExecuteRequest['csharp']
   if (language === 'csharp') {
     if (!isRec(csharp) || !hasOnly(csharp, ['harness', 'lineOffset', 'efCore'])) return null
@@ -142,6 +152,7 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     cases: cases.map((c) => ({ caseId: (c as Rec).caseId as string, args: (c as Rec).args as unknown[] })),
     limits: { executionMs: limits.executionMs, outputBytes: limits.outputBytes, memoryBytes: limits.memoryBytes },
     codecs: { params: params as WireCodec[], returns: codecs.returns as WireCodec },
+    ...(instance ? { classEntry: instance } : {}),
     ...(cs ? { csharp: cs } : {}),
   }
 }

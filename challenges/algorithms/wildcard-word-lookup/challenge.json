@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "wildcard-word-lookup",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Wildcard word lookup",
+  "summary": "Store words and check whether any of them matches a pattern where a dot stands for any letter.",
+  "aliases": [
+    "word dictionary with wildcards",
+    "add and search words"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "design",
+    "tries",
+    "backtracking"
+  ],
+  "icon": "square-asterisk",
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "class",
+    "name": "WildcardDictionary",
+    "constructor": [],
+    "methods": [
+      {
+        "name": "add",
+        "parameters": [
+          {
+            "name": "word",
+            "type": "string"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "matches",
+        "parameters": [
+          {
+            "name": "pattern",
+            "type": "string"
+          }
+        ],
+        "returns": "boolean"
+      }
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

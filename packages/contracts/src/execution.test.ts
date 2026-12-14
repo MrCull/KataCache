@@ -52,6 +52,25 @@ describe('C# requests', () => {
   })
 })
 
+describe('class requests', () => {
+  const cls = { ...request, entry: 'LruCache', classEntry: { voidMethods: ['put'] } }
+  it('accepts the void methods of a class entry', () => {
+    expect(parseExecuteOrCancel(cls)).toEqual(cls)
+    expect(parseExecuteOrCancel({ ...cls, classEntry: { voidMethods: [] } })).toEqual({ ...cls, classEntry: { voidMethods: [] } })
+  })
+  it.each([
+    ['a method that is not an identifier', { voidMethods: ['put()'] }],
+    ['an extra field', { voidMethods: [], methods: [] }],
+    ['no list', {}],
+  ])('rejects %s', (_label, classEntry) => {
+    expect(parseExecuteOrCancel({ ...cls, classEntry })).toBeNull()
+  })
+  it('needs exactly two arguments per case: constructor arguments and calls', () => {
+    const one = { ...cls, cases: [{ caseId: 'a', args: [[]] }], codecs: { params: ['json'], returns: 'json' } }
+    expect(parseExecuteOrCancel(one)).toBeNull()
+  })
+})
+
 describe('execution events', () => {
   const result = { kind: 'caseResult', protocolVersion: 1, runId: 'r1', caseId: 'a', outcome: 'returned', value: [0, 1], stdout: '', durationMs: 1.5 }
   it('accepts a returned result and requires its value', () => {

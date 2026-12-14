@@ -25,6 +25,7 @@ export const TOPIC_STYLES: Record<string, TopicStyle> = {
   backtracking: { hue: 300, icon: 'undo-2' },
   'dynamic-programming': { hue: 8, icon: 'table' },
   'ef-core': { hue: 262, icon: 'database' },
+  design: { hue: 78, icon: 'blocks' },
 }
 
 export const DEFAULT_TOPIC_STYLE: TopicStyle = { hue: 220, icon: 'code' }

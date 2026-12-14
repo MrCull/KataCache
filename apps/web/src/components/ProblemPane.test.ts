@@ -99,4 +99,22 @@ describe('problem pane', () => {
     await w.vm.$nextTick()
     expect(visiblePanel(w).text()).toContain("There's no reference in C# yet.")
   })
+
+  it('shows a class challenge\'s examples as tables of calls', () => {
+    const entry = {
+      kind: 'class',
+      name: 'Counter',
+      constructor: [],
+      methods: [{ name: 'increment', parameters: [], returns: 'int32' }],
+    }
+    const cases = [{ id: 'ex1', group: 'example', args: [[], [['increment'], ['increment']]], expected: [1, 2] }]
+    const classPack = { ...pack, meta: { ...pack.meta, entry }, cases } as unknown as ChallengePack
+    const w = mount(ProblemPane, { props: { pack: classPack, language: 'csharp', solved: false } })
+    expect(w.findAll('tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))).toEqual([
+      ['', 'new Counter()', ''],
+      ['1', 'Increment()', '1'],
+      ['2', 'Increment()', '2'],
+    ])
+  })
 })
+
