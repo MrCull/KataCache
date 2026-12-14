@@ -6,7 +6,9 @@
  * blocked), the app keeps working in memory and says so.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { ref } from 'vue'
 import type { Language } from '@practice/judge'
+import { planImport, type MergePlan, type Records } from './backup.ts'
 
 export const SCHEMA_VERSION = 3
 /** Until schema 3, every C# draft compiled with these usings added out of sight. Now learners write their own. */
@@ -296,11 +298,90 @@ export async function setSetting(key: string, value: unknown): Promise<void> {
   else memory.settings.set(key, value)
 }
 
+/** Everything the learner owns, for a backup. */
+export async function allRecords(): Promise<Records> {
+  const d = await db()
+  if (!d) {
+    return {
+      drafts: [...memory.drafts.values()],
+      attempts: [...memory.attempts.values()],
+      progress: [...memory.progress.values()],
+      activity: [...memory.activity.values()],
+      settings: [...memory.settings].map(([key, value]) => ({ key, value })),
+    }
+  }
+  const tx = d.transaction(['drafts', 'attempts', 'progress', 'activity', 'settings'])
+  const [drafts, attempts, progress, activity, settings] = await Promise.all([
+    tx.objectStore('drafts').getAll(),
+    tx.objectStore('attempts').getAll(),
+    tx.objectStore('progress').getAll(),
+    tx.objectStore('activity').getAll(),
+    tx.objectStore('settings').getAll(),
+  ])
+  await tx.done
+  return { drafts, attempts, progress, activity, settings }
+}
+
+/**
+ * Applies an import plan (see `planImport`) in one transaction, so a failure
+ * writes nothing. The plan is re-made inside the transaction, against the
+ * records as they are now, in case another tab saved in the meantime.
+ */
+export async function importRecords(incoming: Records): Promise<MergePlan> {
+  const d = await db()
+  if (!d) {
+    const plan = planImport(await allRecords(), incoming)
+    const w = plan.writes
+    for (const r of w.drafts) memory.drafts.set(k([r.challengeId, r.revision, r.language]), r)
+    for (const r of w.attempts) memory.attempts.set(r.attemptId, r)
+    for (const r of w.progress) memory.progress.set(k([r.challengeId, r.revision, r.language]), r)
+    for (const r of w.activity) memory.activity.set(k([r.challengeId, r.revision, r.language]), r)
+    for (const r of w.settings) memory.settings.set(r.key, r.value)
+    return plan
+  }
+  const tx = d.transaction(['drafts', 'attempts', 'progress', 'activity', 'settings'], 'readwrite')
+  const [drafts, attempts, progress, activity, settings] = await Promise.all([
+    tx.objectStore('drafts').getAll(),
+    tx.objectStore('attempts').getAll(),
+    tx.objectStore('progress').getAll(),
+    tx.objectStore('activity').getAll(),
+    tx.objectStore('settings').getAll(),
+  ])
+  const plan = planImport({ drafts, attempts, progress, activity, settings }, incoming)
+  const w = plan.writes
+  await Promise.all([
+    ...w.drafts.map((r) => tx.objectStore('drafts').put(r)),
+    ...w.attempts.map((r) => tx.objectStore('attempts').put(r)),
+    ...w.progress.map((r) => tx.objectStore('progress').put(r)),
+    ...w.activity.map((r) => tx.objectStore('activity').put(r)),
+    ...w.settings.map((r) => tx.objectStore('settings').put(r)),
+  ])
+  await tx.done
+  return plan
+}
+
+/**
+ * Whether the browser has agreed to keep our data. `unknown` until checked;
+ * `refused` means it may clear it (Safari does after 7 days without a visit).
+ */
+export const persistence = ref<'unknown' | 'persisted' | 'refused' | 'unsupported'>('unknown')
+
+/** Checks without asking: some browsers show a prompt when asked. */
+export async function checkPersistence(): Promise<void> {
+  try {
+    if (!navigator.storage?.persisted) return void (persistence.value = 'unsupported')
+    if (await navigator.storage.persisted()) persistence.value = 'persisted'
+  } catch {
+    persistence.value = 'unsupported'
+  }
+}
+
 /** Ask the browser not to evict our data under storage pressure. */
 export async function requestPersistence(): Promise<void> {
   try {
-    if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist()
+    if (!navigator.storage?.persist) return void (persistence.value = 'unsupported')
+    persistence.value = (await navigator.storage.persisted()) || (await navigator.storage.persist()) ? 'persisted' : 'refused'
   } catch {
-    // Best effort only.
+    persistence.value = 'unsupported'
   }
 }
