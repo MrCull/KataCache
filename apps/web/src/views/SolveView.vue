@@ -3,16 +3,17 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { LANGUAGES, csharpHarness, declarationsFor, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
 import { findEntry, loadIndex, loadPack, nextChallenge, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
-import MarkdownBlock from '../components/MarkdownBlock.vue'
+import ProblemPane from '../components/ProblemPane.vue'
 import NamespaceMenu from '../components/NamespaceMenu.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
 import CompletionPanel from '../components/CompletionPanel.vue'
 import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
 import PlainEditor from '../editor/PlainEditor.vue'
-import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, requestPersistence, saveDraft, setSetting, storageAvailable } from '../storage/db.ts'
+import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, requestPersistence, setSetting } from '../storage/db.ts'
 import { useRun, type RunMode } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
+import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { runner } from '../runner/session.ts'
 
@@ -30,10 +31,7 @@ type Load =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; entry: IndexEntry; pack: ChallengePack }
 const load = shallowRef<Load>({ kind: 'loading' })
-const source = ref('')
-const saveState = ref<'saved' | 'saving' | 'error' | 'memory'>('saved')
 const best = ref<number | null>(null)
-const hintsShown = ref(0)
 /** Narrow screens show one pane at a time. */
 const pane = ref<'problem' | 'code'>('problem')
 const editorRef = ref<InstanceType<typeof CodeEditor> | InstanceType<typeof PlainEditor> | null>(null)
@@ -54,19 +52,15 @@ const runnable = computed(
   () => knownLanguage.value && declared.value.includes(language.value) && RUNNABLE.includes(language.value),
 )
 const banned = computed(() => pack.value?.meta.bannedNamespaces ?? [])
-const examples = computed(() => pack.value?.cases.filter((c) => c.group === 'example') ?? [])
-/** The page already has the title as its h1; drop a duplicate leading "# Title" from the statement. */
-const statement = computed(() => (pack.value ? pack.value.problem.replace(/^#\s+.*\n+/, '') : ''))
+const draftKey = computed<DraftKey | null>(() => (pack.value ? [pack.value.meta.id, pack.value.meta.revision, language.value] : null))
+const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDraft } = useDraft(draftKey, clock)
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
-const draftKey = computed(() =>
-  pack.value ? ([pack.value.meta.id, pack.value.meta.revision, language.value] as [string, number, Language]) : null,
-)
 const modelUri = computed(() =>
   pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${EXTENSIONS[language.value] ?? 'js'}` : '',
 )
 
 async function open() {
-  if (saveState.value === 'saving') await persist() // e.g. Next challenge straight after typing
+  await flush() // e.g. Next challenge straight after typing
   clear()
   load.value = { kind: 'loading' }
   try {
@@ -74,17 +68,17 @@ async function open() {
     if (!entry) return void (load.value = { kind: 'missing' })
     const [loaded, index] = await Promise.all([loadPack(entry), loadIndex()])
     next.value = nextChallenge(index.challenges, entry.id, props.language as Language)
-    hintsShown.value = 0
+    let loadedCode: string | undefined
     if (runnable.value || (LANGUAGES as readonly string[]).includes(props.language)) {
       const key: [string, number, Language] = [loaded.meta.id, loaded.meta.revision, props.language as Language]
       const lang = props.language as Language
       const [draft, progress, style] = await Promise.all([getDraft(key), getProgress(key), preferredStyle(lang)])
-      source.value = draft?.source ?? starterFor(loaded.meta, lang, style)
+      loadedCode = draft?.source ?? starterFor(loaded.meta, lang, style)
       best.value = progress?.best ?? null
     }
+    loadedDraft(loadedCode)
     load.value = { kind: 'ready', entry, pack: loaded }
     clock.restart()
-    saveState.value = storageAvailable ? 'saved' : 'memory'
     if (runnable.value) {
       void setSetting('preferredLanguage', props.language)
       void runner().catch(() => undefined) // warm the runner while the learner reads
@@ -97,33 +91,7 @@ async function open() {
 
 watch(() => [props.id, props.language], open, { immediate: true })
 
-// Autosave 400 ms after typing stops, and immediately on leaving.
-let saveTimer: number | undefined
-async function persist() {
-  clearTimeout(saveTimer)
-  const key = draftKey.value
-  if (!key) return
-  saveState.value = 'saving'
-  try {
-    await saveDraft({ challengeId: key[0], revision: key[1], language: key[2], source: source.value, editedUtc: new Date().toISOString() })
-    const activeMs = clock.take()
-    if (activeMs) void recordEffort(key, { activeMs, runs: 0, submits: 0 }).catch(() => undefined)
-    saveState.value = storageAvailable ? 'saved' : 'memory'
-  } catch {
-    saveState.value = 'error'
-  }
-}
-function onChange(value: string) {
-  if (value !== source.value) clock.tick()
-  source.value = value
-  saveState.value = 'saving'
-  clearTimeout(saveTimer)
-  saveTimer = window.setTimeout(persist, 400)
-}
-onBeforeUnmount(() => {
-  if (saveState.value === 'saving') void persist()
-  stop()
-})
+onBeforeUnmount(stop)
 
 async function reset() {
   if (!pack.value || !draftKey.value) return
@@ -174,16 +142,6 @@ function reveal(line: number, column: number) {
   editorRef.value?.revealLine(line, column)
 }
 
-const saveText = computed(
-  () =>
-    ({
-      saved: 'Saved on this device',
-      saving: 'Saving…',
-      error: 'Not saved — storage failed',
-      memory: 'Not saved — this browser is blocking storage. Copy your code before leaving.',
-    })[saveState.value],
-)
-
 function switchLanguage(next: Language) {
   void router.push(`/solve/${props.id}/${next}`)
 }
@@ -226,26 +184,7 @@ function switchLanguage(next: Language) {
     </div>
 
     <section class="problem" :class="{ 'pane-hidden': pane !== 'problem' }" aria-label="Problem">
-      <MarkdownBlock :source="statement" />
-      <h2>Examples</h2>
-      <ul class="examples">
-        <li v-for="c in examples" :key="c.id">
-          <code>{{ load.pack.meta.entry.name }}({{ c.args.map((a) => JSON.stringify(a)).join(', ') }})</code>
-          → <code>{{ JSON.stringify(c.expected) }}</code>
-        </li>
-      </ul>
-      <h2>Hints</h2>
-      <ol v-if="hintsShown" class="hints">
-        <li v-for="h in load.pack.hints.slice(0, hintsShown)" :key="h"><MarkdownBlock :source="h" /></li>
-      </ol>
-      <button v-if="hintsShown < load.pack.hints.length" type="button" @click="hintsShown++">
-        {{ hintsShown ? 'Next hint' : 'Show a hint' }}
-      </button>
-      <p class="to-code"><button type="button" class="primary" @click="pane = 'code'">Start coding →</button></p>
-      <details class="explanation">
-        <summary>Explanation (spoilers)</summary>
-        <MarkdownBlock :source="load.pack.explanation" />
-      </details>
+      <ProblemPane :key="`${load.pack.meta.id}/${language}`" :pack="load.pack" @start-coding="pane = 'code'" />
     </section>
 
     <section class="code" :class="{ 'pane-hidden': pane !== 'code' }" aria-label="Code">
@@ -330,8 +269,7 @@ function switchLanguage(next: Language) {
   grid-template-areas: 'header header' 'problem code';
   gap: var(--space);
 }
-.pane-tabs,
-.to-code {
+.pane-tabs {
   display: none;
 }
 @media (max-width: 900px) {
@@ -347,9 +285,6 @@ function switchLanguage(next: Language) {
   .pane-tabs [aria-selected='true'] {
     border-color: var(--accent);
     font-weight: 600;
-  }
-  .to-code {
-    display: block;
   }
   .workspace .pane-hidden {
     display: none;
@@ -381,9 +316,6 @@ function switchLanguage(next: Language) {
 }
 .problem {
   grid-area: problem;
-}
-.problem h2 {
-  font-size: 1.05rem;
 }
 .code {
   grid-area: code;
@@ -427,11 +359,5 @@ button:disabled {
 }
 .lang-link + .lang-link::before {
   content: ' · ';
-}
-.examples code {
-  overflow-wrap: anywhere;
-}
-.explanation {
-  margin-top: 1rem;
 }
 </style>
