@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { monaco as Monaco } from './monaco.ts'
+import { theme } from '../theme.ts'
 
 const props = defineProps<{
   modelUri: string
@@ -43,7 +44,8 @@ onMounted(async () => {
   if (model.getValue() !== props.value) model.setValue(props.value)
   editor.value = monaco.editor.create(container.value!, {
     model,
-    theme: themeFor(),
+    theme: themeFor(theme.value),
+    fontFamily: "'Geist Mono Variable', ui-monospace, Menlo, Consolas, monospace",
     automaticLayout: true,
     minimap: { enabled: false },
     fontSize: 14,
@@ -79,6 +81,9 @@ watch(
     }
   },
 )
+
+// The editor follows the site theme.
+watch(theme, (next) => api?.monaco.editor.setTheme(api.themeFor(next)))
 
 onBeforeUnmount(() => {
   detachCSharp?.()
