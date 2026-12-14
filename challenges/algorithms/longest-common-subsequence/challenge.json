@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "longest-common-subsequence",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Longest common subsequence",
+  "summary": "Find the length of the longest sequence of letters that appears, in order, in both of two strings.",
+  "aliases": [
+    "LCS",
+    "common subsequence",
+    "string similarity"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "strings",
+    "dynamic-programming"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "longestCommonSubsequence",
+    "parameters": [
+      {
+        "name": "first",
+        "type": "string"
+      },
+      {
+        "name": "second",
+        "type": "string"
+      }
+    ],
+    "returns": "int32"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

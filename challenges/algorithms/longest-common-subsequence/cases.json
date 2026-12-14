@@ -1,0 +1,119 @@
+[
+  {
+    "id": "gardening-dancing",
+    "group": "example",
+    "args": [
+      "gardening",
+      "dancing"
+    ],
+    "expected": 5
+  },
+  {
+    "id": "orbit-robin",
+    "group": "example",
+    "args": [
+      "orbit",
+      "robin"
+    ],
+    "expected": 3
+  },
+  {
+    "id": "both-empty",
+    "group": "submit",
+    "args": [
+      "",
+      ""
+    ],
+    "expected": 0
+  },
+  {
+    "id": "one-empty",
+    "group": "submit",
+    "args": [
+      "lantern",
+      ""
+    ],
+    "expected": 0
+  },
+  {
+    "id": "no-shared-letters",
+    "group": "submit",
+    "args": [
+      "abc",
+      "xyz"
+    ],
+    "expected": 0
+  },
+  {
+    "id": "identical",
+    "group": "submit",
+    "args": [
+      "quartz",
+      "quartz"
+    ],
+    "expected": 6
+  },
+  {
+    "id": "one-inside-other",
+    "group": "submit",
+    "args": [
+      "bdf",
+      "abcdef"
+    ],
+    "expected": 3
+  },
+  {
+    "id": "gaps-allowed",
+    "group": "submit",
+    "args": [
+      "axbxcx",
+      "abc"
+    ],
+    "expected": 3
+  },
+  {
+    "id": "greedy-trap",
+    "group": "submit",
+    "args": [
+      "zabc",
+      "abcz"
+    ],
+    "expected": 3
+  },
+  {
+    "id": "reversed",
+    "group": "submit",
+    "args": [
+      "stressed",
+      "desserts"
+    ],
+    "expected": 4
+  },
+  {
+    "id": "repeated-letters",
+    "group": "submit",
+    "args": [
+      "aaaa",
+      "aa"
+    ],
+    "expected": 2
+  },
+  {
+    "id": "thousand-random",
+    "group": "submit",
+    "args": [
+      "accccbadcdbbadbadcdbcdbcaabadadadbdccacdadddacbbddadabaacdcccdcadbcbacdaaddbcdbccacaadbccdadcbbabcbadaadbcbbdaccbbadadacdbaddddacddccabdcbbaccaaddddddacbcdbdbcdbcacdcadbdaddbbdbdadaadcadbcddcbadcadacdcdabdcdaacdcadbadcdddbabcddadddbcbddcccaccaddbbcdbdbdbbabdadbabcabccdbaccbbaadabbbccdcadabdcbbcbadacbbddaccdacaacbbbabadaacaabbbbbdcdcdabcaadacdddbaabdcccabaddbcccdcbbabbdcdcddabdbcaabddccbcabdccdaacdcacbccccbdbaaacbdabdadcaddadbccdbccbabdcccaabdcbddddbcdaccbbcbdadcdacdabbcbcdbcdbdbddbbcbcaadcbcdbadbddbadcbabbabcbdabddcccaaabaddaabcdbdabbdacdbacabbcbbbbacdcbdbadacdaddcbdbddbadabbaadbcdddbbacdddbabaacdbabcabbaaaacbdaccbabdcdbadbdabaaddcbbbdbdacaaaadccacacdadbdccababccbcbbdacbcbbcbdbcabdabdbabcabdacbbadbdabbdbdbcbbcbbacbdbcdcdbaadbdacbcccaadcbcaddddcacbadadbddccaaddbddcadacbaccadbbbbbdacacccbbdbbbaddadabbdddcbcacacccdcbcbacadbabddabcdcacadbdddddcbdccccccdbaacbbabdcdccdcbcaabadcbcbacabbdcbcadaaaacccdbacdbaabdadcccddaabbaddacbdcdabbcbccddacadabcacddaccbabbabcdbbccbddacabbcadccabdbabcdccbcbdaac",
+      "acaddbdccacdcbbbaadcdcccbadccbabdbcccadbbdbcaaadacacbbdccabacdabadaaddbccababbadbbccbcbbdaadcccaaadccdbdacacccbbcbdabdbdddcbbbcbdacdcbadcbadabacbabccbbabdbaddcdabcacacdbaaccdccdacdcbdaabdbdacdacbadacbadcaaddbaabcadadbababbbadaddacdabbadabdadababcadadaacdccabcdcdabdababacbbbdbcccacdcbbbdaabcaadcdcacbaddadadadbcbbdbbabdcaaddccdcabcacccadbbbbabaaabbbcbdadaadaadbcaaadadaadccdabaccdbcacbddbbbababccdacdbccabcdbaddbbcbbcadcccdbabcabcddabbdadbcdcbdbcbbaabbbbddccabdddbdaadcbdabbdbcdcadccbdcabadcbabcbdcaababcbcbacbbbadadabacdcbcdbdabccdaaddcaaabbddcdbadbccccbcbaddcbdabbcbcdbabaacaabaccbcabbdaabdadcabaabcbbabbcbcdbcdcabdabaaccddcdbcaccbcbbbacbbbaabbaaaadaaccbbbddcbbbdabccaacaaaccadbcbacdcddcaadacdadbdcacaadcacaacdacdbdbcdaadbacaacaccccabcbcaaccacadacacaadacadadaccaaddcadbbdbaddbbbcbddccdabcbbbbdbbcaadbabcbbacababcddbacbdcacdcabcaadaabcddadcdaadcacdcbbbaddcaabbdcacaccdbaddabbaccaabdaddaabccddacdcbbbdacdacdddbcabdbdcacbddabdcacdccaadddbbdbcdbcbbbbbcbaddacaaadadbcdccabdcbdadabcccadccbdbcaadadbdaabbb"
+    ],
+    "expected": 656
+  },
+  {
+    "id": "thousand-same-letter",
+    "group": "submit",
+    "args": [
+      "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    ],
+    "expected": 1000
+  }
+]
