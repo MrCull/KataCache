@@ -1,14 +1,13 @@
 /**
- * Light and dark themes. The site follows the system until the learner picks
+ * Light and dark themes. The site starts in light until the learner picks
  * one with the sun/moon button; then the choice is kept on this device.
- * See docs/decisions/2026-12-14-visual-design.md.
+ * See docs/decisions/2026-12-14-light-by-default.md.
  */
 import { ref } from 'vue'
 
 export type Theme = 'light' | 'dark'
 
 export const THEME_KEY = 'kc-theme'
-const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 /** The theme on screen. Always set once `initTheme` has run. */
 export const theme = ref<Theme>('light')
@@ -19,15 +18,11 @@ export function storedTheme(): Theme | null {
   try {
     value = localStorage.getItem(THEME_KEY)
   } catch {
-    return null // storage blocked: follow the system
+    return null // storage blocked: start in light
   }
   if (value === 'light' || value === 'dark') return value
   if (value === 'high-contrast') return 'dark'
   return null
-}
-
-function systemTheme(): Theme {
-  return matchMedia(DARK_QUERY).matches ? 'dark' : 'light'
 }
 
 function apply(next: Theme) {
@@ -37,10 +32,7 @@ function apply(next: Theme) {
 
 /** Run once before the app mounts, so the first paint is in the right theme. */
 export function initTheme() {
-  apply(storedTheme() ?? systemTheme())
-  matchMedia(DARK_QUERY).addEventListener('change', () => {
-    if (!storedTheme()) apply(systemTheme())
-  })
+  apply(storedTheme() ?? 'light')
 }
 
 /**
