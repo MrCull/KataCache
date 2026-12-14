@@ -31,7 +31,7 @@ export function useDraft(draftKey: Ref<DraftKey | null>, clock: ReturnType<typeo
     try {
       await saveDraft({ challengeId: key[0], revision: key[1], language: key[2], source: source.value, editedUtc: new Date().toISOString() })
       const activeMs = clock.take()
-      if (activeMs) void recordEffort(key, { activeMs, runs: 0, submits: 0 }).catch(() => undefined)
+      if (activeMs) void recordEffort(key, { activeMs, runs: 0 }).catch(() => undefined)
       saveState.value = storageAvailable ? 'saved' : 'memory'
     } catch {
       saveState.value = 'error'

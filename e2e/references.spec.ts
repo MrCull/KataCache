@@ -105,7 +105,7 @@ test.describe('workspace journey', () => {
         await page.goto(`/solve/${challenge.meta.id}/${language}`)
         await expect(page.getByTestId('code-editor').locator('.view-lines')).toBeVisible()
         await setCode(page, challenge.references[language]!, challenge.meta.revision)
-        await page.getByTestId('submit').click()
+        await page.getByTestId('run-tests').click()
         const total = challenge.cases.length
         await expect(page.getByTestId('run-summary')).toContainText(`Passed ${total} of ${total} tests`, { timeout: 20_000 })
         await expect(page.getByTestId('run-summary')).toContainText('Score 100')

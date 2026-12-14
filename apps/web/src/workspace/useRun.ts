@@ -5,17 +5,15 @@ import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
 import { newRunId, runner, startRun, type RunHandle } from '../runner/session.ts'
 
-export type RunMode = 'examples' | 'submit'
-
 export type RunState =
   | { kind: 'idle' }
-  | { kind: 'preparing'; mode: RunMode }
-  | { kind: 'compiling'; mode: RunMode }
-  | { kind: 'running'; mode: RunMode; done: number; total: number }
-  | { kind: 'complete'; mode: RunMode; result: SuiteResult; best?: number; completion?: Completion }
-  | { kind: 'compile-error'; mode: RunMode; diagnostics: Diagnostic[] }
-  | { kind: 'cancelled'; mode: RunMode }
-  | { kind: 'failed'; mode: RunMode; message: string }
+  | { kind: 'preparing' }
+  | { kind: 'compiling' }
+  | { kind: 'running'; done: number; total: number }
+  | { kind: 'complete'; result: SuiteResult; best?: number; completion?: Completion }
+  | { kind: 'compile-error'; diagnostics: Diagnostic[] }
+  | { kind: 'cancelled' }
+  | { kind: 'failed'; message: string }
 
 export type RunLanguage = 'javascript' | 'typescript' | 'csharp'
 
@@ -37,49 +35,53 @@ function newAttemptId(): string {
 /**
  * The run state machine: idle → preparing → compiling → running → complete,
  * with distinct terminal states for compile errors, Stop and infrastructure faults.
+ * Every run tests every case and, once it finishes (complete or compile error), is
+ * graded and saved as an attempt (docs/decisions/2026-12-14-one-run-button.md).
  */
 export function useRun() {
   const state = shallowRef<RunState>({ kind: 'idle' })
   /** Source that produced the visible results (to flag stale results). */
   const resultSource = ref<string | null>(null)
+  /** Source of the last run that finished and was saved: running it again would only repeat the attempt. */
+  const savedSource = ref<string | null>(null)
   let handle: RunHandle | null = null
   let stopped = false
 
   const busy = () => ['preparing', 'compiling', 'running'].includes(state.value.kind)
 
   async function run(opts: {
-    mode: RunMode
     pack: ChallengePack
     packHash: string
     language: RunLanguage
     source: string
     compile: Compiler
-    /** Effort since the last record, saved with a submission. */
-    effort?: Effort
+    /** Effort since the last record, saved with the attempt. */
+    effort: Effort
     onRecorded?: (best: number) => void
   }) {
     if (busy()) return
-    const { mode, pack, source } = opts
+    const { pack, source } = opts
     stopped = false
     resultSource.value = source
-    const cases: TestCase[] = mode === 'examples' ? pack.cases.filter((c) => c.group === 'example') : pack.cases
+    const cases: TestCase[] = pack.cases
 
-    state.value = { kind: 'preparing', mode }
+    state.value = { kind: 'preparing' }
     let connection
     try {
       connection = await runner()
     } catch {
-      state.value = { kind: 'failed', mode, message: 'The code runner could not start. Check your connection and try again.' }
+      state.value = { kind: 'failed', message: 'The code runner could not start. Check your connection and try again.' }
       return
     }
-    if (stopped) return void (state.value = { kind: 'cancelled', mode })
+    if (stopped) return void (state.value = { kind: 'cancelled' })
 
     const compileError = async (diagnostics: Diagnostic[]) => {
-      state.value = { kind: 'compile-error', mode, diagnostics }
-      if (mode === 'submit') await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
+      state.value = { kind: 'compile-error', diagnostics }
+      savedSource.value = source
+      await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
     }
 
-    state.value = { kind: 'compiling', mode }
+    state.value = { kind: 'compiling' }
     // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
     let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp'>
     if (opts.language === 'csharp') {
@@ -90,13 +92,13 @@ export function useRun() {
       program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset, ...efCore } }
     } else {
       const { js, diagnostics } = await opts.compile()
-      if (stopped) return void (state.value = { kind: 'cancelled', mode })
+      if (stopped) return void (state.value = { kind: 'cancelled' })
       if (!js) return compileError(diagnostics)
       program = { language: 'javascript', source: js }
     }
 
     const reports: CaseReport[] = []
-    if (opts.language !== 'csharp') state.value = { kind: 'running', mode, done: 0, total: cases.length }
+    if (opts.language !== 'csharp') state.value = { kind: 'running', done: 0, total: cases.length }
     handle = startRun(
       connection,
       {
@@ -111,39 +113,36 @@ export function useRun() {
         if (outcome === 'returned') reports.push({ caseId, outcome, value: m.value, stdout, durationMs })
         else if (outcome === 'threw') reports.push({ caseId, outcome, error: m.error ?? '', stdout, durationMs })
         else reports.push({ caseId, outcome, stdout, durationMs })
-        state.value = { kind: 'running', mode, done: reports.length, total: cases.length }
+        state.value = { kind: 'running', done: reports.length, total: cases.length }
       },
     )
     const end = await handle.done
     handle = null
     if (end.kind === 'cancelled' || stopped) {
-      state.value = { kind: 'cancelled', mode }
+      state.value = { kind: 'cancelled' }
       return
     }
     if (end.kind === 'compileFailed') return compileError(end.diagnostics)
     if (end.kind === 'runFailed' && end.reason !== 'watchdog') {
-      state.value = { kind: 'failed', mode, message: FAILURE_TEXT[end.reason] }
+      state.value = { kind: 'failed', message: FAILURE_TEXT[end.reason] }
       return
     }
     if (end.kind === 'runFailed') {
-      state.value = { kind: 'failed', mode, message: FAILURE_TEXT.watchdog }
+      state.value = { kind: 'failed', message: FAILURE_TEXT.watchdog }
       return
     }
     // Grading happens here, in the trusted parent. Unreported cases count as not run (failed).
     const result = judgeSuite(pack.meta, cases, reports)
-    let recorded: Recorded | undefined
-    if (mode === 'submit') {
-      recorded = await record(opts, {
-        outcome: 'scored',
-        score: result.score,
-        passed: result.passed,
-        total: result.total,
-        cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
-      })
-    }
+    savedSource.value = source
+    const recorded = await record(opts, {
+      outcome: 'scored',
+      score: result.score,
+      passed: result.passed,
+      total: result.total,
+      cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
+    })
     state.value = {
       kind: 'complete',
-      mode,
       result,
       ...(recorded ? { best: recorded.best } : {}),
       ...(recorded?.completion ? { completion: recorded.completion } : {}),
@@ -151,7 +150,7 @@ export function useRun() {
   }
 
   async function record(
-    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; effort?: Effort; onRecorded?: (best: number) => void },
+    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; effort: Effort; onRecorded?: (best: number) => void },
     summary: Pick<Attempt, 'outcome' | 'score' | 'passed' | 'total' | 'cases'>,
   ): Promise<Recorded | undefined> {
     const attempt: Attempt = {
@@ -185,7 +184,8 @@ export function useRun() {
     stop()
     state.value = { kind: 'idle' }
     resultSource.value = null
+    savedSource.value = null
   }
 
-  return { state, resultSource, run, stop, clear, busy }
+  return { state, resultSource, savedSource, run, stop, clear, busy }
 }

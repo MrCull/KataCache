@@ -14,9 +14,9 @@ import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
-import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
+import { clearActivity, deleteDraft, getDraft, getProgress, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
-import { useRun, type RunMode } from '../workspace/useRun.ts'
+import { useRun } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
@@ -43,7 +43,7 @@ const best = ref<number | null>(null)
 const pane = ref<'problem' | 'code'>('problem')
 const problemRef = ref<InstanceType<typeof ProblemPane> | null>(null)
 const editorRef = ref<InstanceType<typeof CodeEditor> | InstanceType<typeof PlainEditor> | null>(null)
-const { state, resultSource, run, stop, clear, busy } = useRun()
+const { state, resultSource, savedSource, run, stop, clear, busy } = useRun()
 /** Active solve time (docs/decisions/2026-12-13-completion-stats.md). */
 const clock = activeClock()
 const next = shallowRef<IndexEntry | null>(null)
@@ -65,6 +65,9 @@ const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDra
 /** The case a problem report names: the first one that didn't pass in the visible results. */
 const failing = computed(() => (state.value.kind === 'complete' ? firstFailing(state.value.result.cases) : null))
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
+const exampleIds = computed(() => pack.value?.cases.filter((c) => c.group === 'example').map((c) => c.id) ?? [])
+/** This exact code has already been tested and saved: running it again would only repeat the attempt. */
+const unchanged = computed(() => savedSource.value === source.value)
 const modelUri = computed(() =>
   pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${EXTENSIONS[language.value] ?? 'js'}` : '',
 )
@@ -122,15 +125,12 @@ function chooseStyle(style: FunctionStyle) {
   if (next !== source.value) onChange(next)
 }
 
-function go(mode: RunMode) {
+function go() {
   const current = load.value
-  if (current.kind !== 'ready' || !runnable.value || busy()) return
+  if (current.kind !== 'ready' || !runnable.value || busy() || unchanged.value) return
   const editor = editorRef.value
   clock.tick()
-  const effort = { activeMs: clock.take(), runs: mode === 'examples' ? 1 : 0, submits: 0 }
-  if (mode === 'examples' && draftKey.value) void recordEffort(draftKey.value, effort).catch(() => undefined)
   void run({
-    mode,
     pack: current.pack,
     packHash: current.entry.pack,
     language: language.value,
@@ -139,7 +139,7 @@ function go(mode: RunMode) {
       if (editor && 'compile' in editor) return editor.compile()
       return { js: source.value, diagnostics: [] } // plain editor: JS runs as typed; TS needs the desktop editor (C# never gets here)
     },
-    ...(mode === 'submit' ? { effort } : {}),
+    effort: { activeMs: clock.take(), runs: 0 },
     onRecorded: (b) => {
       best.value = b
       void refreshStreak()
@@ -244,15 +244,21 @@ function switchLanguage(next: Language) {
       </template>
       <template v-else>
         <div class="toolbar" role="toolbar" aria-label="Run controls">
-          <!-- On phones these three sit in a bar fixed to the bottom of the screen, always in reach. -->
+          <!-- On phones these sit in a bar fixed to the bottom of the screen, always in reach. -->
           <span class="run-actions">
-          <button type="button" :disabled="busy()" data-testid="run-examples" aria-keyshortcuts="Control+Enter Meta+Enter" @click="go('examples')">
-            Run examples <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
-          </button>
-          <button type="button" :disabled="busy()" class="primary" data-testid="submit" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter" @click="go('submit')">
-            Submit <kbd aria-hidden="true">{{ shortcut('⇧↵') }}</kbd>
-          </button>
-          <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
+            <button
+              type="button"
+              :disabled="busy() || unchanged"
+              class="primary"
+              data-testid="run-tests"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              :aria-describedby="unchanged && !busy() ? 'run-hint' : undefined"
+              @click="go"
+            >
+              Run tests <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
+            </button>
+            <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
+            <span v-if="unchanged && !busy()" id="run-hint" class="run-hint" data-testid="run-hint">Change your code to run again</span>
           </span>
           <button type="button" :disabled="busy()" @click="reset">Reset</button>
           <FunctionStyleToggle :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
@@ -267,8 +273,7 @@ function switchLanguage(next: Language) {
           :value="source"
           :language="language"
           @change="onChange"
-          @run="go('examples')"
-          @submit="go('submit')"
+          @run="go"
         />
         <CodeEditor
           v-else
@@ -283,8 +288,7 @@ function switchLanguage(next: Language) {
           :csharp-ef-core="csharpNeedsEfCore(load.pack.meta)"
           class="editor"
           @change="onChange"
-          @run="go('examples')"
-          @submit="go('submit')"
+          @run="go"
         />
         <!-- Below the editor, on one line of fixed height: the status changes as you type and must never move the code. -->
         <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">{{ saveText }}</p>
@@ -296,6 +300,7 @@ function switchLanguage(next: Language) {
             :stale="stale"
             :source="source"
             :banned="banned"
+            :examples="exampleIds"
             @reveal="reveal"
             @add-using="addUsing"
           >
@@ -361,9 +366,9 @@ function switchLanguage(next: Language) {
   .workspace .pane-hidden {
     display: none;
   }
-  /* Run, Submit and Stop: fixed to the bottom on a solid bar, so they never scroll away. */
+  /* Run tests and Stop: fixed to the bottom on a solid bar, so they never scroll away. */
   .workspace {
-    padding-bottom: 4.5rem;
+    padding-bottom: 6rem;
   }
   .run-actions {
     position: fixed;
@@ -372,7 +377,7 @@ function switchLanguage(next: Language) {
     bottom: 0;
     z-index: 6;
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: 1fr auto;
     gap: 0.5rem;
     padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
     background: var(--bg);
@@ -384,6 +389,15 @@ function switchLanguage(next: Language) {
   .run-actions kbd {
     display: none;
   }
+  .run-hint {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
+  }
+}
+.run-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 .ws-header {
   grid-area: header;

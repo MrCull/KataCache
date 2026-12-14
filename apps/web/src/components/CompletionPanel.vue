@@ -35,10 +35,6 @@ defineEmits<{ compare: [] }>()
         <dd data-testid="solve-runs">{{ completion.runs }}</dd>
       </div>
       <div>
-        <dt>Submits</dt>
-        <dd data-testid="solve-submits">{{ completion.submits }}</dd>
-      </div>
-      <div>
         <dt>Language</dt>
         <dd>{{ languageName }}</dd>
       </div>

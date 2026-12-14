@@ -14,7 +14,7 @@ const props = defineProps<{
   /** C#: whether the harness compiles against EF Core (query labs). */
   csharpEfCore?: boolean
 }>()
-const emit = defineEmits<{ change: [value: string]; run: []; submit: []; ready: [] }>()
+const emit = defineEmits<{ change: [value: string]; run: []; ready: [] }>()
 
 const container = ref<HTMLDivElement>()
 const loading = ref(true)
@@ -61,7 +61,7 @@ onMounted(async () => {
   })
   const { KeyMod, KeyCode } = monaco
   editor.value.addCommand(KeyMod.CtrlCmd | KeyCode.Enter, () => emit('run'))
-  editor.value.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () => emit('submit'))
+  editor.value.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () => emit('run')) // the old Submit shortcut
   loading.value = false
   emit('ready')
   if (props.language === 'csharp' && props.csharpHarness) {

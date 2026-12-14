@@ -25,7 +25,7 @@ test('pick a language, use a hint, solve, and see the tag, the streak and the th
   await expect(page.getByTestId('hints').getByRole('listitem')).toHaveCount(1)
 
   await setCode(page, reference)
-  await page.getByTestId('submit').click()
+  await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('completion')).toContainText('Solved!')
   await expect(page.getByTestId('completion').getByTestId('tag-hint')).toHaveText('Hint used')
   await expect(page.getByTestId('day-streak')).toHaveAccessibleName('Day streak: 1 day')

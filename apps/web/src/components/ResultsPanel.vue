@@ -5,8 +5,19 @@ import type { RunState } from '../workspace/useRun.ts'
 import DatasetTables from './query/DatasetTables.vue'
 import ResultRows from './query/ResultRows.vue'
 
-/** `query` (query labs) shows datasets and rows as tables instead of JSON. */
-const props = defineProps<{ state: RunState; parameters: Parameter[]; query?: QueryEntry | undefined; stale: boolean; source: string; banned: readonly string[] }>()
+/**
+ * `query` (query labs) shows datasets and rows as tables instead of JSON.
+ * `examples` are the ids of the cases the Problem tab shows: they're listed first, apart from the rest.
+ */
+const props = defineProps<{
+  state: RunState
+  parameters: Parameter[]
+  query?: QueryEntry | undefined
+  stale: boolean
+  source: string
+  banned: readonly string[]
+  examples: readonly string[]
+}>()
 const emit = defineEmits<{ reveal: [line: number, column: number]; addUsing: [namespace: string] }>()
 
 /** One "Add using" button per missing namespace, on the first error it would fix. */
@@ -31,9 +42,16 @@ const VERDICT_TEXT: Record<CaseVerdict['verdict'], string> = {
   'not-run': 'Not run',
 }
 
-const firstFailure = computed(() =>
-  props.state.kind === 'complete' ? props.state.result.cases.findIndex((c) => c.verdict !== 'passed') : -1,
-)
+const groups = computed(() => {
+  if (props.state.kind !== 'complete') return []
+  const cases = props.state.result.cases
+  return [
+    { label: 'Examples', cases: cases.filter((c) => props.examples.includes(c.caseId)) },
+    { label: 'More tests', cases: cases.filter((c) => !props.examples.includes(c.caseId)) },
+  ].filter((g) => g.cases.length > 0)
+})
+/** The first failing case, opened so the learner sees why: examples come first, as listed. */
+const firstFailure = computed(() => groups.value.flatMap((g) => g.cases).find((c) => c.verdict !== 'passed')?.caseId)
 const show = (v: unknown) => JSON.stringify(v)
 </script>
 
@@ -44,11 +62,11 @@ const show = (v: unknown) => JSON.stringify(v)
       These results are for an earlier edit.
     </p>
 
-    <p v-if="state.kind === 'idle'" class="muted">Run the examples to check your approach, then submit all tests.</p>
+    <p v-if="state.kind === 'idle'" class="muted">Run the tests to check your code. Every run is scored and saved.</p>
     <p v-else-if="state.kind === 'preparing'" role="status">Starting the runner…</p>
     <p v-else-if="state.kind === 'compiling'" role="status">Checking your code…</p>
     <p v-else-if="state.kind === 'running'" role="status">
-      Running… {{ state.done }} of {{ state.total }} {{ state.mode === 'examples' ? 'examples' : 'tests' }}
+      Running… {{ state.done }} of {{ state.total }} tests
     </p>
     <p v-else-if="state.kind === 'cancelled'" role="status" data-testid="run-cancelled">
       Stopped. Your code is unchanged and nothing was scored.
@@ -73,19 +91,17 @@ const show = (v: unknown) => JSON.stringify(v)
       <p class="summary" data-testid="run-summary">
         <strong :class="state.result.passed === state.result.total ? 'status-ok' : 'status-bad'">
           {{ state.result.passed === state.result.total ? '✓' : '✗' }}
-          Passed {{ state.result.passed }} of {{ state.result.total }}
-          {{ state.mode === 'examples' ? 'examples' : 'tests' }}
+          Passed {{ state.result.passed }} of {{ state.result.total }} tests
         </strong>
-        <span v-if="state.mode === 'submit'"> · Score {{ state.result.score }}</span>
-        <span v-if="state.mode === 'submit' && state.best !== undefined"> · Your best {{ state.best }}</span>
+        <span> · Score {{ state.result.score }}</span>
+        <span v-if="state.best !== undefined"> · Your best {{ state.best }}</span>
       </p>
       <slot name="solved" />
-      <p v-if="state.mode === 'examples' && state.result.passed === state.result.total" class="muted">
-        Examples pass. Submit to run the full test suite.
-      </p>
+      <template v-for="g in groups" :key="g.label">
+      <h3 class="group">{{ g.label }}</h3>
       <ol class="cases">
-        <li v-for="(c, i) in state.result.cases" :key="c.caseId" :data-testid="`case-${c.caseId}`">
-          <details :open="i === firstFailure">
+        <li v-for="c in g.cases" :key="c.caseId" :data-testid="`case-${c.caseId}`">
+          <details :open="c.caseId === firstFailure">
             <summary>
               <span :class="c.verdict === 'passed' ? 'status-ok' : 'status-bad'">{{ c.verdict === 'passed' ? '✓' : '✗' }}</span>
               {{ VERDICT_TEXT[c.verdict] }} — <code>{{ c.caseId }}</code>
@@ -131,6 +147,7 @@ const show = (v: unknown) => JSON.stringify(v)
           </details>
         </li>
       </ol>
+      </template>
     </template>
   </section>
 </template>
@@ -147,6 +164,12 @@ const show = (v: unknown) => JSON.stringify(v)
   background: var(--surface);
   border-left: 4px solid var(--accent);
   padding: 0.25rem 0.5rem;
+}
+.group {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0.75rem 0 0.25rem;
 }
 .cases {
   list-style: none;

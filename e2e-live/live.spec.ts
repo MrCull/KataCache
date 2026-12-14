@@ -17,7 +17,7 @@ for (const [language, reference] of Object.entries(references)) {
     await page.goto(`/solve/pair-sum/${language}`)
     await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
     await setCode(page, reference)
-    await page.getByTestId('submit').click()
+    await page.getByTestId('run-tests').click()
     // The first C# run downloads .NET and Roslyn.
     await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 90_000 })
   })

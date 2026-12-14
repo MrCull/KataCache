@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { entry, testRouter } from '../test/harness.ts'
 import CompletionPanel from './CompletionPanel.vue'
 
-const completion = { activeMs: 125_000, runs: 3, submits: 1, firstPass: true, personalBest: true, fastestMs: 125_000, repeat: false, hintUsed: true, solutionRevealed: false }
+const completion = { activeMs: 125_000, runs: 3, firstPass: true, personalBest: true, fastestMs: 125_000, repeat: false, hintUsed: true, solutionRevealed: false }
 
 describe('solved panel', () => {
   it('offers the next challenge, the other languages and the reference', async () => {
@@ -41,6 +41,5 @@ describe('solved panel', () => {
     })
     expect(w.text()).toContain('Solved again')
     expect(w.text()).toContain('These are your stats from when you first solved it.')
-    expect(w.get('[data-testid=solve-submits]').text()).toBe('1')
   })
 })
