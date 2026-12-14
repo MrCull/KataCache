@@ -15,6 +15,7 @@ import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, reques
 import { useRun, type RunMode } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
+import { rememberOpened } from '../shell/lastOpened.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
 import { runner } from '../runner/session.ts'
@@ -85,6 +86,7 @@ async function open() {
     clock.restart()
     if (runnable.value) {
       void setSetting('preferredLanguage', props.language)
+      void rememberOpened({ id: entry.id, language: props.language as Language, title: entry.title })
       void runner().catch(() => undefined) // warm the runner while the learner reads
       void requestPersistence()
     }
