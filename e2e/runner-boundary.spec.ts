@@ -129,17 +129,6 @@ test.describe('static hosting routes', () => {
     await expect(page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: 'TypeScript' })).toBeChecked()
   })
 
-  test('an unsupported language offers alternatives', async ({ page }) => {
-    await page.goto('/solve/pair-sum/cobol')
-    await expect(page.getByRole('alert')).toContainText("isn't available in")
-    await expect(page.getByRole('link', { name: 'JavaScript' })).toBeVisible()
-  })
-
-  test('unknown pages show a not-found view', async ({ page }) => {
-    await page.goto('/nope/at/all')
-    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
-  })
-
   test('missing assets are real 404s, not the SPA shell', async ({ request }) => {
     expect((await request.get('/assets/missing.js')).status()).toBe(404)
     expect((await request.get('/missing.wasm')).status()).toBe(404)

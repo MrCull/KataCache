@@ -32,4 +32,15 @@ describe('solved panel', () => {
     await w.get('[data-testid=compare-reference]').trigger('click')
     expect(w.emitted('compare')).toHaveLength(1)
   })
+
+  it("says Solved again, with the first solve's stats, when the code was already solved", async () => {
+    const router = await testRouter('/solve/pair-sum/javascript')
+    const w = mount(CompletionPanel, {
+      props: { completion: { ...completion, repeat: true }, language: 'javascript', languageName: 'JavaScript', next: null, challengeId: 'pair-sum', otherLanguages: [] },
+      global: { plugins: [router] },
+    })
+    expect(w.text()).toContain('Solved again')
+    expect(w.text()).toContain('These are your stats from when you first solved it.')
+    expect(w.get('[data-testid=solve-submits]').text()).toBe('1')
+  })
 })

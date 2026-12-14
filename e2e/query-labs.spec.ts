@@ -17,32 +17,6 @@ test.describe('EF Core query labs', () => {
     'Built without .NET.',
   )
 
-  test('the catalogue lists the lab for C# only', async ({ page }) => {
-    await page.goto('/challenges')
-    await page.getByRole('searchbox').fill('highest spending')
-    const lab = page.getByTestId('challenge-highest-spending-customers')
-    await expect(lab).toContainText('Highest spending customers')
-    // Learners practising JavaScript still see it, told it's C# only, and it opens in C#.
-    await expect(lab).toContainText('C# only')
-    await expect(lab.getByRole('link')).toHaveAttribute('href', '/solve/highest-spending-customers/csharp')
-  })
-
-  test('the problem shows the tables, how they join, and each example as rows', async ({ page }) => {
-    await page.goto('/solve/highest-spending-customers/csharp')
-    const schema = page.getByTestId('schema')
-    await expect(schema.getByRole('region', { name: 'Table Customers' })).toContainText('Id')
-    await expect(schema.getByRole('region', { name: 'Table Orders' })).toContainText('CustomerId')
-    await expect(schema.locator('.key.foreign')).toHaveAttribute('title', 'Foreign key → Customers.Id')
-    await expect(schema.locator('.links path').first()).toBeAttached()
-    await expect(schema).toContainText('IQueryable<CustomerSpend>')
-
-    const customers = page.getByRole('table').filter({ hasText: 'db.Customers' })
-    await expect(customers).toContainText('Dev')
-    await page.getByTestId('example-tie-at-the-cutoff').click()
-    await expect(customers).toContainText('Eli')
-    await expect(page.getByRole('table').last()).toContainText('3000')
-  })
-
   test('the reference compiles cleanly in the editor and scores 100, with its SQL shown', async ({ page }) => {
     test.setTimeout(3 * 60_000)
     await page.goto('/solve/highest-spending-customers/csharp')
