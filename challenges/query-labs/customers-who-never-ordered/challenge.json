@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "customers-who-never-ordered",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Customers who never ordered",
+  "summary": "Find rows with no related rows: an anti-join in EF Core.",
+  "aliases": [
+    "not exists",
+    "anti join"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "ef-core",
+    "anti-joins",
+    "filtering"
+  ],
+  "icon": "user-x",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "customersWhoNeverOrdered",
+    "model": "store-v1",
+    "returns": "CustomerSummary"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

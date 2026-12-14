@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "revenue-by-category",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Revenue by category",
+  "summary": "Group paid order lines by product category and total them.",
+  "aliases": [
+    "group by sum"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "ef-core",
+    "grouping",
+    "joins"
+  ],
+  "icon": "chart-column",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "revenueByCategory",
+    "model": "store-v1",
+    "returns": "CategoryRevenue"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

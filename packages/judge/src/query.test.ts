@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { codecsFor, entryParameters, validateCases, validateMeta, type ChallengeMeta, type TestCase } from './challenge.ts'
 import { csharpHarness, csharpNeedsEfCore } from './csharp.ts'
+import { queryLabSource, validateDataset } from './query.ts'
 import { judgeSuite } from './judge.ts'
 import { starterFor } from './starters.ts'
 
@@ -120,5 +121,42 @@ describe('query lab C#', () => {
     expect(harness).toContain('PRAGMA query_only = 1')
     expect(harness).toContain('new Learner.Solution().HighestSpenders(db)')
     expect(csharpNeedsEfCore(lab)).toBe(true)
+  })
+})
+
+describe('store-v1 datasets', () => {
+  const store = () => ({
+    customers: [{ id: 1, name: 'Ada', city: 'Bath' }],
+    products: [{ id: 1, name: 'Atlas', category: 'Books', pricePence: 500 }],
+    orders: [{ id: 1, customerId: 1, status: 'Paid' }],
+    orderLines: [{ id: 1, orderId: 1, productId: 1, quantity: 2, unitPricePence: 450 }],
+  })
+  const check = (edit: (d: ReturnType<typeof store>) => void) => {
+    const d = store()
+    edit(d)
+    return validateDataset('store-v1', d, '$')
+  }
+  it('accepts a valid store, and an empty one', () => {
+    expect(check(() => {})).toBeNull()
+    expect(validateDataset('store-v1', { customers: [], products: [], orders: [], orderLines: [] }, '$')).toBeNull()
+  })
+  it('rejects missing tables, unknown tables and unknown columns', () => {
+    expect(validateDataset('store-v1', { customers: [] }, '$')).toBe('$.products: expected an array')
+    expect(check((d) => Object.assign(d, { shelves: [] }))).toBe('$.shelves: is not a known table')
+    expect(check((d) => Object.assign(d.customers[0]!, { age: 3 }))).toBe('$.customers[0].age: is not a known column')
+  })
+  it('rejects bad values: statuses, quantities below one, empty names', () => {
+    expect(check((d) => (d.orders[0]!.status = 'Lost'))).toBe('$.orders[0].status: is missing or invalid')
+    expect(check((d) => (d.orderLines[0]!.quantity = 0))).toBe('$.orderLines[0].quantity: is missing or invalid')
+    expect(check((d) => (d.products[0]!.name = ''))).toBe('$.products[0].name: is missing or invalid')
+  })
+  it('rejects duplicate keys and foreign keys with no row', () => {
+    expect(check((d) => d.customers.push({ id: 1, name: 'Bea', city: 'York' }))).toBe('$.customers[1].id: 1 is duplicated')
+    expect(check((d) => (d.orderLines[0]!.productId = 9))).toBe('$.orderLines[0].productId: no row in Products has id 9')
+  })
+  it('seeds every table in the harness', () => {
+    const source = queryLabSource('store-v1', 'CategoryRevenue')
+    for (const set of ['Customers', 'Products', 'Orders', 'OrderLines']) expect(source).toContain(`db.${set}.Add(`)
+    expect(source).toContain('Enum.Parse<OrderStatus>')
   })
 })
