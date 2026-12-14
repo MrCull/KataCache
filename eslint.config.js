@@ -28,4 +28,9 @@ export default tseslint.config(
       'no-restricted-properties': ['error', { property: 'innerHTML', message: 'Use textContent or a sanitised renderer.' }, { property: 'outerHTML', message: 'Use textContent.' }],
     },
   },
+  {
+    // The runner defines these helper classes for every learner and reference solution.
+    files: ['challenges/**/*.js'],
+    languageOptions: { globals: { ListNode: 'readonly', TreeNode: 'readonly' } },
+  },
 )

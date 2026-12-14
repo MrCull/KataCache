@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "next-warmer-day",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Next warmer day",
+  "summary": "For each day, count how many days you must wait for a warmer one.",
+  "aliases": [
+    "daily temperatures",
+    "next greater element",
+    "monotonic stack"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "stacks",
+    "arrays"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "daysUntilWarmer",
+    "parameters": [
+      {
+        "name": "temperatures",
+        "type": "int32[]"
+      }
+    ],
+    "returns": "int32[]"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
