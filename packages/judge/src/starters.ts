@@ -1,4 +1,5 @@
 import type { ChallengeMeta, Language } from './challenge.ts'
+import { queryModel } from './query.ts'
 import { csType, parseType, tsType, type ValueType } from './types.ts'
 
 
@@ -46,6 +47,13 @@ export const CS_TODO = `throw new NotImplementedException(); ${TODO}`
 
 /** Starter code for one language in one style, generated from the signature. */
 export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
+  if (meta.entry.kind === 'query') {
+    // Query labs are C# only (validateMeta enforces it), so every language gets the C# starter.
+    // LINQ's IQueryable operators live in System.Linq.
+    const { name, model, returns } = meta.entry
+    const header = `using System;\nusing System.Linq;\n\npublic IQueryable<${returns}> ${pascal(name)}(${queryModel(model).context} db)`
+    return style === 'arrow' ? `${header} =>\n    ${CS_TODO}\n` : `${header}\n{\n    ${TODO}\n}\n`
+  }
   const { name, parameters, returns } = meta.entry
   if (language === 'csharp') {
     const header = `using System;\n\npublic ${csType(t(returns))} ${pascal(name)}(${parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')})`

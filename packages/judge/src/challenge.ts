@@ -1,3 +1,4 @@
+import { checkRows, queryModel, QUERY_MODELS, type QueryModelId } from './query.ts'
 import { isNamespace } from './usings.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
 
@@ -5,7 +6,7 @@ export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
 export type Language = (typeof LANGUAGES)[number]
 export const DIFFICULTIES = ['warm-up', 'easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
-export const TRACKS = ['algorithms'] as const
+export const TRACKS = ['algorithms', 'query-labs'] as const
 export type Track = (typeof TRACKS)[number]
 export const COMPARATORS = ['exact'] as const
 export type ComparatorKind = (typeof COMPARATORS)[number]
@@ -13,6 +14,15 @@ export const CASE_GROUPS = ['example', 'submit'] as const
 export type CaseGroup = (typeof CASE_GROUPS)[number]
 
 export type Parameter = { name: string; type: string }
+
+/** A function over plain values: every algorithms challenge. */
+export type FunctionEntry = { kind: 'function'; name: string; parameters: Parameter[]; returns: string }
+/**
+ * An EF Core query lab (C# only): the learner's method takes the model's
+ * DbContext and returns `IQueryable<returns>`, where `returns` is one of the
+ * model's DTOs. Each case's single argument is a dataset to seed. See query.ts.
+ */
+export type QueryEntry = { kind: 'query'; name: string; model: QueryModelId; returns: string }
 
 export type ChallengeMeta = {
   schemaVersion: 1
@@ -25,7 +35,7 @@ export type ChallengeMeta = {
   difficulty: Difficulty
   topics: string[]
   languages: Language[]
-  entry: { kind: 'function'; name: string; parameters: Parameter[]; returns: string }
+  entry: FunctionEntry | QueryEntry
   comparison: { kind: ComparatorKind }
   /** C# namespaces learners may not use here, e.g. `System.Linq` for "implement it yourself". */
   bannedNamespaces?: string[]
@@ -105,9 +115,20 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
   } else c.add('$.languages', 'must be an array')
 
   const entry = value.entry
-  if (isRec(entry)) {
+  if (isRec(entry) && entry.kind === 'query') {
+    c.keys('$.entry', entry, ['kind', 'name', 'model', 'returns'])
+    c.string('$.entry.name', entry.name, { max: 64, pattern: IDENT })
+    if (c.oneOf('$.entry.model', entry.model, QUERY_MODELS)) {
+      if (typeof entry.returns !== 'string' || !Object.hasOwn(queryModel(entry.model).dtos, entry.returns))
+        c.add('$.entry.returns', `must be one of ${Object.keys(queryModel(entry.model).dtos).join(', ')}`)
+    }
+    if (Array.isArray(value.languages) && (value.languages.length !== 1 || value.languages[0] !== 'csharp'))
+      c.add('$.languages', 'must be ["csharp"] for a query lab')
+    if (value.track !== 'query-labs') c.add('$.track', 'must be "query-labs" for a query lab')
+  } else if (isRec(entry)) {
     c.keys('$.entry', entry, ['kind', 'name', 'parameters', 'returns'])
-    if (entry.kind !== 'function') c.add('$.entry.kind', 'must be "function"')
+    if (entry.kind !== 'function') c.add('$.entry.kind', 'must be "function" or "query"')
+    if (value.track === 'query-labs') c.add('$.track', 'is only for query labs')
     c.string('$.entry.name', entry.name, { max: 64, pattern: IDENT })
     if (Array.isArray(entry.parameters)) {
       const names = new Set<string>()
@@ -158,8 +179,9 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
 export function validateCases(value: unknown, meta: ChallengeMeta): { cases: TestCase[] | null; problems: Problem[] } {
   const c = new Collector()
   if (!Array.isArray(value)) return { cases: null, problems: [{ path: '$', message: 'must be an array' }] }
-  const paramTypes = meta.entry.parameters.map((p) => parseType(p.type) as ValueType)
-  const returnType = parseType(meta.entry.returns) as ValueType
+  const { entry } = meta
+  const paramTypes = entry.kind === 'function' ? entry.parameters.map((p) => parseType(p.type) as ValueType) : []
+  const returnType = entry.kind === 'function' ? (parseType(entry.returns) as ValueType) : null
   const ids = new Set<string>()
   let examples = 0
   value.forEach((tc, i) => {
@@ -171,6 +193,16 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
       ids.add(tc.id)
     }
     if (c.oneOf(`${path}.group`, tc.group, CASE_GROUPS) && tc.group === 'example') examples++
+    if (entry.kind === 'query') {
+      if (!Array.isArray(tc.args) || tc.args.length !== 1) c.add(`${path}.args`, 'must be an array of 1 dataset')
+      else {
+        const problem = queryModel(entry.model).validate(tc.args[0], `${path}.args[0]`)
+        if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
+      }
+      const problem = checkRows(entry.model, entry.returns, tc.expected, `${path}.expected`)
+      if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
+      return
+    }
     if (!Array.isArray(tc.args) || tc.args.length !== paramTypes.length) {
       c.add(`${path}.args`, `must be an array of ${paramTypes.length} arguments`)
     } else {
@@ -179,7 +211,7 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
         if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
       })
     }
-    const problem = checkValue(returnType, tc.expected, `${path}.expected`)
+    const problem = checkValue(returnType!, tc.expected, `${path}.expected`)
     if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
   })
   if (examples < 2) c.add('$', 'needs at least two cases in the "example" group')
@@ -187,8 +219,14 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
   return { cases: c.problems.length ? null : (value as TestCase[]), problems: c.problems }
 }
 
+/** The arguments each case passes, by name, for showing results. A query lab passes one dataset. */
+export function entryParameters(meta: ChallengeMeta): Parameter[] {
+  return meta.entry.kind === 'query' ? [{ name: 'dataset', type: meta.entry.model }] : meta.entry.parameters
+}
+
 /** How each argument and the result cross into the learner's code. */
 export function codecsFor(meta: ChallengeMeta): { params: Codec[]; returns: Codec } {
+  if (meta.entry.kind === 'query') return { params: ['json'], returns: 'json' }
   return {
     params: meta.entry.parameters.map((p) => codecOf(parseType(p.type) as ValueType)),
     returns: codecOf(parseType(meta.entry.returns) as ValueType),
@@ -197,6 +235,7 @@ export function codecsFor(meta: ChallengeMeta): { params: Codec[]; returns: Code
 
 /** Ambient TypeScript declarations for the helper classes this challenge uses ('' if none). */
 export function declarationsFor(meta: ChallengeMeta): string {
+  if (meta.entry.kind === 'query') return ''
   const types = [...meta.entry.parameters.map((p) => p.type), meta.entry.returns].map((t) => parseType(t) as ValueType)
   return helpersFor(types)
     .map((h) => HELPER_DECLARATIONS[h])

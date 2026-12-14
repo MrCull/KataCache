@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { LANGUAGES, csharpHarness, declarationsFor, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
+import { LANGUAGES, csharpHarness, csharpNeedsEfCore, entryParameters, declarationsFor, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
 import { findEntry, loadIndex, loadPack, nextChallenge, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import ProblemPane from '../components/ProblemPane.vue'
 import NamespaceMenu from '../components/NamespaceMenu.vue'
@@ -234,6 +234,7 @@ function switchLanguage(next: Language) {
           :declarations="declarationsFor(load.pack.meta)"
           :banned-namespaces="banned"
           :csharp-harness="language === 'csharp' ? csharpHarness(load.pack.meta) : undefined"
+          :csharp-ef-core="csharpNeedsEfCore(load.pack.meta)"
           class="editor"
           @change="onChange"
           @run="go('examples')"
@@ -244,7 +245,7 @@ function switchLanguage(next: Language) {
         <div aria-live="polite" class="results-wrap">
           <ResultsPanel
             :state="state"
-            :parameters="load.pack.meta.entry.parameters"
+            :parameters="entryParameters(load.pack.meta)"
             :stale="stale"
             :source="source"
             :banned="banned"

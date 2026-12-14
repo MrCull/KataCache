@@ -37,14 +37,16 @@ export function levelOrderDepth(values: unknown[]): number {
 /** Lists longer, or trees deeper, than the recursion budget, as "case: path is N deep". */
 export function overBudget(challenge: LoadedChallenge): string[] {
   const out: string[] = []
-  const types = challenge.meta.entry.parameters.map((p) => parseType(p.type) as ValueType)
-  const returns = parseType(challenge.meta.entry.returns) as ValueType
+  const { entry } = challenge.meta
+  if (entry.kind === 'query') return out
+  const types = entry.parameters.map((p) => parseType(p.type) as ValueType)
+  const returns = parseType(entry.returns) as ValueType
   const measure = (type: ValueType, value: unknown) =>
     type.kind === 'list' ? (value as unknown[]).length : type.kind === 'tree' ? levelOrderDepth(value as unknown[]) : 0
   for (const tc of challenge.cases) {
     types.forEach((t, i) => {
       const n = measure(t, tc.args[i])
-      if (n > RECURSION_BUDGET) out.push(`${tc.id}: argument ${challenge.meta.entry.parameters[i]!.name} is ${n} deep`)
+      if (n > RECURSION_BUDGET) out.push(`${tc.id}: argument ${entry.parameters[i]!.name} is ${n} deep`)
     })
     const n = measure(returns, tc.expected)
     if (n > RECURSION_BUDGET) out.push(`${tc.id}: expected result is ${n} deep`)
@@ -109,9 +111,11 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     } else {
       const banned = findBannedUse(source, challenge.meta.bannedNamespaces ?? [])
       if (banned) lines.push({ level: 'error', message: `${id}: C# reference uses ${banned.namespace} (line ${banned.line}), which this challenge bans` })
-      lines.push({ level: 'skip', message: `${id}: C# reference not run (C# runtime checks arrive with the .NET pipeline)` })
+      lines.push({ level: 'skip', message: `${id}: C# reference runs in challenge:check:csharp (needs the .NET SDK)` })
     }
   }
+  // Query labs are C# only: their starters, references and checks/*.cs all run in challenge:check:csharp.
+  if (challenge.meta.entry.kind === 'query') return lines
 
   // Generated starters, in every style, must compile but must not already solve the problem.
   for (const { style, label: name } of FUNCTION_STYLES.typescript) {

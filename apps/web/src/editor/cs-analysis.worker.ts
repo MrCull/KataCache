@@ -14,22 +14,28 @@ type Exports = {
   }
 }
 
+/** `efCore` (query labs) also analyses against EF Core's references, loaded on first use. */
 export type AnalysisRequest =
-  | { id: number; kind: 'diagnostics'; harness: string; source: string; lineOffset: number }
-  | { id: number; kind: 'complete'; harness: string; source: string; lineOffset: number; line: number; column: number }
+  | { id: number; kind: 'diagnostics'; harness: string; efCore: boolean; source: string; lineOffset: number }
+  | { id: number; kind: 'complete'; harness: string; efCore: boolean; source: string; lineOffset: number; line: number; column: number }
 export type AnalysisReply = { id: number; ok: true; result: unknown } | { id: number; ok: false; error: string }
 
 const base = new URL('/dotnet/', self.location.origin)
 let runtime: Promise<Exports> | null = null
+let efCore: Promise<void> | null = null
+
+async function addReferences(exports: Exports, list: string) {
+  const names = (await (await fetch(new URL(`refs/${list}`, base))).json()) as string[]
+  const images = await Promise.all(names.map(async (n) => new Uint8Array(await (await fetch(new URL(`refs/${n}`, base))).arrayBuffer())))
+  for (const image of images) exports.CSharpAnalysis.AddReference(image)
+}
 
 async function load(): Promise<Exports> {
   const { dotnet } = (await import(/* @vite-ignore */ new URL('_framework/dotnet.js', base).href)) as {
     dotnet: { create(): Promise<{ getAssemblyExports(name: string): Promise<Exports> }> }
   }
   const exports = await (await dotnet.create()).getAssemblyExports('CSharpAnalysis.dll')
-  const names = (await (await fetch(new URL('refs/refs.json', base))).json()) as string[]
-  const images = await Promise.all(names.map(async (n) => new Uint8Array(await (await fetch(new URL(`refs/${n}`, base))).arrayBuffer())))
-  for (const image of images) exports.CSharpAnalysis.AddReference(image)
+  await addReferences(exports, 'refs.json')
   return exports
 }
 
@@ -37,7 +43,9 @@ self.onmessage = async (event: MessageEvent<AnalysisRequest>) => {
   const request = event.data
   const reply = (m: AnalysisReply) => self.postMessage(m)
   try {
-    const { CSharpAnalysis: api } = await (runtime ??= load())
+    const exports = await (runtime ??= load())
+    if (request.efCore) await (efCore ??= addReferences(exports, 'efcore.json'))
+    const api = exports.CSharpAnalysis
     const json =
       request.kind === 'diagnostics'
         ? api.Diagnostics(request.harness, request.source, request.lineOffset)

@@ -30,13 +30,25 @@ To stop learners using a namespace (for example, "implement it without LINQ"), a
 
 Content is also reviewed against [CODING_STANDARDS.md](../CODING_STANDARDS.md#challenge-content): originality, a complete contract, bounds that match the tests, and honest promises.
 
+## Query labs (EF Core)
+
+A query lab lives under `challenges/query-labs/<id>/`, is C# only, and has a `query` entry instead of a function signature:
+
+```json
+"entry": { "kind": "query", "name": "highestSpenders", "model": "shop-v1", "returns": "CustomerSpend" }
+```
+
+The learner writes `public IQueryable<CustomerSpend> HighestSpenders(ShopContext db)`. Models and their result types are defined, and reviewed, in `packages/judge/src/query.ts`. Each case's `args` is one dataset for the model (for `shop-v1`: `{ "customers": [{ "id", "name" }], "orders": [{ "id", "customerId", "status", "totalPence" }] }`) and `expected` is the rows in order, as objects with camelCase keys. A case passes when EF Core's own query ran as exactly one `SELECT` and returned those rows; every case shows the learner the SQL.
+
+Put the mistakes learners make in `checks/wrong-*.cs` and other correct queries in `checks/accepted-*.cs`, written like a learner's code. `npm run challenge:check:csharp` runs them. Vary insertion order in the datasets, and include an empty result.
+
 ## Rules the checker enforces
 
 - `id` is kebab-case and matches the folder name. The folder sits under its `track`.
 - Unknown fields are errors, so a typo can't pass silently.
 - Every case argument and expected value is checked against the signature (see Value types below).
 - Markdown must not contain raw HTML.
-- Every reference solution must pass every case. The generated starter must *not* pass every case. Each `checks/wrong-*.js` must fail at least one case, and each `checks/accepted-*.js` (another correct approach, such as the natural recursive one) must pass every case.
+- Every reference solution must pass every case. The generated starter must *not* pass every case. Each `checks/wrong-*.js` or `checks/wrong-*.cs` must fail at least one case, and each `checks/accepted-*.js` or `checks/accepted-*.cs` (another correct approach, such as the natural recursive one) must pass every case.
 - No list or tree in a case may be longer or deeper than 1,000 (the recursion budget).
 - `provenance` is `original`, or `adapted` with an `https://` source and notes. The licence must be MIT or CC-BY-4.0. Never copy text, examples or tests from interview sites.
 
@@ -62,6 +74,6 @@ npm run challenge:check -- --id pair-sum # one challenge
 npm run content:build                    # what the web app loads (also part of npm run build)
 ```
 
-JavaScript and TypeScript references run on QuickJS, the same engine learners' code runs on in the browser. TypeScript is strictly type-checked first. C# references are listed but not run until the .NET pipeline lands.
+JavaScript and TypeScript references run on QuickJS, the same engine learners' code runs on in the browser. TypeScript is strictly type-checked first. C# references and C# checks run with `npm run challenge:check:csharp`, which needs the .NET SDK.
 
 For large or structured cases, generate the JSON with the helpers in `packages/content/src/cases.ts`: `encodeTree`, `chainTree`, `fullTree`, and `seededInts` for reproducible random data. Don't hand-write a 1,000-node tree.

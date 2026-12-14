@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "highest-spending-customers",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Highest spending customers",
+  "summary": "Write an EF Core query for the three customers who have paid the most.",
+  "aliases": [
+    "top customers by spend"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "ef-core",
+    "linq",
+    "grouping"
+  ],
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "highestSpenders",
+    "model": "shop-v1",
+    "returns": "CustomerSpend"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

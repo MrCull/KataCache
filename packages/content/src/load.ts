@@ -21,6 +21,9 @@ export type LoadedChallenge = {
   wrong: { file: string; source: string }[]
   /** Other correct JS solutions (e.g. the natural recursive one) that must also pass every case. */
   accepted: { file: string; source: string }[]
+  /** The same for C# (`checks/*.cs`), run by challenge:check:csharp. */
+  wrongCs: { file: string; source: string }[]
+  acceptedCs: { file: string; source: string }[]
 }
 
 export type LoadResult = { challenge: LoadedChallenge | null; problems: (Problem & { file: string })[] }
@@ -108,12 +111,17 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
 
   const wrong: LoadedChallenge['wrong'] = []
   const accepted: LoadedChallenge['accepted'] = []
+  const wrongCs: LoadedChallenge['wrongCs'] = []
+  const acceptedCs: LoadedChallenge['acceptedCs'] = []
   const checksDir = join(dir, 'checks')
   if ((await stat(checksDir).catch(() => null))?.isDirectory()) {
     for (const name of (await readdir(checksDir)).sort()) {
-      const list = /^wrong-[a-z0-9-]+\.js$/.test(name) ? wrong : /^accepted-[a-z0-9-]+\.js$/.test(name) ? accepted : null
-      if (list) list.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
-      else add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js or accepted-<name>.js' }])
+      const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|cs)$/.exec(name)
+      const list = !match ? null : match[2] === 'js' ? (match[1] === 'wrong' ? wrong : accepted) : match[1] === 'wrong' ? wrongCs : acceptedCs
+      if (match?.[2] === 'cs' && !meta.languages.includes('csharp')) add(`checks/${name}`, [{ path: '$', message: 'needs "csharp" in languages' }])
+      else if (match?.[2] === 'js' && !meta.languages.includes('javascript')) add(`checks/${name}`, [{ path: '$', message: 'needs "javascript" in languages' }])
+      else if (list) list.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
+      else add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs or accepted-<name>.js|cs' }])
     }
   }
 
@@ -138,6 +146,8 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
       references,
       wrong,
       accepted,
+      wrongCs,
+      acceptedCs,
     },
     problems,
   }

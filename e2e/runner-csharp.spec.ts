@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Page } from '@playwright/test'
-import { codecsFor, convertStyle, csharpHarness, csharpSolution, judgeSuite, type CaseReport } from '@practice/judge'
+import { codecsFor, convertStyle, csharpHarness, csharpNeedsEfCore, csharpSolution, judgeSuite, type CaseReport } from '@practice/judge'
 import { loadAll } from '../packages/content/src/load.ts'
 import { RUNNER } from './origins.ts'
 import { expect, test } from './fixtures.ts'
@@ -79,7 +79,7 @@ test.describe('C# in the browser runner', () => {
         cases: challenge.cases.map((c) => ({ caseId: c.id, args: c.args })),
         limits: { executionMs: 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
         codecs: codecsFor(challenge.meta),
-        csharp: { harness: csharpHarness(challenge.meta), lineOffset: wrapped.lineOffset },
+        csharp: { harness: csharpHarness(challenge.meta), lineOffset: wrapped.lineOffset, ...(csharpNeedsEfCore(challenge.meta) ? { efCore: true } : {}) },
       },
     }
   }

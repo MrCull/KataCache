@@ -1,0 +1,788 @@
+[
+  {
+    "id": "paid-only-and-ties",
+    "group": "example",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          },
+          {
+            "id": 4,
+            "name": "Dev"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 500
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 700
+          },
+          {
+            "id": 3,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 1200
+          },
+          {
+            "id": 4,
+            "customerId": 3,
+            "status": "Cancelled",
+            "totalPence": 9000
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 1,
+        "totalPence": 1200
+      },
+      {
+        "customerId": 2,
+        "totalPence": 1200
+      }
+    ]
+  },
+  {
+    "id": "tie-at-the-cutoff",
+    "group": "example",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          },
+          {
+            "id": 4,
+            "name": "Dev"
+          },
+          {
+            "id": 5,
+            "name": "Eli"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 5,
+            "status": "Paid",
+            "totalPence": 3000
+          },
+          {
+            "id": 2,
+            "customerId": 4,
+            "status": "Paid",
+            "totalPence": 800
+          },
+          {
+            "id": 3,
+            "customerId": 3,
+            "status": "Paid",
+            "totalPence": 800
+          },
+          {
+            "id": 4,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 800
+          },
+          {
+            "id": 5,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 200
+          },
+          {
+            "id": 6,
+            "customerId": 2,
+            "status": "Cancelled",
+            "totalPence": 5000
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 5,
+        "totalPence": 3000
+      },
+      {
+        "customerId": 2,
+        "totalPence": 800
+      },
+      {
+        "customerId": 3,
+        "totalPence": 800
+      }
+    ]
+  },
+  {
+    "id": "brief-dataset-a",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          },
+          {
+            "id": 4,
+            "name": "Dev"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 500
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 700
+          },
+          {
+            "id": 3,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 1200
+          },
+          {
+            "id": 4,
+            "customerId": 3,
+            "status": "Cancelled",
+            "totalPence": 9000
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 1,
+        "totalPence": 1200
+      },
+      {
+        "customerId": 2,
+        "totalPence": 1200
+      }
+    ]
+  },
+  {
+    "id": "tie-at-the-cutoff-reordered",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 5,
+            "name": "Eli"
+          },
+          {
+            "id": 4,
+            "name": "Dev"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 1,
+            "name": "Ada"
+          }
+        ],
+        "orders": [
+          {
+            "id": 6,
+            "customerId": 2,
+            "status": "Cancelled",
+            "totalPence": 5000
+          },
+          {
+            "id": 5,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 200
+          },
+          {
+            "id": 4,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 800
+          },
+          {
+            "id": 3,
+            "customerId": 3,
+            "status": "Paid",
+            "totalPence": 800
+          },
+          {
+            "id": 2,
+            "customerId": 4,
+            "status": "Paid",
+            "totalPence": 800
+          },
+          {
+            "id": 1,
+            "customerId": 5,
+            "status": "Paid",
+            "totalPence": 3000
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 5,
+        "totalPence": 3000
+      },
+      {
+        "customerId": 2,
+        "totalPence": 800
+      },
+      {
+        "customerId": 3,
+        "totalPence": 800
+      }
+    ]
+  },
+  {
+    "id": "no-paid-orders",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Cancelled",
+            "totalPence": 400
+          },
+          {
+            "id": 2,
+            "customerId": 2,
+            "status": "Pending",
+            "totalPence": 900
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "no-customers",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [],
+        "orders": []
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "zero-paid-total",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 0
+          },
+          {
+            "id": 2,
+            "customerId": 2,
+            "status": "Cancelled",
+            "totalPence": 700
+          },
+          {
+            "id": 3,
+            "customerId": 3,
+            "status": "Paid",
+            "totalPence": 250
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 3,
+        "totalPence": 250
+      },
+      {
+        "customerId": 1,
+        "totalPence": 0
+      }
+    ]
+  },
+  {
+    "id": "pending-is-not-paid",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          },
+          {
+            "id": 4,
+            "name": "Dev"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Pending",
+            "totalPence": 9000
+          },
+          {
+            "id": 2,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 100
+          },
+          {
+            "id": 3,
+            "customerId": 3,
+            "status": "Paid",
+            "totalPence": 300
+          },
+          {
+            "id": 4,
+            "customerId": 4,
+            "status": "Paid",
+            "totalPence": 200
+          },
+          {
+            "id": 5,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 50
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 3,
+        "totalPence": 300
+      },
+      {
+        "customerId": 4,
+        "totalPence": 200
+      },
+      {
+        "customerId": 2,
+        "totalPence": 100
+      }
+    ]
+  },
+  {
+    "id": "more-than-three",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          },
+          {
+            "id": 4,
+            "name": "Dev"
+          },
+          {
+            "id": 5,
+            "name": "Eli"
+          },
+          {
+            "id": 6,
+            "name": "Fay"
+          },
+          {
+            "id": 7,
+            "name": "Gus"
+          },
+          {
+            "id": 8,
+            "name": "Hal"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 500
+          },
+          {
+            "id": 2,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 900
+          },
+          {
+            "id": 3,
+            "customerId": 3,
+            "status": "Paid",
+            "totalPence": 200
+          },
+          {
+            "id": 4,
+            "customerId": 4,
+            "status": "Paid",
+            "totalPence": 600
+          },
+          {
+            "id": 5,
+            "customerId": 5,
+            "status": "Paid",
+            "totalPence": 1000
+          },
+          {
+            "id": 6,
+            "customerId": 6,
+            "status": "Paid",
+            "totalPence": 300
+          },
+          {
+            "id": 7,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 700
+          },
+          {
+            "id": 8,
+            "customerId": 8,
+            "status": "Paid",
+            "totalPence": 1100
+          },
+          {
+            "id": 9,
+            "customerId": 8,
+            "status": "Paid",
+            "totalPence": 450
+          },
+          {
+            "id": 10,
+            "customerId": 2,
+            "status": "Cancelled",
+            "totalPence": 99999
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 8,
+        "totalPence": 1550
+      },
+      {
+        "customerId": 5,
+        "totalPence": 1000
+      },
+      {
+        "customerId": 2,
+        "totalPence": 900
+      }
+    ]
+  },
+  {
+    "id": "all-tied",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 4,
+            "name": "Dev"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          },
+          {
+            "id": 3,
+            "name": "Cal"
+          },
+          {
+            "id": 1,
+            "name": "Ada"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 4,
+            "status": "Paid",
+            "totalPence": 500
+          },
+          {
+            "id": 2,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 500
+          },
+          {
+            "id": 3,
+            "customerId": 3,
+            "status": "Paid",
+            "totalPence": 500
+          },
+          {
+            "id": 4,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 500
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 1,
+        "totalPence": 500
+      },
+      {
+        "customerId": 2,
+        "totalPence": 500
+      },
+      {
+        "customerId": 3,
+        "totalPence": 500
+      }
+    ]
+  },
+  {
+    "id": "beyond-int32",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Ada"
+          },
+          {
+            "id": 2,
+            "name": "Bea"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 2000000000
+          },
+          {
+            "id": 2,
+            "customerId": 1,
+            "status": "Paid",
+            "totalPence": 2000000000
+          },
+          {
+            "id": 3,
+            "customerId": 2,
+            "status": "Paid",
+            "totalPence": 3000000000
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 1,
+        "totalPence": 4000000000
+      },
+      {
+        "customerId": 2,
+        "totalPence": 3000000000
+      }
+    ]
+  },
+  {
+    "id": "one-customer-many-orders",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 7,
+            "name": "Gus"
+          }
+        ],
+        "orders": [
+          {
+            "id": 1,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 10
+          },
+          {
+            "id": 2,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 20
+          },
+          {
+            "id": 3,
+            "customerId": 7,
+            "status": "Cancelled",
+            "totalPence": 30
+          },
+          {
+            "id": 4,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 40
+          },
+          {
+            "id": 5,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 50
+          },
+          {
+            "id": 6,
+            "customerId": 7,
+            "status": "Cancelled",
+            "totalPence": 60
+          },
+          {
+            "id": 7,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 70
+          },
+          {
+            "id": 8,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 80
+          },
+          {
+            "id": 9,
+            "customerId": 7,
+            "status": "Cancelled",
+            "totalPence": 90
+          },
+          {
+            "id": 10,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 100
+          },
+          {
+            "id": 11,
+            "customerId": 7,
+            "status": "Paid",
+            "totalPence": 110
+          },
+          {
+            "id": 12,
+            "customerId": 7,
+            "status": "Cancelled",
+            "totalPence": 120
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "customerId": 7,
+        "totalPence": 480
+      }
+    ]
+  }
+]

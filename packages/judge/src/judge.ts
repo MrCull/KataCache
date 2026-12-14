@@ -1,4 +1,5 @@
 import type { ChallengeMeta, TestCase } from './challenge.ts'
+import { checkRows, parseQueryReport, queryContractProblem, querySql } from './query.ts'
 import { checkValue, parseType, type ValueType } from './types.ts'
 
 /** What the runner reported for one case. Treated as untrusted. */
@@ -23,12 +24,18 @@ export type CaseVerdict = {
 
 export type SuiteResult = { passed: number; total: number; score: number; cases: CaseVerdict[] }
 
-/** Structural equality on JSON-like values. Distinguishes -0 from 0 only via JSON (it doesn't). */
+/** Structural equality on JSON-like values (key order in objects doesn't matter). Distinguishes -0 from 0 only via JSON (it doesn't). */
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => deepEqual(v, b[i]))
+  if (isPlain(a) && isPlain(b)) {
+    const keys = Object.keys(a)
+    return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]))
+  }
   return false
 }
+
+const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport | undefined): CaseVerdict {
   const base = { caseId: tc.id, args: tc.args, expected: tc.expected }
@@ -42,6 +49,18 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
     case 'not-run':
       return { ...base, ...shared, verdict: report.outcome }
     case 'returned': {
+      if (meta.entry.kind === 'query') {
+        const lab = parseQueryReport(report.value)
+        if (typeof lab === 'string') return { ...base, ...shared, verdict: 'invalid-output', detail: lab }
+        const { rows } = lab
+        const sql = querySql(lab)
+        const shape = checkRows(meta.entry.model, meta.entry.returns, rows)
+        if (shape) return { ...base, ...shared, verdict: 'invalid-output', actual: rows, detail: `${shape}\n\n${sql}` }
+        const contract = queryContractProblem(lab)
+        if (contract) return { ...base, ...shared, verdict: 'wrong-answer', actual: rows, detail: `${contract}\n\n${sql}` }
+        const ok = deepEqual(tc.expected, rows)
+        return { ...base, ...shared, verdict: ok ? 'passed' : 'wrong-answer', actual: rows, detail: ok ? sql : `Result: the rows differ from the expected rows.\n\n${sql}` }
+      }
       const returnType = parseType(meta.entry.returns) as ValueType
       const problem = checkValue(returnType, report.value)
       if (problem) return { ...base, ...shared, verdict: 'invalid-output', actual: report.value, detail: problem }

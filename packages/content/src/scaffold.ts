@@ -15,6 +15,7 @@ import {
   starters,
   validateMeta,
   type ChallengeMeta,
+  type FunctionEntry,
   type Difficulty,
   type Track,
   type ValueType,
@@ -30,7 +31,7 @@ export type ScaffoldOptions = {
 
 const SIGNATURE = /^([A-Za-z_][A-Za-z0-9_]*)\((.*)\)\s*:\s*(\S+)$/
 
-export function parseSignature(signature: string): ChallengeMeta['entry'] {
+export function parseSignature(signature: string): FunctionEntry {
   const match = SIGNATURE.exec(signature.trim())
   if (!match) throw new Error('Signature must look like "name(param: type, other: type): returnType".')
   const [, name, params, returns] = match
