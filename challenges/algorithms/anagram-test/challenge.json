@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "anagram-test",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Anagram test",
+  "summary": "Decide whether two words use exactly the same letters, the same number of times.",
+  "aliases": [
+    "valid anagram",
+    "same letters",
+    "letter rearrangement"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "hashing"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "isAnagram",
+    "parameters": [
+      {
+        "name": "first",
+        "type": "string"
+      },
+      {
+        "name": "second",
+        "type": "string"
+      }
+    ],
+    "returns": "boolean"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
