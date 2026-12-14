@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "generate-balanced-parentheses",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Generate balanced parentheses",
+  "summary": "List every string of n pairs of round brackets in which the brackets match.",
+  "aliases": [
+    "generate parentheses",
+    "valid bracket strings",
+    "Catalan strings"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "backtracking",
+    "strings"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "balancedParentheses",
+    "parameters": [
+      {
+        "name": "pairs",
+        "type": "int32"
+      }
+    ],
+    "returns": "string[]"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

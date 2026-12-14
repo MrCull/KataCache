@@ -1,0 +1,110 @@
+[
+  {
+    "id": "winter-water",
+    "group": "example",
+    "args": [
+      "winter",
+      "water"
+    ],
+    "expected": 2
+  },
+  {
+    "id": "garden-danger",
+    "group": "example",
+    "args": [
+      "garden",
+      "danger"
+    ],
+    "expected": 4
+  },
+  {
+    "id": "both-empty",
+    "group": "submit",
+    "args": [
+      "",
+      ""
+    ],
+    "expected": 0
+  },
+  {
+    "id": "from-empty",
+    "group": "submit",
+    "args": [
+      "",
+      "abc"
+    ],
+    "expected": 3
+  },
+  {
+    "id": "to-empty",
+    "group": "submit",
+    "args": [
+      "abcd",
+      ""
+    ],
+    "expected": 4
+  },
+  {
+    "id": "identical",
+    "group": "submit",
+    "args": [
+      "meadow",
+      "meadow"
+    ],
+    "expected": 0
+  },
+  {
+    "id": "one-replace",
+    "group": "submit",
+    "args": [
+      "flame",
+      "frame"
+    ],
+    "expected": 1
+  },
+  {
+    "id": "one-insert",
+    "group": "submit",
+    "args": [
+      "plaster",
+      "pilaster"
+    ],
+    "expected": 1
+  },
+  {
+    "id": "shifted-by-one",
+    "group": "submit",
+    "args": [
+      "abcdef",
+      "bcdefg"
+    ],
+    "expected": 2
+  },
+  {
+    "id": "nothing-shared",
+    "group": "submit",
+    "args": [
+      "abc",
+      "xyz"
+    ],
+    "expected": 3
+  },
+  {
+    "id": "five-hundred-random",
+    "group": "submit",
+    "args": [
+      "aacbbdcadbaaddbadaacbabaccbbcbbcbbabbbadcbadbaacddbcbacacdcacbddddacbabdbcdadcdbcdccbcbaaddcaaadccaaabcccabdbabdacbabdbabcdcdbdddaaabdabbdcaadcbbdcddccbbccdaccaabcbdddbcbaaaaadbacccaaabddcdaccdabbbcbadbacabacbabcadcaaacaaacabbcacccddcbdcbcdcdadcccabbdaddbcadcabdaaccddabdcbcaadbbaabacbcabdaddcadccbdcdcbacbbcddddacbadabdcdcbbbaccaaadbdbbbdcacdbccadddadcbccbccddcdccccababbbbdcbabbdbdcadcdbddacbabbcdbdbaadbcabdbabbcddbddcdcaacaddbbcddddacabddbdaaaabcacaccccddddcbccaacabbcddcbbbbdabddbddaacaadbbabcbd",
+      "aaabddcacdcbbdbdddabddadcddbcdbbbdbbcaacddbbbcdabbabbddacccdcbdddbdbadcccabbaacdaabcbbbbaaccddbcddcadbabacccadcbbcadaabccabddbbcdcdbacdbdcadbadabdbcdabcdcdaabaccdddbcbdaabdbdacaabbbbbbcabdccccbcbbacdccabccabcbcbbddaacdaacbdddcdcdccdbbdaabccaaaaadabbbacbbadddaadbacbbcbdbacdddcccbcaaccacabccbbabdddacdbadcacbdaaadcdbccaaaaddccbbdddabadaacdbadadcccbbdcccddcdbdaccbcadadcdcbcdcdcbaabadcbddddcbcaabdcbaacddddcabadcacbadcdcbdbcaaddacaacacdddcddddcacdbdcacdcdcbcadbcabacadabacbbadacbbddabbadcbacbbcaccbdadb"
+    ],
+    "expected": 265
+  },
+  {
+    "id": "five-hundred-near-copy",
+    "group": "submit",
+    "args": [
+      "aeadbzimvpznkmgjfodlbmnawtuvwdoxkkmmkghjziosgomeeqiudahstbgrpigndiswrkylyjkhcepbknpbfwmwkftqfxvztaorkqwqvbcfbrtfypnwexdlhalbmwosqzkkioklmwwvscsuudetqfyygvdrbbrehravrkggnnbimnxouwfoajbsmkgkxtrexjpkltknjjpvwfayjpvseytunqctpgxkaoqykwqscqtxarxytkjbejvlsvajqkpfiifcqemujwegocmjqsqghavhyxejymxquaqittyadnmmnblzlvggcbinzdmbvepnptvpvnrixekorjolvosztnfpkjeoqfppabnvsmilbpjlaatudkljgddgktbvcxwlqyvalcxbjqegprvidvalcmuzbtwlezhyqjirdqvjufpewhaorgcmccrlsydcghwdpmnfdjshpypunelutqxiatrzxcdoevlbqbckifouhzqmarqwkika",
+      "aeabzizvpznkmgjfodlbmnawtuvwdoxkkmmkghjziosgomeeqiudahstzgrpigndiswrkylyjkhcepbknpbfwmwkftqfxvztaorqwqvbczbrtfypnwexdlhalbmwosqzkkioklmwwvscsuudetqfyygvdrbzrehravrkggnnbimnxouwfoajbsmkgkxtrexjpklknjjpvwfazjpvseytunqctpgxkaoqykwqscqtxarxytkjbejvlsvajqkpfizfcqemujwegocmjqsqghavhyxejymxquaqittadnmmnblzlvgzcbinzdmbvepnptvpvnrixekorjolvosztnfpkjeoqfppabnvszilbpjlaatudkljgddgktbvcxwlqyvalcxjqegprvidvalcmuzbtwlezhyqjirdqvjufpewhaorgcmccrlsydcghwdpmnfdjshpzpunelutqxiatrzxcdoevlbqbckifouzqmarqwkikaqq"
+    ],
+    "expected": 17
+  }
+]
