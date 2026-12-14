@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usingFix, type CaseVerdict, type Parameter } from '@practice/judge'
+import { usingFix, type CaseVerdict, type Parameter, type QueryEntry } from '@practice/judge'
 import type { RunState } from '../workspace/useRun.ts'
+import DatasetTables from './query/DatasetTables.vue'
+import ResultRows from './query/ResultRows.vue'
 
-const props = defineProps<{ state: RunState; parameters: Parameter[]; stale: boolean; source: string; banned: readonly string[] }>()
+/** `query` (query labs) shows datasets and rows as tables instead of JSON. */
+const props = defineProps<{ state: RunState; parameters: Parameter[]; query?: QueryEntry | undefined; stale: boolean; source: string; banned: readonly string[] }>()
 const emit = defineEmits<{ reveal: [line: number, column: number]; addUsing: [namespace: string] }>()
 
 /** One "Add using" button per missing namespace, on the first error it would fix. */
@@ -87,7 +90,25 @@ const show = (v: unknown) => JSON.stringify(v)
               <span :class="c.verdict === 'passed' ? 'status-ok' : 'status-bad'">{{ c.verdict === 'passed' ? '✓' : '✗' }}</span>
               {{ VERDICT_TEXT[c.verdict] }} — <code>{{ c.caseId }}</code>
             </summary>
-            <dl>
+            <dl v-if="query" class="query">
+              <dt>Dataset</dt>
+              <dd><DatasetTables :model="query.model" :dataset="c.args[0]" /></dd>
+              <dt>Expected</dt>
+              <dd data-testid="expected"><ResultRows :model="query.model" :dto="query.returns" :rows="c.expected" /></dd>
+              <template v-if="c.actual !== undefined">
+                <dt>Your result</dt>
+                <dd data-testid="actual"><ResultRows :model="query.model" :dto="query.returns" :rows="c.actual" /></dd>
+              </template>
+              <template v-if="c.detail">
+                <dt>Details</dt>
+                <dd><pre class="detail">{{ c.detail }}</pre></dd>
+              </template>
+              <template v-if="c.stdout">
+                <dt>Console output</dt>
+                <dd><pre class="stdout">{{ c.stdout }}</pre></dd>
+              </template>
+            </dl>
+            <dl v-else>
               <template v-for="(p, j) in parameters" :key="p.name">
                 <dt>{{ p.name }}</dt>
                 <dd><code>{{ show(c.args[j]) }}</code></dd>

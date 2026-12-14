@@ -21,8 +21,21 @@ export type QueryModelId = (typeof QUERY_MODELS)[number]
 
 type Column = { name: string; type: 'int32' | 'int64' | 'string' }
 
+/** A table as the learner meets it: the DbSet, its entity's columns, and its navigations. For showing the model. */
+export type SchemaTable = {
+  /** The DbSet on the context, e.g. Customers. Also the dataset key, in camelCase. */
+  set: string
+  entity: string
+  columns: { name: string; type: string; key?: 'primary' | 'foreign'; references?: string; values?: readonly string[] }[]
+  navigations: { name: string; type: string }[]
+}
+
+/** A foreign key: many `from` rows point at one `to` row. */
+export type SchemaRelation = { from: { set: string; column: string }; to: { set: string; column: string } }
+
 type Model = {
   context: string
+  schema: { tables: SchemaTable[]; relations: SchemaRelation[] }
   /** C# for the entities and the DbContext. */
   source: string
   /** C# body of `static void Seed(<context> db, JsonElement data)`. */
@@ -38,6 +51,31 @@ const SHOP_STATUSES = ['Pending', 'Paid', 'Cancelled']
 const MODELS: Record<QueryModelId, Model> = {
   'shop-v1': {
     context: 'ShopContext',
+    schema: {
+      tables: [
+        {
+          set: 'Customers',
+          entity: 'Customer',
+          columns: [
+            { name: 'Id', type: 'int', key: 'primary' },
+            { name: 'Name', type: 'string' },
+          ],
+          navigations: [{ name: 'Orders', type: 'List<Order>' }],
+        },
+        {
+          set: 'Orders',
+          entity: 'Order',
+          columns: [
+            { name: 'Id', type: 'int', key: 'primary' },
+            { name: 'CustomerId', type: 'int', key: 'foreign', references: 'Customers.Id' },
+            { name: 'Status', type: 'OrderStatus', values: SHOP_STATUSES },
+            { name: 'TotalPence', type: 'long' },
+          ],
+          navigations: [{ name: 'Customer', type: 'Customer' }],
+        },
+      ],
+      relations: [{ from: { set: 'Orders', column: 'CustomerId' }, to: { set: 'Customers', column: 'Id' } }],
+    },
     source: `public enum OrderStatus { Pending, Paid, Cancelled }
 
 public class Customer
@@ -143,8 +181,17 @@ export function queryModel(id: QueryModelId) {
   return MODELS[id]
 }
 
-/** The JSON key for a DTO column: camelCase, as the learner sees rows in results. */
-const key = (column: string) => column.charAt(0).toLowerCase() + column.slice(1)
+/** The JSON key for a column or table: camelCase, as in datasets and result rows. */
+export const jsonKey = (name: string) => name.charAt(0).toLowerCase() + name.slice(1)
+const key = jsonKey
+
+/** The C# type a DTO column has, as the learner writes it. */
+const CS_TYPES: Record<Column['type'], string> = { int32: 'int', int64: 'long', string: 'string' }
+
+/** The result type's columns, in order, with their C# types. */
+export function queryDtoColumns(model: QueryModelId, dto: string): { name: string; type: string }[] {
+  return (MODELS[model].dtos[dto] ?? []).map((c) => ({ name: c.name, type: CS_TYPES[c.type] }))
+}
 
 /** Returns null when `rows` is a valid result for the DTO, otherwise the first problem. */
 export function checkRows(model: QueryModelId, dto: string, rows: unknown, path = '$'): string | null {

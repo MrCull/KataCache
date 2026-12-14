@@ -246,6 +246,7 @@ function switchLanguage(next: Language) {
           <ResultsPanel
             :state="state"
             :parameters="entryParameters(load.pack.meta)"
+            :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"
             :stale="stale"
             :source="source"
             :banned="banned"

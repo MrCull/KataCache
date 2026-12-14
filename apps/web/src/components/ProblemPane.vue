@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { ChallengePack } from '../content/catalogue.ts'
 import MarkdownBlock from './MarkdownBlock.vue'
+import QueryData from './query/QueryData.vue'
 
 /** The statement side of the solve page. Key it on challenge and language, so hints start hidden each time. */
 const props = defineProps<{ pack: ChallengePack }>()
@@ -15,8 +16,9 @@ const statement = computed(() => props.pack.problem.replace(/^#\s+.*\n+/, ''))
 
 <template>
   <MarkdownBlock :source="statement" />
-  <h2>Examples</h2>
-  <ul class="examples">
+  <QueryData v-if="pack.meta.entry.kind === 'query'" :entry="pack.meta.entry" :examples="examples" />
+  <h2 v-if="pack.meta.entry.kind !== 'query'">Examples</h2>
+  <ul v-if="pack.meta.entry.kind !== 'query'" class="examples">
     <li v-for="c in examples" :key="c.id">
       <code>{{ pack.meta.entry.name }}({{ c.args.map((a) => JSON.stringify(a)).join(', ') }})</code>
       → <code>{{ JSON.stringify(c.expected) }}</code>
