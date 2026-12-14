@@ -21,6 +21,13 @@ type Exports = {
 const base = new URL('/dotnet/', self.location.origin)
 
 let runtime: Promise<Exports> | null = null
+let efCore: Promise<void> | null = null
+
+async function addReferences(exports: Exports, list: string) {
+  const names = (await (await fetch(new URL(`refs/${list}`, base))).json()) as string[]
+  const images = await Promise.all(names.map(async (n) => new Uint8Array(await (await fetch(new URL(`refs/${n}`, base))).arrayBuffer())))
+  for (const image of images) exports.CSharpRunner.AddReference(image)
+}
 
 async function loadRuntime(): Promise<Exports> {
   const { dotnet } = (await import(/* @vite-ignore */ new URL('_framework/dotnet.js', base).href)) as {
@@ -28,9 +35,7 @@ async function loadRuntime(): Promise<Exports> {
   }
   const runtime = await dotnet.create()
   const exports = await runtime.getAssemblyExports('CSharpRunner.dll')
-  const names = (await (await fetch(new URL('refs/refs.json', base))).json()) as string[]
-  const images = await Promise.all(names.map(async (n) => new Uint8Array(await (await fetch(new URL(`refs/${n}`, base))).arrayBuffer())))
-  for (const image of images) exports.CSharpRunner.AddReference(image)
+  await addReferences(exports, 'refs.json')
   return exports
 }
 
@@ -45,6 +50,8 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
   stage(runtime ? 'reusing the loaded .NET' : 'loading .NET and references')
   try {
     exports = await (runtime ??= loadRuntime())
+    // EF Core's assemblies are in the runtime already; only query labs need their references to compile against.
+    if (request.csharp!.efCore) await (efCore ??= addReferences(exports, 'efcore.json'))
   } catch (e) {
     console.info(`[cs-worker] load failed: ${String(e)}`)
     return fail()

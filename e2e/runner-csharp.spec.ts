@@ -3,7 +3,7 @@
  * worker. Needs the runner built with `npm run build:dotnet` first (CI does;
  * the agent workspace can't). CI sets REQUIRE_CSHARP=1 so a missing build fails.
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Page } from '@playwright/test'
 import { codecsFor, convertStyle, csharpHarness, csharpSolution, judgeSuite, type CaseReport } from '@practice/judge'
@@ -169,5 +169,59 @@ test.describe('C# in the browser runner', () => {
     expect(events.at(-1)!.kind).toBe('runComplete')
     const result = judgeSuite(challenge.meta, challenge.cases, events.filter((e) => e.kind === 'caseResult') as unknown as CaseReport[])
     expect(result.score).toBe(100)
+  })
+
+  test('EF Core runs a learner query against SQLite in the browser', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    const harness = readFileSync('e2e/fixtures/efcore/harness.cs', 'utf8')
+    const lab = async (body: string, runId: string) => {
+      const wrapped = csharpSolution(`using System.Linq;\nusing Microsoft.EntityFrameworkCore;\n\npublic IQueryable<CustomerSpend> Solve(ShopContext db) =>\n${body};`)
+      const events = await run(page, {
+        kind: 'execute',
+        protocolVersion: 1,
+        runId,
+        language: 'csharp',
+        source: wrapped.text,
+        entry: 'solve',
+        cases: [{ caseId: 'a', args: [] }],
+        limits: { executionMs: 30_000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
+        codecs: { params: [], returns: 'json' },
+        csharp: { harness, lineOffset: wrapped.lineOffset, efCore: true },
+      })
+      expect(events.at(-1)!.kind, JSON.stringify(events.at(-1))).toBe('runComplete')
+      return events.find((e) => e.kind === 'caseResult')!
+    }
+
+    // Translated to one SELECT, with the tie on 1,200 broken by customer ID.
+    const good = await lab(
+      'db.Orders.Where(o => o.Status == "Paid").GroupBy(o => o.CustomerId)' +
+        '.Select(g => new CustomerSpend { CustomerId = g.Key, TotalPence = g.Sum(o => o.TotalPence) })' +
+        '.OrderByDescending(x => x.TotalPence).ThenBy(x => x.CustomerId).Take(3)',
+      'ef-good',
+    )
+    expect(good.outcome, String(good.error)).toBe('returned')
+    const value = good.value as { rows: number[][]; provider: string; commands: string[] }
+    expect(value.rows).toEqual([
+      [1, 1200],
+      [2, 1200],
+    ])
+    expect(value.provider).toBe('EntityQueryProvider')
+    expect(value.commands).toHaveLength(1)
+    expect(value.commands[0]).toMatch(/GROUP BY[\s\S]*LIMIT/)
+
+    // Loading the table first gives the right rows, but the grader can see it.
+    const early = await lab(
+      'db.Orders.ToList().Where(o => o.Status == "Paid").GroupBy(o => o.CustomerId)' +
+        '.Select(g => new CustomerSpend { CustomerId = g.Key, TotalPence = g.Sum(o => o.TotalPence) })' +
+        '.OrderByDescending(x => x.TotalPence).ThenBy(x => x.CustomerId).Take(3).AsQueryable()',
+      'ef-early',
+    )
+    expect((early.value as { provider: string }).provider).toBe('EnumerableQuery`1')
+
+    // The connection is read-only once seeded.
+    const write = await lab('db.Orders.ExecuteDelete() > 0 ? db.Customers.Select(c => new CustomerSpend()) : null!', 'ef-write')
+    expect(write.outcome).toBe('threw')
+    expect(String(write.error)).toContain('readonly database')
   })
 })

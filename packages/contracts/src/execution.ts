@@ -33,8 +33,11 @@ export type ExecuteRequest = {
   cases: { caseId: string; args: unknown[] }[]
   limits: { executionMs: number; outputBytes: number; memoryBytes: number }
   codecs: { params: WireCodec[]; returns: WireCodec }
-  /** C# only: the generated harness, and how many lines of wrapper precede the learner's code in `source`. */
-  csharp?: { harness: string; lineOffset: number }
+  /**
+   * C# only: the generated harness, and how many lines of wrapper precede the learner's code in `source`.
+   * `efCore` also compiles against EF Core and SQLite, for query labs; those references load on first use.
+   */
+  csharp?: { harness: string; lineOffset: number; efCore?: true }
 }
 
 export type CompileDiagnostic = { line: number; column: number; message: string }
@@ -123,10 +126,11 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
   if (!cases.every((c) => ((c as Rec).args as unknown[]).length === params.length)) return null
   let cs: ExecuteRequest['csharp']
   if (language === 'csharp') {
-    if (!isRec(csharp) || !hasOnly(csharp, ['harness', 'lineOffset'])) return null
+    if (!isRec(csharp) || !hasOnly(csharp, ['harness', 'lineOffset', 'efCore'])) return null
     if (typeof csharp.harness !== 'string' || utf8(csharp.harness) > EXEC_LIMITS.maxSourceBytes) return null
     if (!isCount(csharp.lineOffset, 1000)) return null
-    cs = { harness: csharp.harness, lineOffset: csharp.lineOffset }
+    if (csharp.efCore !== undefined && csharp.efCore !== true) return null
+    cs = { harness: csharp.harness, lineOffset: csharp.lineOffset, ...(csharp.efCore ? { efCore: true as const } : {}) }
   } else if (csharp !== undefined) return null
   return {
     kind: 'execute',
