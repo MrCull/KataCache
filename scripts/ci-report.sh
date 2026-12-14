@@ -10,6 +10,23 @@ branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || git remote get-url origin | sed -E 's#.*github.com[:/]([^/]+/[^/.]+)(\.git)?#\1#')"
 head_sha="$(git rev-parse HEAD)"
 
+# GitHub runs no CI on a PR that conflicts with its base, so a conflict would
+# otherwise look like a run that never starts.
+owner="${repo%%/*}"
+pr="$(gh api "repos/$repo/pulls?head=$owner:$branch&state=open" --jq '.[0].number // empty')"
+if [ -n "$pr" ]; then
+  for _ in $(seq 1 6); do
+    mergeable="$(gh api "repos/$repo/pulls/$pr" --jq '.mergeable | tostring')"
+    [ "$mergeable" != null ] && break
+    sleep 5
+  done
+  if [ "$mergeable" = false ]; then
+    base="$(gh api "repos/$repo/pulls/$pr" --jq .base.ref)"
+    echo "PR #$pr conflicts with $base, so CI won't run. Merge $base in: git fetch origin $base && git merge origin/$base"
+    exit 3
+  fi
+fi
+
 run_id=""
 for _ in $(seq 1 30); do
   run_id="$(gh api "repos/$repo/actions/runs?branch=$branch&per_page=5" \
