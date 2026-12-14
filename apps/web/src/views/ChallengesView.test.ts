@@ -1,0 +1,107 @@
+// @vitest-environment happy-dom
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { entry, serveCatalogue, submitForTest, testRouter } from '../test/harness.ts'
+import ChallengesView from './ChallengesView.vue'
+import { getSetting, setSetting } from '../storage/db.ts'
+
+const challenges = [
+  entry('add-up', 'Add up', { difficulty: 'warm-up' }),
+  entry('pair-sum', 'Pair sum', { aliases: ['two sum'] }),
+  entry('edit-distance', 'Edit distance', { difficulty: 'medium' }),
+  entry('top-spenders', 'Top spenders', { difficulty: 'medium', languages: ['csharp'], track: 'query-labs' }),
+]
+
+async function mountCatalogue(start = '/challenges') {
+  const router = await testRouter(start)
+  const wrapper = mount(ChallengesView, { global: { plugins: [router] }, attachTo: document.body })
+  await vi.waitFor(() => expect(wrapper.find('[data-testid=catalogue]').exists()).toBe(true))
+  return { wrapper, router }
+}
+
+const titles = (w: ReturnType<typeof mount>) => w.findAll('.name').map((n) => n.text())
+const href = (w: ReturnType<typeof mount>, id: string) => w.get(`[data-testid=challenge-${id}] a`).attributes('href')
+
+describe('catalogue', () => {
+  beforeEach(async () => {
+    serveCatalogue(challenges)
+    await setSetting('preferredLanguage', null)
+    await setSetting('catalogueView', null)
+    vi.stubGlobal('matchMedia', () => ({ matches: true })) // reduced motion: no glide in tests
+  })
+  afterEach(() => document.body.replaceChildren())
+
+  it('groups challenges by difficulty', async () => {
+    const { wrapper } = await mountCatalogue()
+    expect(wrapper.findAll('h2').map((h) => h.text())).toEqual(['Warm-ups 1', 'Easy 1', 'Medium 2'])
+    expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
+  })
+
+  it('asks which language you practise first, and opens challenges in it', async () => {
+    const { wrapper } = await mountCatalogue()
+    const picker = wrapper.get('[role=radiogroup][aria-label="Language you\'re practising"]')
+    // It comes before the heading and filters, where people look first.
+    expect(wrapper.html().indexOf('Language you')).toBeLessThan(wrapper.html().indexOf('<h1'))
+    expect(picker.get('[aria-checked=true]').text()).toContain('JavaScript')
+    expect(href(wrapper, 'pair-sum')).toBe('/solve/pair-sum/javascript')
+
+    await picker.get('[data-lang=typescript]').trigger('click')
+
+    expect(href(wrapper, 'pair-sum')).toBe('/solve/pair-sum/typescript')
+    expect(await getSetting('preferredLanguage')).toBe('typescript')
+  })
+
+  it('keeps challenges that lack your language, says so, and opens them in one they offer', async () => {
+    const { wrapper } = await mountCatalogue()
+    const lab = wrapper.get('[data-testid=challenge-top-spenders]')
+    expect(lab.text()).toContain('C# only')
+    expect(href(wrapper, 'top-spenders')).toBe('/solve/top-spenders/csharp')
+  })
+
+  it('filters by text and difficulty from the URL, with a way back from no results', async () => {
+    const { wrapper, router } = await mountCatalogue('/challenges?q=two%20sum')
+    expect(titles(wrapper)).toEqual(['Pair sum'])
+
+    await router.replace('/challenges?difficulty=medium')
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(['Edit distance', 'Top spenders'])
+
+    await wrapper.get('[aria-label=Difficulty] [role=radio]:first-child').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.difficulty).toBeUndefined()
+
+    await router.replace('/challenges?q=zzz')
+    await flushPromises()
+    expect(wrapper.text()).toContain('No challenges match these filters.')
+    await wrapper.get('.empty button').trigger('click')
+    await flushPromises()
+    expect(titles(wrapper)).toHaveLength(4)
+  })
+
+  it('switches between list and card views and remembers the choice', async () => {
+    const { wrapper } = await mountCatalogue()
+    const page = () => wrapper.get('.catalogue-page')
+    expect(page().attributes('data-layout')).toBe('list')
+
+    await wrapper.get('[role=radio][aria-label="Card view"]').trigger('click')
+
+    expect(page().attributes('data-layout')).toBe('cards')
+    expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
+    expect(await getSetting('catalogueView')).toBe('cards')
+
+    wrapper.unmount()
+    const again = await mountCatalogue()
+    expect(again.wrapper.get('.catalogue-page').attributes('data-layout')).toBe('cards')
+  })
+
+  it('shows progress in the language you practise', async () => {
+    await submitForTest('pair-sum', 'javascript', 100)
+    await submitForTest('edit-distance', 'javascript', 40)
+    await submitForTest('add-up', 'csharp', 100)
+    const { wrapper } = await mountCatalogue()
+    expect(wrapper.get('[data-testid=status-pair-sum]').text()).toBe('Solved')
+    expect(wrapper.get('[data-testid=status-edit-distance]').text()).toBe('Best 40')
+    expect(wrapper.get('[data-testid=status-add-up]').text()).toBe('Not started')
+    expect(wrapper.get('[data-testid=catalogue-summary]').text()).toContain('Solved in JavaScript1/4')
+  })
+})

@@ -16,6 +16,7 @@
     "sorting",
     "heaps"
   ],
+  "icon": "door-open",
   "languages": [
     "csharp",
     "javascript",

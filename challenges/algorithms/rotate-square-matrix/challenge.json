@@ -15,6 +15,7 @@
     "matrices",
     "arrays"
   ],
+  "icon": "rotate-cw-square",
   "languages": [
     "csharp",
     "javascript",

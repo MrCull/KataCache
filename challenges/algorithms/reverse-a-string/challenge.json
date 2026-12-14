@@ -11,6 +11,7 @@
     "warm-up",
     "strings"
   ],
+  "icon": "arrow-left-right",
   "languages": [
     "csharp",
     "javascript",

@@ -15,6 +15,7 @@
     "intervals",
     "sorting"
   ],
+  "icon": "merge",
   "languages": [
     "csharp",
     "javascript",

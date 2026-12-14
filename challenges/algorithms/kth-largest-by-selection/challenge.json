@@ -16,6 +16,7 @@
     "sorting",
     "selection"
   ],
+  "icon": "list-ordered",
   "languages": [
     "csharp",
     "javascript",

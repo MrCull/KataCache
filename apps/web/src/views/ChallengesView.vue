@@ -1,55 +1,120 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DIFFICULTIES, LANGUAGES, type Language } from '@practice/judge'
+import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practice/judge'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
-import { allProgress, getSetting, type Progress } from '../storage/db.ts'
+import { LANGUAGE_NAMES } from '../content/languages.ts'
+import { allProgress, getSetting, setSetting, type Progress } from '../storage/db.ts'
+import { shortcut } from '../shell/platform.ts'
+import ChallengeIcon from '../components/ChallengeIcon.vue'
+import LanguagePicker from '../components/LanguagePicker.vue'
+import SegmentedControl from '../components/SegmentedControl.vue'
 
 const route = useRoute()
 const router = useRouter()
-const LANGUAGE_NAMES: Record<Language, string> = { csharp: 'C#', javascript: 'JavaScript', typescript: 'TypeScript' }
+
+type View = 'list' | 'cards'
+const VIEWS = [
+  { value: 'list', label: 'List view', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' },
+  { value: 'cards', label: 'Card view', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z' },
+] as const
+const DIFFICULTY_LABELS: Record<Difficulty, [one: string, group: string]> = {
+  'warm-up': ['Warm-up', 'Warm-ups'],
+  easy: ['Easy', 'Easy'],
+  medium: ['Medium', 'Medium'],
+  hard: ['Hard', 'Hard'],
+}
+const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d][0] }))]
 
 const entries = shallowRef<IndexEntry[]>([])
 const progress = shallowRef<Progress[]>([])
 const error = ref<string | null>(null)
 const loading = ref(true)
-/** JavaScript first (docs/decisions/2026-12-14-javascript-default.md); the last language a learner opened wins after that. */
-const preferred = ref<Language>('javascript')
+/** JavaScript first (docs/decisions/2026-12-14-javascript-default.md); the last language a learner chose wins after that. */
+const practising = ref<Language>('javascript')
+const view = ref<View>('list')
+const groupsEl = ref<HTMLElement>()
 
-// Search and filters live in the URL so Back and shared links restore them.
+// Search and difficulty live in the URL so Back and shared links restore them.
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
 const difficulty = computed(() => (typeof route.query.difficulty === 'string' ? route.query.difficulty : ''))
-const lang = computed(() => (typeof route.query.lang === 'string' ? route.query.lang : ''))
 
 function setQuery(key: string, value: string) {
-  const query = { ...route.query, [key]: value || undefined }
-  void router.replace({ query })
+  void router.replace({ query: { ...route.query, [key]: value || undefined } })
 }
 
-const results = computed(() =>
-  search(entries.value, q.value).filter(
-    (e) => (!difficulty.value || e.difficulty === difficulty.value) && (!lang.value || e.languages.includes(lang.value as Language)),
-  ),
+const results = computed(() => search(entries.value, q.value).filter((e) => !difficulty.value || e.difficulty === difficulty.value))
+/** In difficulty order, then by title, as the content build sorts them. */
+const groups = computed(() =>
+  DIFFICULTIES.map((d) => ({ difficulty: d, entries: results.value.filter((e) => e.difficulty === d) })).filter((g) => g.entries.length),
 )
 
-function status(e: IndexEntry): { text: string; best: number | null } {
-  const rows = progress.value.filter((p) => p.challengeId === e.id && p.revision === e.revision)
-  if (!rows.length) return { text: 'Not started', best: null }
-  const best = Math.max(...rows.map((r) => r.best))
-  return { text: best === 100 ? 'Solved' : 'Attempted', best }
+/** Where a challenge opens: the language being practised, or its first language if it doesn't offer that one. */
+function linkLanguage(e: IndexEntry): Language {
+  return e.languages.includes(practising.value) ? practising.value : e.languages[0]!
 }
 
-function linkLanguage(e: IndexEntry): Language {
-  const wanted = (lang.value || preferred.value) as Language
-  return e.languages.includes(wanted) ? wanted : e.languages[0]!
+type Status = { kind: 'solved' | 'tried' | 'new'; best: number | null }
+/** Progress in the language this challenge opens in. */
+function status(e: IndexEntry): Status {
+  const language = linkLanguage(e)
+  const row = progress.value.find((p) => p.challengeId === e.id && p.revision === e.revision && p.language === language)
+  if (!row) return { kind: 'new', best: null }
+  return { kind: row.best === 100 ? 'solved' : 'tried', best: row.best }
+}
+
+const solvedCount = computed(() => entries.value.filter((e) => status(e).kind === 'solved').length)
+const triedCount = computed(() => entries.value.filter((e) => status(e).kind === 'tried').length)
+const RING = 2 * Math.PI * 9
+
+function choose(language: Language) {
+  practising.value = language
+  void setSetting('preferredLanguage', language)
+}
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Switches view and glides each challenge from its old place to its new one, so nothing jumps (FLIP). */
+async function setView(next: View) {
+  if (next === view.value) return
+  void setSetting('catalogueView', next)
+  const items = () => [...(groupsEl.value?.querySelectorAll<HTMLElement>('[data-flip]') ?? [])]
+  const before = new Map(items().map((el) => [el.dataset.flip, el.getBoundingClientRect()]))
+  view.value = next
+  await nextTick()
+  if (calm()) return
+  const tall = innerHeight
+  for (const el of items()) {
+    const from = before.get(el.dataset.flip)
+    const to = el.getBoundingClientRect()
+    if (!from || (from.bottom < 0 && to.bottom < 0) || (from.top > tall && to.top > tall)) continue
+    const dx = from.left - to.left
+    const dy = from.top - to.top
+    if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' })
+  }
+}
+
+/** A soft light follows the pointer over each card. */
+function spotlight(event: PointerEvent) {
+  const row = (event.target as HTMLElement).closest<HTMLElement>('.row')
+  if (!row) return
+  const box = row.getBoundingClientRect()
+  row.style.setProperty('--mx', `${event.clientX - box.left}px`)
+  row.style.setProperty('--my', `${event.clientY - box.top}px`)
 }
 
 onMounted(async () => {
   try {
-    const [index, rows, pref] = await Promise.all([loadIndex(), allProgress(), getSetting<Language>('preferredLanguage')])
+    const [index, rows, pref, savedView] = await Promise.all([
+      loadIndex(),
+      allProgress(),
+      getSetting<unknown>('preferredLanguage'),
+      getSetting<unknown>('catalogueView'),
+    ])
     entries.value = index.challenges
     progress.value = rows
-    if (pref && (LANGUAGES as readonly string[]).includes(pref)) preferred.value = pref
+    if (typeof pref === 'string' && (LANGUAGES as readonly string[]).includes(pref)) practising.value = pref as Language
+    if (savedView === 'list' || savedView === 'cards') view.value = savedView
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -59,115 +124,500 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1>Challenges</h1>
-  <div class="filters" role="search">
-    <label>
-      <span class="visually-hidden">Search challenges</span>
-      <input
-        type="search"
-        placeholder="Search by title, alias or topic"
-        :value="q"
-        data-testid="catalogue-search"
-        @input="setQuery('q', ($event.target as HTMLInputElement).value)"
-      />
-    </label>
-    <label>
-      Language
-      <select :value="lang" @change="setQuery('lang', ($event.target as HTMLSelectElement).value)">
-        <option value="">Any</option>
-        <option v-for="l in LANGUAGES" :key="l" :value="l">{{ LANGUAGE_NAMES[l] }}</option>
-      </select>
-    </label>
-    <label>
-      Difficulty
-      <select :value="difficulty" @change="setQuery('difficulty', ($event.target as HTMLSelectElement).value)">
-        <option value="">Any</option>
-        <option v-for="d in DIFFICULTIES" :key="d" :value="d">{{ d[0]!.toUpperCase() + d.slice(1) }}</option>
-      </select>
-    </label>
-  </div>
+  <div class="catalogue-page" :data-layout="view">
+    <LanguagePicker :model-value="practising" :languages="LANGUAGES" class="langbar" @update:model-value="choose">
+      <span class="lbl" aria-hidden="true">I'm practising</span>
+    </LanguagePicker>
 
-  <p v-if="loading" role="status">Loading challenges…</p>
-  <p v-else-if="error" role="alert">{{ error }}</p>
-  <template v-else>
-    <p role="status" class="count">{{ results.length }} of {{ entries.length }} challenges</p>
-    <div v-if="results.length === 0" class="empty">
-      <p>No challenges match these filters.</p>
-      <button type="button" @click="router.replace({ query: {} })">Clear filters</button>
+    <div class="head">
+      <h1>Challenges</h1>
+      <div v-if="!loading && !error" class="summary" aria-label="Your progress" data-testid="catalogue-summary">
+        <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" class="track" />
+          <circle cx="12" cy="12" r="9" class="fill" :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - solvedCount / Math.max(entries.length, 1))" />
+        </svg>
+        <dl>
+          <div>
+            <dt>Solved in {{ LANGUAGE_NAMES[practising] }}</dt>
+            <dd>{{ solvedCount }}<span class="of">/{{ entries.length }}</span></dd>
+          </div>
+          <div>
+            <dt>In progress</dt>
+            <dd>{{ triedCount }}</dd>
+          </div>
+        </dl>
+      </div>
     </div>
-    <ul v-else class="catalogue" data-testid="catalogue">
-      <li v-for="e in results" :key="e.id" class="card">
-        <div class="row">
-          <RouterLink :to="`/solve/${e.id}/${linkLanguage(e)}`" class="title">{{ e.title }}</RouterLink>
-          <span class="badge">{{ e.difficulty }}</span>
-          <span class="status" :data-testid="`status-${e.id}`">
-            {{ status(e).text }}<template v-if="status(e).best !== null"> · best {{ status(e).best }}</template>
-          </span>
-        </div>
-        <p class="summary">{{ e.summary }}</p>
-        <p class="meta">
-          <!-- A language filter already says which language every card supports. -->
-          <template v-if="!lang">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(' / ') }} · </template>{{ e.topics.join(', ') }}
-        </p>
-      </li>
-    </ul>
-  </template>
+
+    <div class="filters" role="search">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <span class="visually-hidden">Filter challenges</span>
+        <input
+          type="search"
+          :placeholder="`Filter, or press ${shortcut('K')} anywhere`"
+          :value="q"
+          autocomplete="off"
+          data-testid="catalogue-search"
+          @input="setQuery('q', ($event.target as HTMLInputElement).value)"
+        />
+      </label>
+      <SegmentedControl :model-value="difficulty" :options="DIFFICULTY_OPTIONS" label="Difficulty" @update:model-value="setQuery('difficulty', $event)" />
+      <SegmentedControl :model-value="view" :options="VIEWS" label="View" class="view-switch" @update:model-value="setView" />
+    </div>
+
+    <p v-if="loading" role="status">Loading challenges…</p>
+    <p v-else-if="error" role="alert">{{ error }}</p>
+    <template v-else>
+      <p role="status" class="count">{{ results.length }} of {{ entries.length }} challenges</p>
+      <div v-if="results.length === 0" class="empty">
+        <p>No challenges match these filters.</p>
+        <button type="button" @click="router.replace({ query: {} })">Clear filters</button>
+      </div>
+      <div v-else ref="groupsEl" class="groups" data-testid="catalogue" @pointermove="spotlight">
+        <section v-for="g in groups" :key="g.difficulty" class="group" :aria-labelledby="`group-${g.difficulty}`">
+          <h2 :id="`group-${g.difficulty}`">{{ DIFFICULTY_LABELS[g.difficulty][1] }} <span class="n">{{ g.entries.length }}</span></h2>
+          <ul class="list">
+            <li v-for="e in g.entries" :key="e.id" :data-flip="e.id" class="item">
+              <div class="row" :data-testid="`challenge-${e.id}`">
+                <ChallengeIcon :icon="e.icon" :topic="e.topics[0]" />
+                <span class="txt">
+                  <RouterLink :to="`/solve/${e.id}/${linkLanguage(e)}`" class="name">{{ e.title }}</RouterLink>
+                  <span class="desc">{{ e.summary }}</span>
+                </span>
+                <span class="topics">
+                  <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
+                  <span v-for="t in e.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="t" class="tag">{{ t.replaceAll('-', ' ') }}</span>
+                </span>
+                <span class="level" :data-d="e.difficulty">
+                  <svg viewBox="0 0 14 12" aria-hidden="true">
+                    <rect
+                      v-for="i in 3"
+                      :key="i"
+                      :x="(i - 1) * 5"
+                      :y="8 - (i - 1) * 4"
+                      width="3.2"
+                      :height="4 + (i - 1) * 4"
+                      rx="1"
+                      :class="{ on: i <= { 'warm-up': 1, easy: 1, medium: 2, hard: 3 }[e.difficulty] }"
+                    />
+                  </svg>
+                  {{ DIFFICULTY_LABELS[e.difficulty][0] }}
+                </span>
+                <span class="state" :data-s="status(e).kind" :data-testid="`status-${e.id}`">
+                  <template v-if="status(e).kind === 'solved'">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Solved
+                  </template>
+                  <template v-else-if="status(e).kind === 'tried'">Best {{ status(e).best }}</template>
+                  <template v-else><i class="dot" aria-hidden="true"></i>Not started</template>
+                </span>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </template>
+  </div>
 </template>
 
 <style scoped>
+.langbar {
+  padding-top: 1.25rem;
+}
+.lbl {
+  color: var(--muted);
+  font-weight: 500;
+  margin-right: 0.4rem;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 1.5rem 0 1.25rem;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4.2vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  font-weight: 650;
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.ring {
+  width: 2.4rem;
+  height: 2.4rem;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 3;
+}
+.ring .track {
+  stroke: var(--surface-2);
+}
+.ring .fill {
+  stroke: var(--ok);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s;
+}
+.summary dl {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+}
+.summary dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.summary dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.summary .of {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: end;
+  gap: 0.6rem;
+  align-items: center;
 }
-.filters input,
-.filters select {
-  font: inherit;
-  padding: 0.35rem 0.5rem;
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 15rem;
+  max-width: 22rem;
+  height: 2.4rem;
+  padding: 0 0.75rem;
+  border-radius: 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
+  background: var(--surface);
 }
-.filters input {
-  min-width: min(22rem, 90vw);
+.search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.search svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.search input {
+  border: 0;
+  background: none;
+  outline: 0;
+  width: 100%;
+  font-size: 1rem;
+}
+.view-switch {
+  margin-left: auto;
 }
 .count {
   color: var(--muted);
+  font-size: 0.85rem;
+  margin: 1rem 0 0;
 }
-.catalogue {
+.empty {
+  padding: 2rem 0;
+}
+
+.group {
+  margin-top: 1.4rem;
+}
+.group h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.group .n {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.list {
   list-style: none;
+  margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
 }
 .row {
+  position: relative;
+  isolation: isolate;
+}
+/* The title link covers the whole card, so the card is one click target with one name. */
+.name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+}
+.name {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.name:focus-visible {
+  outline: none;
+}
+.row:has(.name:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.desc {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.topics {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
+  gap: 0.35rem;
 }
-.title {
-  font-weight: 600;
-  font-size: 1.1rem;
-}
-.badge {
-  text-transform: capitalize;
-  border: 1px solid var(--border);
+.tag {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  padding: 0 0.6rem;
-}
-.status {
-  margin-left: auto;
+  background: var(--surface-2);
   color: var(--muted);
+  white-space: nowrap;
 }
-.summary {
-  margin: 0.35rem 0;
+.tag.only {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
-.meta {
-  margin: 0;
+.level,
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.level svg {
+  width: 14px;
+  height: 12px;
+}
+.level rect {
+  fill: var(--border-strong);
+}
+.level[data-d='warm-up'] rect.on {
+  fill: var(--ok);
+}
+.level rect.on {
+  fill: var(--accent-bright);
+}
+.state[data-s='solved'] {
+  color: var(--ok);
+  font-weight: 600;
+}
+.state[data-s='tried'] {
+  color: var(--accent);
+}
+.state svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  margin: 0 0.2rem;
+}
+
+/* The pointer's light: a soft glow inside the card and a brighter edge. */
+.row::before,
+.row::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: -1;
+}
+.row::before {
+  inset: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 90, 54, 0.08), transparent 70%);
+}
+.row::after {
+  inset: -1px;
+  padding: 1px;
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 0), rgba(255, 90, 54, 0.75), transparent 70%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  z-index: 0;
+}
+.row:hover::before,
+.row:hover::after {
+  opacity: 1;
+}
+
+/* List view: one panel, a row per challenge. */
+[data-layout='list'] .list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px;
+  box-shadow: var(--shadow);
+}
+[data-layout='list'] .row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto 6rem 7.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+  transition: background-color 0.15s;
+}
+[data-layout='list'] .row:hover {
+  background: var(--surface-2);
+}
+[data-layout='list'] .row:hover .tag:not(.only) {
+  background: var(--surface);
+}
+[data-layout='list'] .row::after {
+  display: none;
+}
+[data-layout='list'] .desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Card view: a grid of tiles. */
+[data-layout='cards'] .list {
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 0.9rem;
+}
+[data-layout='cards'] .row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'i i' 't t' 'p p' 'l s';
+  grid-template-rows: auto auto 1fr auto;
+  align-items: start;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+[data-layout='cards'] .row:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: 0 16px 36px -22px rgba(20, 20, 40, 0.35);
+}
+[data-layout='cards'] .challenge-icon {
+  grid-area: i;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 15px;
+}
+[data-layout='cards'] .txt {
+  grid-area: t;
+  align-self: start;
+}
+[data-layout='cards'] .name {
+  font-size: 1.05rem;
+}
+[data-layout='cards'] .topics {
+  grid-area: p;
+}
+[data-layout='cards'] .topics {
+  align-self: start;
+}
+[data-layout='cards'] .level {
+  grid-area: l;
+}
+[data-layout='cards'] .state {
+  grid-area: s;
+  justify-self: end;
+}
+.challenge-icon {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.row:hover .challenge-icon {
+  transform: rotate(-7deg) scale(1.07);
+}
+
+@media (max-width: 40rem) {
+  .lbl {
+    flex-basis: 100%;
+  }
+  .langbar :deep(.language-badge) {
+    display: none;
+  }
+  [data-layout='list'] .row {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
+  [data-layout='list'] .topics,
+  [data-layout='list'] .level {
+    display: none;
+  }
+  [data-layout='cards'] .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  [data-layout='cards'] .row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'i' 't' 's';
+    grid-template-rows: auto 1fr auto;
+    padding: 0.9rem;
+  }
+  [data-layout='cards'] .topics,
+  [data-layout='cards'] .level {
+    display: none;
+  }
+  [data-layout='cards'] .state {
+    justify-self: start;
+  }
+  [data-layout='cards'] .challenge-icon {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 </style>

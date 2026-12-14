@@ -15,6 +15,7 @@
     "arrays",
     "binary-search"
   ],
+  "icon": "rotate-cw",
   "languages": [
     "csharp",
     "javascript",

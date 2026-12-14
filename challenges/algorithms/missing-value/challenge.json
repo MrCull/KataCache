@@ -16,6 +16,7 @@
     "arrays",
     "arithmetic"
   ],
+  "icon": "puzzle",
   "languages": [
     "csharp",
     "javascript",

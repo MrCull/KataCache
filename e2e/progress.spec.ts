@@ -42,7 +42,7 @@ test('a learner exports their progress and imports it into a fresh browser', asy
   await expect(other.getByTestId('progress-message')).toContainText('Nothing to import')
 
   await other.goto('/challenges')
-  await expect(other.getByTestId('status-pair-sum')).toHaveText('Solved · best 100')
+  await expect(other.getByTestId('status-pair-sum')).toHaveText('Solved')
   await other.goto('/solve/pair-sum/javascript')
   await expect(other.getByTestId('code-editor')).toContainText('pairSum')
   await fresh.close()

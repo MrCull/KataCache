@@ -15,6 +15,7 @@
     "backtracking",
     "bits"
   ],
+  "icon": "layers-2",
   "languages": [
     "csharp",
     "javascript",

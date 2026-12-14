@@ -22,6 +22,8 @@ challenges/algorithms/pair-sum/
 
 Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself.
 
+Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https://lucide.dev/icons) name, such as `"coins"`. The checker rejects names Lucide doesn't have. Without one, the challenge gets its main topic's icon. Its colour always comes from its first topic, set once per topic in `packages/content/src/topics.ts`, so add a new topic there.
+
 Use `--difficulty warm-up` only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
 
 C# references start with their own `using` lines, as a learner's code does. Nothing is imported implicitly, and the C# starter has only `using System;`.

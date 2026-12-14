@@ -15,6 +15,7 @@ import { clearActivity, deleteDraft, getDraft, getProgress, recordEffort, reques
 import { useRun, type RunMode } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
+import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { rememberOpened } from '../shell/lastOpened.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
@@ -23,7 +24,6 @@ import { runner } from '../runner/session.ts'
 const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
-const LANGUAGE_NAMES: Record<Language, string> = { csharp: 'C#', javascript: 'JavaScript', typescript: 'TypeScript' }
 /** Languages that can run today. */
 const RUNNABLE: Language[] = ['csharp', 'javascript', 'typescript']
 const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', typescript: 'ts' }

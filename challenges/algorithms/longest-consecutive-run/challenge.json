@@ -15,6 +15,7 @@
     "arrays",
     "hashing"
   ],
+  "icon": "footprints",
   "languages": [
     "csharp",
     "javascript",

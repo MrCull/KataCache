@@ -7,6 +7,8 @@ import 'fake-indexeddb/auto'
 import { vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { CONTENT_FORMAT, type IndexEntry } from '@practice/content'
+import type { Language } from '@practice/judge'
+import { recordSubmission } from '../storage/db.ts'
 
 export function entry(id: string, title: string, overrides: Partial<IndexEntry> = {}): IndexEntry {
   return {
@@ -19,6 +21,7 @@ export function entry(id: string, title: string, overrides: Partial<IndexEntry> 
     difficulty: 'easy',
     topics: ['arrays'],
     languages: ['csharp', 'javascript', 'typescript'],
+    icon: { name: 'code', hue: 220, node: [['path', { d: 'm16 18 6-6-6-6' }]] },
     pack: `${id}.json`,
     ...overrides,
   }
@@ -47,4 +50,23 @@ export async function testRouter(start = '/challenges') {
   await router.push(start)
   await router.isReady()
   return router
+}
+
+/** Stores a submission with this score, as a Submit would. */
+export async function submitForTest(challengeId: string, language: Language, score: number) {
+  await recordSubmission({
+    attemptId: `${challengeId}-${language}-${score}-${Math.random()}`,
+    challengeId,
+    revision: 1,
+    language,
+    source: '',
+    packHash: 'test',
+    outcome: 'scored',
+    score,
+    passed: score === 100 ? 1 : 0,
+    total: 1,
+    cases: [],
+    submittedUtc: new Date().toISOString(),
+    pinned: false,
+  })
 }

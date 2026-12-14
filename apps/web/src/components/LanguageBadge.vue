@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import type { Language } from '@practice/judge'
+
+defineProps<{ language: Language }>()
+const LABELS: Record<Language, string> = { csharp: 'C#', javascript: 'JS', typescript: 'TS' }
+</script>
+
+<template>
+  <span class="language-badge" :data-l="language" aria-hidden="true">{{ LABELS[language] }}</span>
+</template>
+
+<style scoped>
+.language-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 6px;
+  font: 700 0.66rem/1 var(--font);
+  letter-spacing: -0.02em;
+}
+[data-l='csharp'] {
+  background: #7b3fe4;
+  color: #fff;
+}
+[data-l='javascript'] {
+  background: #f7df1e;
+  color: #1a1a1a;
+}
+[data-l='typescript'] {
+  background: #3178c6;
+  color: #fff;
+}
+</style>

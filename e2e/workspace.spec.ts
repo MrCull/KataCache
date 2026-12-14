@@ -26,19 +26,6 @@ test('every page shows which build is running', async ({ page }) => {
   await expect(page.getByTestId('build-version')).toHaveText(/^\S{1,7} · \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/)
 })
 
-test('the catalogue offers Language before Difficulty, and a language filter hides each card\'s languages', async ({ page }) => {
-  await page.goto('/challenges')
-  const filters = page.getByRole('search').getByRole('combobox')
-  await expect(filters.nth(0)).toHaveAccessibleName('Language')
-  await expect(filters.nth(1)).toHaveAccessibleName('Difficulty')
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Pair sum' }) })
-  await expect(card).toContainText('C# / JavaScript / TypeScript')
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('csharp')
-  await expect(page).toHaveURL(/lang=csharp/)
-  await expect(card).toBeVisible()
-  await expect(card).not.toContainText('JavaScript')
-})
-
 test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
@@ -79,7 +66,7 @@ test('a learner fails, fixes, submits, and finds their work after a refresh', as
   await expect(page.getByTestId('best-score')).toHaveText('Best: 100')
 
   await page.goto('/challenges')
-  await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved · best 100')
+  await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved')
 })
 
 test('solving shows the stats and Next challenge opens the next one in the same language', async ({ page }) => {

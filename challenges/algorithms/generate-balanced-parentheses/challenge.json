@@ -15,6 +15,7 @@
     "backtracking",
     "strings"
   ],
+  "icon": "parentheses",
   "languages": [
     "csharp",
     "javascript",

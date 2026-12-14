@@ -8,6 +8,7 @@ import {
   type Problem,
   type TestCase,
 } from '@practice/judge'
+import { iconExists } from './icons.ts'
 
 export type LoadedChallenge = {
   dir: string
@@ -80,6 +81,9 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   const { meta, problems: metaProblems } = validateMeta(metaJson, basename(dir))
   add('challenge.json', metaProblems)
   if (!meta) return { challenge: null, problems }
+
+  if (meta.icon !== undefined && !iconExists(meta.icon))
+    add('challenge.json', [{ path: '$.icon', message: `"${meta.icon}" is not a Lucide icon (see lucide.dev/icons)` }])
 
   const trackDir = basename(dirname(dir))
   if (trackDir !== meta.track) add('challenge.json', [{ path: '$.track', message: `folder is under "${trackDir}"` }])

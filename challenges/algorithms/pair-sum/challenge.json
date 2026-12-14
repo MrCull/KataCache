@@ -13,6 +13,7 @@
     "arrays",
     "hashing"
   ],
+  "icon": "equal",
   "languages": [
     "csharp",
     "javascript",

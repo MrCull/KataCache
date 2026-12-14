@@ -14,6 +14,9 @@ export type ChallengePack = {
   starters: Record<Language, string>
 }
 
+/** An icon's SVG elements, as Lucide ships them: `[tag, attributes]` pairs on a 24×24 grid. */
+export type IconNode = [tag: string, attrs: Record<string, string>][]
+
 /** One row of the catalogue. Small enough to load all at once for search. */
 export type IndexEntry = {
   id: string
@@ -25,6 +28,8 @@ export type IndexEntry = {
   difficulty: Difficulty
   topics: string[]
   languages: Language[]
+  /** The challenge's icon (its own, or its main topic's) and its topic colour. */
+  icon: { name: string; hue: number; node: IconNode }
   pack: string
 }
 
