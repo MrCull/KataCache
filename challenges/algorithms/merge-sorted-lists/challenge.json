@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "merge-sorted-lists",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Merge sorted lists",
+  "summary": "Combine two sorted linked lists into one sorted list by relinking their nodes.",
+  "aliases": [
+    "merge two sorted lists",
+    "merge linked lists",
+    "sorted merge"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "linked-lists",
+    "two-pointers"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "mergeSortedLists",
+    "parameters": [
+      {
+        "name": "first",
+        "type": "list<int32>"
+      },
+      {
+        "name": "second",
+        "type": "list<int32>"
+      }
+    ],
+    "returns": "list<int32>"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

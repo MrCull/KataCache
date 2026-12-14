@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "minimum-in-a-rotated-array",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Minimum in a rotated array",
+  "summary": "A sorted list of distinct numbers was rotated. Find its smallest value in logarithmic time.",
+  "aliases": [
+    "find minimum in rotated sorted array",
+    "rotation point",
+    "rotated binary search"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "arrays",
+    "binary-search"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "rotatedMinimum",
+    "parameters": [
+      {
+        "name": "numbers",
+        "type": "int32[]"
+      }
+    ],
+    "returns": "int32"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -13,8 +13,8 @@ const entries = shallowRef<IndexEntry[]>([])
 const progress = shallowRef<Progress[]>([])
 const error = ref<string | null>(null)
 const loading = ref(true)
-/** C# first (the brief's default); the last language a learner ran wins after that. */
-const preferred = ref<Language>('csharp')
+/** JavaScript first (docs/decisions.md, 14 December 2026); the last language a learner opened wins after that. */
+const preferred = ref<Language>('javascript')
 
 // Search and filters live in the URL so Back and shared links restore them.
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))

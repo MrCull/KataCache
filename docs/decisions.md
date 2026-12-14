@@ -48,7 +48,7 @@ Then the first ten challenges, then batches.
 - **JS/TS first.** JavaScript and TypeScript Pair sum ship before C#, because QuickJS comes from npm and the agent workspace can't reach .NET yet. C# plugs into the same runner protocol, judge and storage.
 - **TypeScript is checked and emitted in the app**, by Monaco's TS worker (TypeScript 5.9.3, bundled with Monaco 0.58). Only plain JavaScript crosses into the runner. The content checker uses the repo's TypeScript 6.0 with the same strict options. Analysis never executes code.
 - **Inline styles allowed in the app's CSP** (`style-src 'self' 'unsafe-inline'`), because Monaco creates styles at runtime. `script-src`, `img-src`, `font-src` and `connect-src` stay `'self'`, so injected CSS can't send data anywhere else. The runner's CSP is unchanged.
-- **The default language is JavaScript** until C# is runnable. The brief's default of C# applies once C# works. *(C# became the default on 13 December 2026.)*
+- **The default language is JavaScript** until C# is runnable. The brief's default of C# applies once C# works. *(C# became the default on 13 December 2026, and JavaScript again on 14 December 2026.)*
 - **Phones** get Problem and Code tabs and a plain editor. JS runs as typed; TypeScript needs the desktop editor for type checks.
 - **`npm audit`** reports DOMPurify via monaco-editor. Monaco vendors its own copy and never uses the affected `SAFE_FOR_TEMPLATES` mode. Re-check on each Monaco upgrade.
 
@@ -114,3 +114,22 @@ PRs took about 5 minutes to go green and 7 to 8 minutes including the preview de
 - **Not done yet:** lazy-loading the EF assemblies so other C# challenges skip them. The WebAssembly runtime can (`loadLazyAssembly`), but only Blazor's SDK exposes the build switch for it. Revisit if load time becomes a complaint.
 - **Builds need the `wasm-tools` workload** (Emscripten) to relink .NET. `scripts/install-dotnet.sh` and the CI `dotnet-runner` action install it from nuget.org; `build:dotnet` stops with a clear message without it.
 - **Next:** the first real lab (Highest spending customers, datasets A to D, the three named checks from `05-query-labs.md`) with a reviewed `shop-v1` model, so plan B (LINQ-to-Objects exercises) isn't needed.
+- C# runs from the solve page (PR 18), so new visitors now open challenges in C#, as the brief asks. After a learner runs code, the catalogue opens challenges in their last language. Phones default to C# too; the first C# run there downloads .NET and Roslyn, a large download, so revisit with the phone experience. *(Reversed on 14 December 2026.)*
+
+## 14 December 2026: JavaScript is the default language again
+
+- **New visitors open challenges in JavaScript, on desktop and phones**, asked for by the owner before sharing the site with friends. This reverses the 13 December C# default and the brief's C# default. JavaScript starts at once, while the first C# run downloads .NET and Roslyn, and most visitors can read JavaScript. The language a learner last opened still wins, so C# learners keep C#. A challenge without JavaScript opens in its first listed language.
+
+## 14 December 2026: Report a problem
+
+- **Each solve page has a "Report a problem" button** that opens a prefilled GitHub issue on `MrCull/KataCache`, asked for by the owner before sharing the site with friends. It fills in the challenge id, revision, language, build and the first failing case from the visible results. The learner's code goes in only when they tick "Include my code".
+- **Nothing is sent by the site.** The button opens a dialog, and the issue is a plain link the learner follows, checks and submits on GitHub themselves, so "no analytics, nothing leaves the device" still holds. A dialog keeps the page from moving. Values and code are cut so the link stays within the length GitHub accepts. Reporters need a GitHub account; a form without one would need a server.
+
+## 14 December 2026: progress backups and persistent storage
+
+Asked for by the owner before sharing the site. Safari deletes a site's storage after 7 days of use without a visit, which would wipe a friend's progress.
+
+- **A Progress page** (`/progress`, in the header) exports everything the learner owns (drafts, attempts, progress, activity, settings) as one versioned JSON file, and imports it again in any browser. It also says whether the browser has agreed to keep the data.
+- **The site asks for persistent storage** (`navigator.storage.persist()`) when a challenge or the Progress page opens, as before. When the browser refuses, a short "This browser may clear your saved work. Back it up" line appears at the very bottom of every page, below the content, so nothing moves. Chrome refuses quietly for sites it hasn't seen much, so friends will often see it. That is accurate, and it points at the fix.
+- **An import only adds.** New drafts, attempts, activity and settings are added; where this browser already has a draft or setting, its own stays. Progress keeps the better of the two (best score, first pass, fastest solve). This departs from the brief (`07-progress.md`) in three places, to keep a first version small: there are no conflict copies of differing drafts (this browser's draft wins and the confirm message says how many), progress records are imported rather than recomputed from attempts (attempts are pruned to 20, so they can't rebuild `submittedCount` or the fastest solve), and there is no pre-import backup (nothing on the device is replaced, so there is nothing to back up).
+- **The file is untrusted.** It is checked in full (format, version, every field's type and length, duplicate keys, a 50 MB cap) before anything is written, a newer version is refused, and the merge runs in one IndexedDB transaction, so a failure writes nothing. Imported code is stored as text and only runs when the learner presses Run.

@@ -17,8 +17,8 @@ test('the catalogue finds Pair sum by its alias and shows an empty state', async
   await expect(page.getByText('No challenges match these filters.')).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(page.getByRole('link', { name: 'Pair sum' })).toBeVisible()
-  // A first visit opens challenges in C#.
-  await expect(page.getByRole('link', { name: 'Pair sum' })).toHaveAttribute('href', '/solve/pair-sum/csharp')
+  // A first visit opens challenges in JavaScript.
+  await expect(page.getByRole('link', { name: 'Pair sum' })).toHaveAttribute('href', '/solve/pair-sum/javascript')
 })
 
 test('every page shows which build is running', async ({ page }) => {
@@ -274,4 +274,28 @@ test.describe('C# IntelliSense', () => {
     await page.keyboard.type('Whe')
     await expect(label('Where')).toBeVisible()
   })
+})
+
+test('Report a problem opens a prefilled GitHub issue, with code only when the learner asks', async ({ page }) => {
+  await page.goto('/solve/pair-sum/javascript')
+  await setCode(page, reusesIndex)
+  await page.getByTestId('run-examples').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Passed 1 of 2 examples')
+
+  await page.getByTestId('report-problem').click()
+  const dialog = page.getByTestId('report-dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('the failing case, single')
+  const body = async () => new URL((await page.getByTestId('report-open').getAttribute('href'))!).searchParams.get('body')!
+  const href = new URL((await page.getByTestId('report-open').getAttribute('href'))!)
+  expect(href.origin + href.pathname).toBe('https://github.com/MrCull/KataCache/issues/new')
+  expect(await body()).toContain('`pair-sum`, revision 1')
+  expect(await body()).toContain('Language: javascript')
+  expect(await body()).toContain('Failing case: `single` (wrong-answer)')
+  expect(await body()).not.toContain('export function pairSum')
+
+  await page.getByTestId('report-include-code').check()
+  expect(await body()).toContain('export function pairSum')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
 })
