@@ -74,4 +74,5 @@ jobs:
         env:
           APP_URL: ${{ steps.app.outputs.static_web_app_url }}
           RUNNER_URL: ${{ steps.runner.outputs.static_web_app_url }}
-        run: printf '### Deployed\n\n- App: %s\n- Runner: %s\n' "$APP_URL" "$RUNNER_URL" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          printf '### Deployed\n\n- App: %s\n- Runner: %s\n' "$APP_URL" "$RUNNER_URL" >> "$GITHUB_STEP_SUMMARY"
