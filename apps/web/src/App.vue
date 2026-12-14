@@ -4,12 +4,17 @@ import { useRoute } from 'vue-router'
 import { siteConfig } from './config.ts'
 import { checkPersistence, persistence } from './storage/db.ts'
 import ThemeToggle from './components/ThemeToggle.vue'
+import QuickSearch from './shell/QuickSearch.vue'
+import { lastOpened, loadLastOpened } from './shell/lastOpened.ts'
 
 // Shows which build is running, so a stale cache is easy to spot.
 const version = `${siteConfig.build.slice(0, 7)} · ${siteConfig.builtAt.slice(0, 16).replace('T', ' ')} UTC`
 
 const route = useRoute()
-onMounted(() => void checkPersistence())
+onMounted(() => {
+  void checkPersistence()
+  void loadLastOpened()
+})
 </script>
 
 <template>
@@ -18,6 +23,9 @@ onMounted(() => void checkPersistence())
     <RouterLink to="/challenges" class="brand"><span class="brand-mark" aria-hidden="true">K</span>{{ siteConfig.displayName }}</RouterLink>
     <nav aria-label="Main">
       <RouterLink to="/challenges">Challenges</RouterLink>
+      <RouterLink v-if="lastOpened" :to="`/solve/${lastOpened.id}/${lastOpened.language}`" class="continue" data-testid="continue">
+        Continue: {{ lastOpened.title }}
+      </RouterLink>
       <RouterLink to="/progress">Progress</RouterLink>
       <RouterLink to="/diagnostics">Diagnostics</RouterLink>
     </nav>
@@ -25,6 +33,7 @@ onMounted(() => void checkPersistence())
       <ThemeToggle />
     </div>
   </header>
+  <QuickSearch />
   <main id="main" tabindex="-1">
     <RouterView />
   </main>

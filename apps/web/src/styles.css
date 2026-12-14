@@ -240,3 +240,15 @@ textarea {
   white-space: nowrap;
   border: 0;
 }
+
+.site-header nav a.continue {
+  max-width: 16rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 40rem) {
+  .site-header nav a.continue {
+    display: none;
+  }
+}
