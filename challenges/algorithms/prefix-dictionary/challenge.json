@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "prefix-dictionary",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Prefix dictionary",
+  "summary": "Build a word store that answers whether it holds a word, and whether any word starts with a prefix.",
+  "aliases": [
+    "trie",
+    "prefix tree"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "design",
+    "tries",
+    "strings"
+  ],
+  "icon": "list-tree",
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "class",
+    "name": "PrefixDictionary",
+    "constructor": [],
+    "methods": [
+      {
+        "name": "add",
+        "parameters": [
+          {
+            "name": "word",
+            "type": "string"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "contains",
+        "parameters": [
+          {
+            "name": "word",
+            "type": "string"
+          }
+        ],
+        "returns": "boolean"
+      },
+      {
+        "name": "hasPrefix",
+        "parameters": [
+          {
+            "name": "prefix",
+            "type": "string"
+          }
+        ],
+        "returns": "boolean"
+      }
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

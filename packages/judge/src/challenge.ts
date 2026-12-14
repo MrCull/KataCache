@@ -1,3 +1,4 @@
+import { classCaseProblem, validateClassEntry, voidMethods, type ClassEntry } from './classes.ts'
 import { checkRows, queryModel, validateDataset, QUERY_MODELS, type QueryModelId } from './query.ts'
 import { isNamespace } from './usings.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
@@ -35,7 +36,7 @@ export type ChallengeMeta = {
   difficulty: Difficulty
   topics: string[]
   languages: Language[]
-  entry: FunctionEntry | QueryEntry
+  entry: FunctionEntry | QueryEntry | ClassEntry
   comparison: { kind: ComparatorKind }
   /** A Lucide icon name (kebab-case) for the catalogue; without it, the main topic's icon. */
   icon?: string
@@ -127,9 +128,12 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
     if (Array.isArray(value.languages) && (value.languages.length !== 1 || value.languages[0] !== 'csharp'))
       c.add('$.languages', 'must be ["csharp"] for a query lab')
     if (value.track !== 'query-labs') c.add('$.track', 'must be "query-labs" for a query lab')
+  } else if (isRec(entry) && entry.kind === 'class') {
+    for (const p of validateClassEntry(entry)) c.add(p.path, p.message)
+    if (value.track === 'query-labs') c.add('$.track', 'is only for query labs')
   } else if (isRec(entry)) {
     c.keys('$.entry', entry, ['kind', 'name', 'parameters', 'returns'])
-    if (entry.kind !== 'function') c.add('$.entry.kind', 'must be "function" or "query"')
+    if (entry.kind !== 'function') c.add('$.entry.kind', 'must be "function", "class" or "query"')
     if (value.track === 'query-labs') c.add('$.track', 'is only for query labs')
     c.string('$.entry.name', entry.name, { max: 64, pattern: IDENT })
     if (Array.isArray(entry.parameters)) {
@@ -207,6 +211,11 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
       if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
       return
     }
+    if (entry.kind === 'class') {
+      const problem = classCaseProblem(entry, tc.args, tc.expected, path)
+      if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
+      return
+    }
     if (!Array.isArray(tc.args) || tc.args.length !== paramTypes.length) {
       c.add(`${path}.args`, `must be an array of ${paramTypes.length} arguments`)
     } else {
@@ -225,12 +234,14 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
 
 /** The arguments each case passes, by name, for showing results. A query lab passes one dataset. */
 export function entryParameters(meta: ChallengeMeta): Parameter[] {
+  if (meta.entry.kind === 'class') return [{ name: 'constructor', type: 'arguments' }, { name: 'calls', type: 'calls' }]
   return meta.entry.kind === 'query' ? [{ name: 'dataset', type: meta.entry.model }] : meta.entry.parameters
 }
 
 /** How each argument and the result cross into the learner's code. */
 export function codecsFor(meta: ChallengeMeta): { params: Codec[]; returns: Codec } {
   if (meta.entry.kind === 'query') return { params: ['json'], returns: 'json' }
+  if (meta.entry.kind === 'class') return { params: ['json', 'json'], returns: 'json' }
   return {
     params: meta.entry.parameters.map((p) => codecOf(parseType(p.type) as ValueType)),
     returns: codecOf(parseType(meta.entry.returns) as ValueType),
@@ -239,9 +250,18 @@ export function codecsFor(meta: ChallengeMeta): { params: Codec[]; returns: Code
 
 /** Ambient TypeScript declarations for the helper classes this challenge uses ('' if none). */
 export function declarationsFor(meta: ChallengeMeta): string {
-  if (meta.entry.kind === 'query') return ''
+  if (meta.entry.kind !== 'function') return ''
   const types = [...meta.entry.parameters.map((p) => p.type), meta.entry.returns].map((t) => parseType(t) as ValueType)
   return helpersFor(types)
     .map((h) => HELPER_DECLARATIONS[h])
     .join('\n\n')
+}
+
+/**
+ * What the runner needs to call the learner's code: the export or class to
+ * call, how values cross, and, for a class, which methods return nothing.
+ */
+export function runShape(meta: ChallengeMeta): { entry: string; codecs: { params: Codec[]; returns: Codec }; classEntry?: { voidMethods: string[] } } {
+  const shape = { entry: meta.entry.name, codecs: codecsFor(meta) }
+  return meta.entry.kind === 'class' ? { ...shape, classEntry: { voidMethods: voidMethods(meta.entry) } } : shape
 }

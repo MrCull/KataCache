@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "timestamped-key-store",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Timestamped key store",
+  "summary": "Store values under keys at increasing times, and read back what a key held at any moment.",
+  "aliases": [
+    "time based key value store",
+    "versioned map"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "design",
+    "binary-search",
+    "hashing"
+  ],
+  "icon": "folder-clock",
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "class",
+    "name": "TimestampedStore",
+    "constructor": [],
+    "methods": [
+      {
+        "name": "set",
+        "parameters": [
+          {
+            "name": "key",
+            "type": "string"
+          },
+          {
+            "name": "value",
+            "type": "string"
+          },
+          {
+            "name": "time",
+            "type": "int32"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "get",
+        "parameters": [
+          {
+            "name": "key",
+            "type": "string"
+          },
+          {
+            "name": "time",
+            "type": "int32"
+          }
+        ],
+        "returns": "string"
+      }
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

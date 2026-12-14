@@ -78,6 +78,8 @@ export function startRun(
     entry: string
     cases: { caseId: string; args: unknown[] }[]
     codecs: { params: WireCodec[]; returns: WireCodec }
+    /** Class-style challenges: the methods whose results are ignored. */
+    classEntry?: NonNullable<ExecuteRequest['classEntry']>
     /** C# only: the generated harness, the wrapper's line offset, and whether it needs EF Core. */
     csharp?: NonNullable<ExecuteRequest['csharp']>
   },

@@ -8,6 +8,7 @@
  *                 `namespace Learner { public class Solution { … } }` (see usings.ts)
  */
 import type { ChallengeMeta } from './challenge.ts'
+import { CSHARP_CALLS, csharpClassInvocation } from './classes.ts'
 import { QUERY_USINGS, queryLabSource } from './query.ts'
 import { pascal } from './starters.ts'
 import { csType, parseType, type ValueType } from './types.ts'
@@ -99,7 +100,7 @@ public static class Codec
         return array;
     }
 }
-`
+${CSHARP_CALLS}`
 
 
 function decoder(type: ValueType, arg: string): string {
@@ -112,6 +113,7 @@ function decoder(type: ValueType, arg: string): string {
 export function csharpInvocation(meta: ChallengeMeta, solution: string): string {
   if (meta.entry.kind === 'query')
     return `System.Text.Json.Nodes.JsonNode.Parse(__QueryLab.Run(a[0], db => new ${solution}().${pascal(meta.entry.name)}(db)))`
+  if (meta.entry.kind === 'class') return csharpClassInvocation(meta.entry, solution)
   const args = meta.entry.parameters.map((p, i) => decoder(parseType(p.type) as ValueType, `a[${i}]`)).join(', ')
   return `Codec.Out(new ${solution}().${pascal(meta.entry.name)}(${args}))`
 }

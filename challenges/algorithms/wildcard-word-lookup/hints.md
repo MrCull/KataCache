@@ -1,0 +1,3 @@
+1. Without dots this is a plain lookup. A dot means "any letter here", so at that position you'd have to try every letter some stored word has. Which structure lets you follow words letter by letter and see which letters come next?
+2. Store the words in a prefix tree (trie), with a flag on each node where a word ends. A letter in the pattern follows one child; a dot tries every child of the current node.
+3. Search recursively from the root with the pattern's position: at a letter, follow that child or fail; at a dot, return `true` if any child leads to a match; at the end of the pattern, return the node's end-of-word flag.
