@@ -10,7 +10,8 @@
 
 - e2e serves `dist/` with the deployed headers (`scripts/serve-dist.mjs`), on fixed ports: app `localhost:5173`, runner `127.0.0.1:5174`, stranger `localhost:5175`. It refuses a stale build, so run `npm run build` first. Stop `npm run dev` first too, because it uses the same ports.
 - In a sandbox that can't download Playwright browsers, run `PW_CHANNEL=chrome npx playwright test --project=chromium` against the installed Chrome. Firefox and WebKit then only run in CI.
-- Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit tests fail on `console.error`/`warn`.
+- Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit and component tests fail on `console.error`/`warn`.
+- Component tests (Vue Test Utils) start with `// @vitest-environment happy-dom` and sit next to the component. Prefer them to new e2e tests (see `docs/decisions/2026-12-14-component-tests.md`).
 - Drive Monaco in e2e by seeding a draft in IndexedDB and reloading (see `setCode` in `e2e/workspace.spec.ts`). Typing long code triggers auto-closing brackets, and synthetic paste only works in Chromium.
 - `.ts` files run directly in Node (type stripping): use only erasable syntax. `erasableSyntaxOnly` enforces this.
 - Cloud sessions install .NET 11 (with the `wasm-tools` workload, which links SQLite into the runner) and npm packages at startup (`.claude/hooks/session-start.sh`). Elsewhere, `bash scripts/install-dotnet.sh` installs the SDK from `mcr.microsoft.com` when `builds.dotnet.microsoft.com` is blocked.

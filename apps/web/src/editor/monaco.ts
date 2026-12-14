@@ -139,7 +139,51 @@ export async function compileModel(model: monaco.editor.ITextModel): Promise<{ j
   return { js, diagnostics: js ? [] : [{ line: 1, column: 1, message: 'TypeScript produced no output.' }] }
 }
 
-export function themeFor(): string {
-  if (document.documentElement.dataset.theme === 'high-contrast') return 'hc-black'
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'vs-dark' : 'vs'
+/** Editor themes matching the site's light and dark colours (see styles.css). */
+monaco.editor.defineTheme('kc-light', {
+  base: 'vs',
+  inherit: true,
+  rules: [
+    { token: 'keyword', foreground: 'd0315a' },
+    { token: 'type', foreground: '0b6fbf' },
+    { token: 'number', foreground: '0b7d6c' },
+    { token: 'string', foreground: '8a4a00' },
+    { token: 'comment', foreground: '6c6c7a', fontStyle: 'italic' },
+  ],
+  colors: {
+    'editor.background': '#ffffff',
+    'editorGutter.background': '#ffffff',
+    'editorLineNumber.foreground': '#a5a5b2',
+    'editorLineNumber.activeForeground': '#16161d',
+    'editor.lineHighlightBackground': '#fff7f4',
+    'editor.lineHighlightBorder': '#00000000',
+    'editorCursor.foreground': '#c93512',
+  },
+})
+monaco.editor.defineTheme('kc-dark', {
+  base: 'vs-dark',
+  inherit: true,
+  rules: [
+    { token: 'keyword', foreground: 'ff7a90' },
+    { token: 'type', foreground: '6cb6ff' },
+    { token: 'number', foreground: '5ed3bf' },
+    { token: 'string', foreground: 'f0b46a' },
+    { token: 'comment', foreground: '8a8a98', fontStyle: 'italic' },
+  ],
+  colors: {
+    'editor.background': '#17171c',
+    'editorGutter.background': '#17171c',
+    'editorLineNumber.foreground': '#5d5d69',
+    'editorLineNumber.activeForeground': '#f2f2f6',
+    'editor.lineHighlightBackground': '#ffffff0a',
+    'editor.lineHighlightBorder': '#00000000',
+    'editorCursor.foreground': '#ff5a36',
+  },
+})
+
+// The editor measures its font once; measure again when Geist Mono has loaded.
+void document.fonts.ready.then(() => monaco.editor.remeasureFonts())
+
+export function themeFor(theme: 'light' | 'dark'): string {
+  return theme === 'dark' ? 'kc-dark' : 'kc-light'
 }

@@ -1,44 +1,64 @@
-/* Minimal, brand-neutral base. Themes are just swapped variables. */
+/*
+ * Flex 2 (docs/decisions/2026-12-14-visual-design.md): hairline borders,
+ * coral accent, Geist. Themes are just swapped variables; `data-theme` on
+ * the root is always set (see theme.ts). Text colours meet WCAG 2.2 AA.
+ */
 :root {
-  --bg: #ffffff;
-  --surface: #f4f5f7;
-  --text: #16181d;
-  --muted: #555b66;
-  --border: #d6d9df;
-  --accent: #1f5fbf;
-  --ok: #1d7a3a;
-  --bad: #b3261e;
-  --radius: 6px;
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #ececf1;
+  --text: #16161d;
+  --muted: #6c6c7a;
+  --border: #e6e6ea;
+  --border-strong: #cfcfd6;
+  /* Deep enough for text; the brighter coral is for decoration only. */
+  --accent: #c93512;
+  --accent-bright: #ff5a36;
+  --accent-soft: rgba(255, 90, 54, 0.1);
+  --ok: #0f7f3f;
+  --bad: #c42b2b;
+  --shadow: 0 1px 2px rgba(20, 20, 40, 0.05), 0 8px 24px -14px rgba(20, 20, 40, 0.14);
+  --radius: 10px;
+  --radius-lg: 18px;
   --space: 1rem;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+  --font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #121418;
-    --surface: #1c1f25;
-    --text: #e8eaee;
-    --muted: #a3a9b4;
-    --border: #333843;
-    --accent: #7fb0ff;
-    --ok: #6fd08c;
-    --bad: #ff8a80;
-    color-scheme: dark;
-  }
+:root[data-theme='dark'] {
+  --bg: #0e0e12;
+  --surface: #17171c;
+  --surface-2: #212127;
+  --text: #f2f2f6;
+  --muted: #9898a6;
+  --border: #26262d;
+  --border-strong: #383842;
+  --accent: #ff5a36;
+  --accent-bright: #ff5a36;
+  --accent-soft: rgba(255, 90, 54, 0.14);
+  --ok: #3ccf7a;
+  --bad: #ff7b72;
+  --shadow: none;
+  color-scheme: dark;
 }
 
-:root[data-theme='high-contrast'] {
-  --bg: #000;
-  --surface: #000;
-  --text: #fff;
-  --muted: #fff;
-  --border: #fff;
-  --accent: #ffd400;
-  --ok: #00ff6a;
-  --bad: #ff5c5c;
-  color-scheme: dark;
+/* The theme switch grows out in a circle from the button (theme.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-reveal 0.5s ease-in-out;
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
 }
 
 * {
@@ -50,6 +70,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -74,23 +95,60 @@ a {
 }
 
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: var(--space);
-  padding: 0.75rem var(--space);
+  gap: 1.5rem;
+  padding: 0.6rem var(--space);
   border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
 }
 .site-header nav {
   display: flex;
-  gap: var(--space);
+  gap: 0.25rem;
+}
+.site-header nav a {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.site-header nav a:hover {
+  color: var(--text);
+}
+.site-header nav a.router-link-active {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.header-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text);
   text-decoration: none;
 }
-.router-link-active {
-  font-weight: 600;
+.brand-mark {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-bright);
+  color: #fff;
+  font: 700 0.8rem/1 var(--mono);
 }
 
 main {
@@ -119,7 +177,7 @@ main:focus {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   padding: var(--space);
 }
 
@@ -137,12 +195,38 @@ pre {
 
 button {
   font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
   padding: 0.4rem 0.9rem;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+button:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-new(root) {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 .visually-hidden {
