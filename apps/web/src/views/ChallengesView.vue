@@ -26,6 +26,8 @@ const DIFFICULTY_LABELS: Record<Difficulty, [one: string, group: string]> = {
   medium: ['Medium', 'Medium'],
   hard: ['Hard', 'Hard'],
 }
+/** JavaScript first for newcomers (docs/decisions/2026-12-14-javascript-default.md). */
+const WELCOME_ORDER: Language[] = ['javascript', 'typescript', 'csharp']
 const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d][0] }))]
 
 const entries = shallowRef<IndexEntry[]>([])
@@ -36,6 +38,8 @@ const loading = ref(true)
 /** JavaScript first (docs/decisions/2026-12-14-javascript-default.md); the last language a learner chose wins after that. */
 const practising = ref<Language>('javascript')
 const view = ref<View>('list')
+/** No language saved yet: ask first, before anything else (docs/decisions/2026-12-14-visual-design.md). */
+const firstVisit = ref(false)
 const groupsEl = ref<HTMLElement>()
 
 // Search and difficulty live in the URL so Back and shared links restore them.
@@ -77,6 +81,7 @@ const triedCount = computed(() => entries.value.filter((e) => status(e).kind ===
 const RING = 2 * Math.PI * 9
 
 function choose(language: Language) {
+  firstVisit.value = false
   practising.value = language
   void setSetting('preferredLanguage', language)
 }
@@ -125,6 +130,7 @@ onMounted(async () => {
     progress.value = rows
     activity.value = help
     if (typeof pref === 'string' && (LANGUAGES as readonly string[]).includes(pref)) practising.value = pref as Language
+    else firstVisit.value = true
     if (savedView === 'list' || savedView === 'cards') view.value = savedView
   } catch (e) {
     error.value = (e as Error).message
@@ -136,7 +142,12 @@ onMounted(async () => {
 
 <template>
   <div class="catalogue-page" :data-layout="view">
-    <LanguagePicker :model-value="practising" :languages="LANGUAGES" class="langbar" @update:model-value="choose">
+    <section v-if="firstVisit" class="welcome" aria-labelledby="welcome-heading" data-testid="welcome">
+      <h2 id="welcome-heading">Which language do you want to practise?</h2>
+      <p>Every challenge opens in it. You can switch any time, here or on a challenge.</p>
+      <LanguagePicker :model-value="practising" :languages="WELCOME_ORDER" class="welcome-picker" @update:model-value="choose" />
+    </section>
+    <LanguagePicker v-else :model-value="practising" :languages="LANGUAGES" class="langbar" @update:model-value="choose">
       <span class="lbl" aria-hidden="true">I'm practising</span>
     </LanguagePicker>
 
@@ -237,6 +248,41 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.welcome {
+  margin-top: 1.25rem;
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(600px circle at 0 0, var(--accent-soft), transparent 60%),
+    var(--surface);
+  animation: welcome-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.welcome h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+.welcome p {
+  margin: 0.35rem 0 1rem;
+  color: var(--muted);
+}
+.welcome-picker :deep(button) {
+  height: 3.25rem;
+  padding: 0 1.2rem 0 0.7rem;
+  font-size: 1rem;
+}
+.welcome-picker :deep(.language-badge) {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.8rem;
+}
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
 .langbar {
   padding-top: 1.25rem;
 }

@@ -33,11 +33,28 @@ describe('catalogue', () => {
 
   it('groups challenges by difficulty', async () => {
     const { wrapper } = await mountCatalogue()
-    expect(wrapper.findAll('h2').map((h) => h.text())).toEqual(['Warm-ups 1', 'Easy 1', 'Medium 2'])
+    expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Warm-ups 1', 'Easy 1', 'Medium 2'])
     expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
   })
 
+  it('greets a first visit by asking for a language, once', async () => {
+    const { wrapper } = await mountCatalogue()
+    const welcome = wrapper.get('[data-testid=welcome]')
+    expect(welcome.text()).toContain('Which language do you want to practise?')
+    expect(welcome.findAll('[role=radio]').map((r) => r.text())).toEqual(['JSJavaScript', 'TSTypeScript', 'C#C#'])
+
+    await welcome.get('[data-lang=csharp]').trigger('click')
+
+    expect(wrapper.find('[data-testid=welcome]').exists()).toBe(false)
+    expect(href(wrapper, 'pair-sum')).toBe('/solve/pair-sum/csharp')
+    wrapper.unmount()
+    const again = await mountCatalogue()
+    expect(again.wrapper.find('[data-testid=welcome]').exists()).toBe(false)
+    expect(again.wrapper.get('.langbar [aria-checked=true]').text()).toContain('C#')
+  })
+
   it('asks which language you practise first, and opens challenges in it', async () => {
+    await setSetting('preferredLanguage', 'javascript')
     const { wrapper } = await mountCatalogue()
     const picker = wrapper.get('[role=radiogroup][aria-label="Language you\'re practising"]')
     // It comes before the heading and filters, where people look first.

@@ -11,8 +11,11 @@ const reference = readFileSync('challenges/algorithms/pair-sum/reference/solutio
  */
 test('pick a language, use a hint, solve, and see the tag, the streak and the theme stick', async ({ page }) => {
   await page.goto('/challenges')
+  // A first visit asks for a language before anything else; the answer then sits in the language bar.
+  await expect(page.getByRole('heading', { name: 'Which language do you want to practise?' })).toBeVisible()
   await page.getByRole('radiogroup', { name: "Language you're practising" }).getByRole('radio', { name: 'TypeScript' }).click()
   await page.getByRole('radiogroup', { name: "Language you're practising" }).getByRole('radio', { name: 'JavaScript' }).click()
+  await expect(page.getByTestId('welcome')).toHaveCount(0)
   await expect(page.getByTestId('day-streak')).toHaveAccessibleName('Day streak: 0 days')
   await page.getByRole('link', { name: 'Pair sum' }).click()
   await expect(page).toHaveURL(/\/solve\/pair-sum\/javascript$/)
