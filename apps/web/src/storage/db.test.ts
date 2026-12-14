@@ -47,27 +47,27 @@ describe('retention', () => {
 
 describe('completion stats', () => {
   const key: DraftKey = ['pair-sum', 1, 'javascript']
-  const effort = (activeMs: number, runs = 0) => ({ activeMs, runs, submits: 0 })
+  const effort = (activeMs: number, runs = 0) => ({ activeMs, runs })
   const submit = (prev: { progress: Progress | undefined; activity: Activity | undefined }, id: string, score: number, ms: number) =>
     settleSubmission(prev, attempt(id, score, 5), effort(ms))
 
   it('times the first solve from the activity before it', () => {
-    let activity = addEffort(undefined, key, effort(60_000, 2))
+    let activity = addEffort(undefined, key, effort(60_000))
     const failed = submit({ progress: undefined, activity }, 'a', 80, 30_000)
     expect(failed.completion).toBeNull()
     const solved = submit(failed, 'b', 100, 10_000)
-    expect(solved.completion).toEqual({ activeMs: 100_000, runs: 2, submits: 2, firstPass: true, personalBest: true, fastestMs: 100_000, repeat: false, hintUsed: false, solutionRevealed: false })
+    expect(solved.completion).toEqual({ activeMs: 100_000, runs: 2, firstPass: true, personalBest: true, fastestMs: 100_000, repeat: false, hintUsed: false, solutionRevealed: false })
     expect(solved.progress.fastestSolveMs).toBe(100_000)
     activity = solved.activity
     expect(activity.solvedUtc).not.toBeNull()
   })
 
-  it('freezes a solved activity: resubmitting shows the same stats and is never a new best', () => {
+  it('freezes a solved activity: running it again shows the same stats and is never a new best', () => {
     const solved = submit({ progress: undefined, activity: undefined }, 'a', 100, 50_000)
     const frozen = addEffort(solved.activity, key, effort(5_000, 1))
     expect(frozen).toEqual(solved.activity)
     const again = submit({ progress: solved.progress, activity: frozen }, 'b', 100, 1_000)
-    expect(again.completion).toMatchObject({ activeMs: 50_000, submits: 1, repeat: true, personalBest: false, firstPass: false })
+    expect(again.completion).toMatchObject({ activeMs: 50_000, runs: 1, repeat: true, personalBest: false, firstPass: false })
     expect(again.progress.fastestSolveMs).toBe(50_000)
   })
 
@@ -94,7 +94,7 @@ describe('help tags', () => {
   const key: DraftKey = ['pair-sum', 1, 'javascript']
   const pass = (id: string) => attempt(id, 100, 5)
   const fail = (id: string) => attempt(id, 50, 4)
-  const effort = { activeMs: 1000, runs: 0, submits: 0 }
+  const effort = { activeMs: 1000, runs: 0 }
 
   it('tags a solve that used a hint or the solution before it passed, without touching the score', () => {
     const helped = withHelp(withHelp(undefined, key, 'hint'), key, 'solution')
@@ -114,7 +114,7 @@ describe('help tags', () => {
     expect(later).toEqual(solved)
   })
 
-  it('keeps a tag through failed submits until the pass', () => {
+  it('keeps a tag through failed runs until the pass', () => {
     const helped = withHelp(undefined, key, 'hint')
     const afterFail = settleSubmission({ progress: undefined, activity: helped }, fail('a'), effort)
     const afterPass = settleSubmission(afterFail, pass('b'), effort)

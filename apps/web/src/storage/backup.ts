@@ -147,12 +147,11 @@ const progress = (v: unknown, p: string): Progress => {
 }
 
 const activity = (v: unknown, p: string): Activity => {
-  const o = obj(v, p, ['challengeId', 'revision', 'language', 'activeMs', 'runs', 'submits', 'solvedUtc'], ['hintUsed', 'solutionRevealed'])
+  const o = obj(v, p, ['challengeId', 'revision', 'language', 'activeMs', 'runs', 'solvedUtc'], ['hintUsed', 'solutionRevealed'])
   return {
     ...keyed(o, p),
     activeMs: int(o.activeMs, `${p}.activeMs`),
     runs: int(o.runs, `${p}.runs`),
-    submits: int(o.submits, `${p}.submits`),
     solvedUtc: o.solvedUtc === null ? null : utc(o.solvedUtc, `${p}.solvedUtc`),
     ...(o.hintUsed !== undefined ? { hintUsed: bool(o.hintUsed, `${p}.hintUsed`) } : {}),
     ...(o.solutionRevealed !== undefined ? { solutionRevealed: bool(o.solutionRevealed, `${p}.solutionRevealed`) } : {}),

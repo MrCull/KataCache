@@ -58,17 +58,17 @@ export type Progress = {
 
 /**
  * Effort on one challenge, revision and language since the learner started it
- * or last pressed Reset. The first pass freezes it, so later submits of the
+ * or last pressed Reset. The first pass freezes it, so later runs of the
  * same work can't claim a quicker solve.
  */
 export type Activity = {
   challengeId: string
   revision: number
   language: Language
-  /** Time spent editing, running and submitting, without long pauses (see `activeClock`). */
+  /** Time spent editing and running, without long pauses (see `activeClock`). */
   activeMs: number
+  /** Finished test runs, each graded and saved as an attempt. */
   runs: number
-  submits: number
   solvedUtc: string | null
   /** A hint was shown before this solve passed. Never affects the score (docs/decisions/2026-12-14-visual-design.md). */
   hintUsed?: boolean
@@ -82,9 +82,9 @@ export type Help = 'hint' | 'solution'
 /** A local date (YYYY-MM-DD) on which the learner passed every test at least once: the day streak counts these. */
 export type PassDay = { day: string }
 
-export type Effort = Pick<Activity, 'activeMs' | 'runs' | 'submits'>
+export type Effort = Pick<Activity, 'activeMs' | 'runs'>
 
-/** What the learner sees after a passing submit. */
+/** What the learner sees after a run that passes every test. */
 export type Completion = Effort & {
   /** No earlier pass in this language. */
   firstPass: boolean
@@ -212,20 +212,19 @@ export function nextProgress(previous: Progress | undefined, attempt: Attempt): 
 /** Pure: adds effort to an activity, unless it is already solved. */
 export function addEffort(previous: Activity | undefined, key: DraftKey, effort: Effort): Activity {
   const [challengeId, revision, language] = key
-  const base = previous ?? { challengeId, revision, language, activeMs: 0, runs: 0, submits: 0, solvedUtc: null }
+  const base = previous ?? { challengeId, revision, language, activeMs: 0, runs: 0, solvedUtc: null }
   if (base.solvedUtc) return base
   return {
     ...base,
     activeMs: base.activeMs + effort.activeMs,
     runs: base.runs + effort.runs,
-    submits: base.submits + effort.submits,
   }
 }
 
 /** Pure: records help on the current solve. Once it has passed, help is free: studying a solved challenge adds no tag. */
 export function withHelp(previous: Activity | undefined, key: DraftKey, help: Help): Activity {
   const [challengeId, revision, language] = key
-  const base = previous ?? { challengeId, revision, language, activeMs: 0, runs: 0, submits: 0, solvedUtc: null }
+  const base = previous ?? { challengeId, revision, language, activeMs: 0, runs: 0, solvedUtc: null }
   if (base.solvedUtc) return base
   return help === 'hint' ? { ...base, hintUsed: true } : { ...base, solutionRevealed: true }
 }
@@ -244,13 +243,12 @@ export function settleSubmission(
 ): { progress: Progress; activity: Activity; completion: Completion | null } {
   const key: DraftKey = [attempt.challengeId, attempt.revision, attempt.language]
   let progress = nextProgress(previous.progress, attempt)
-  let activity = addEffort(previous.activity, key, { ...effort, submits: effort.submits + 1 })
+  let activity = addEffort(previous.activity, key, { ...effort, runs: effort.runs + 1 })
   if (attempt.score !== 100) return { progress, activity, completion: null }
 
   const stats = {
     activeMs: activity.activeMs,
     runs: activity.runs,
-    submits: activity.submits,
     hintUsed: activity.hintUsed === true,
     solutionRevealed: activity.solutionRevealed === true,
   }
@@ -279,7 +277,7 @@ export function attemptsToPrune(attempts: Attempt[], progress: Progress): string
 /** Records a submission, its progress and the learner's activity together, atomically. */
 export async function recordSubmission(
   attempt: Attempt,
-  effort: Effort = { activeMs: 0, runs: 0, submits: 0 },
+  effort: Effort = { activeMs: 0, runs: 0 },
 ): Promise<{ progress: Progress; completion: Completion | null }> {
   const key: DraftKey = [attempt.challengeId, attempt.revision, attempt.language]
   const d = await db()

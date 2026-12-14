@@ -8,34 +8,39 @@ const referenceCs = readFileSync('challenges/algorithms/pair-sum/reference/solut
 const reusesIndex = readFileSync('challenges/algorithms/pair-sum/checks/wrong-reuses-index.js', 'utf8')
 
 
-test('a learner fails, fixes, submits, and finds their work after a refresh', async ({ page }) => {
+test('a learner fails, fixes, passes, and finds their work after a refresh', async ({ page }) => {
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
   await expect.poll(() => editorText(page)).toContain('export function pairSum(numbers, target)')
 
   // A plausible mistake: the "single" example catches index reuse.
   await setCode(page, reusesIndex)
-  await page.getByTestId('run-examples').click()
-  await expect(page.getByTestId('run-summary')).toContainText('Passed 1 of 2 examples')
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('run-summary')).toContainText('of 10 tests')
   const single = page.getByTestId('case-single')
   await expect(single.getByTestId('expected')).toHaveText('[]')
   await expect(single.getByTestId('actual')).toHaveText('[0,0]')
+  // Every run is scored and saved.
+  await expect(page.getByTestId('best-score')).toBeVisible()
 
-  // Editing marks the old results as stale.
+  // The same code can't run twice; editing re-enables it and marks the old results as stale.
+  await expect(page.getByTestId('run-tests')).toBeDisabled()
+  await expect(page.getByTestId('run-hint')).toHaveText('Change your code to run again')
   await page.getByTestId('code-editor').locator('.view-lines').click()
   await page.keyboard.type(' ')
   await expect(page.getByTestId('stale-results')).toBeVisible()
+  await expect(page.getByTestId('run-tests')).toBeEnabled()
+  await expect(page.getByTestId('run-hint')).toHaveCount(0)
 
-  // Fix and submit the full suite.
+  // Fix and run again.
   await setCode(page, reference)
   await expect(page.getByTestId('save-state')).toHaveText('Saved on this device')
-  await page.getByTestId('submit').click()
+  await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
   await expect(page.getByTestId('best-score')).toHaveText('Best: 100')
   await expect(page.getByTestId('completion')).toContainText('Solved!')
-  await expect(page.getByTestId('solve-runs')).toHaveText('1')
-  await expect(page.getByTestId('solve-submits')).toHaveText('1')
+  await expect(page.getByTestId('solve-runs')).toHaveText('2')
 
   // Typing autosaves; a refresh keeps the draft and the best score.
   await page.getByTestId('code-editor').locator('.view-line').last().click()
@@ -87,32 +92,33 @@ test('Stop ends an infinite loop, keeps the code, and the next run works', async
   await page.goto('/solve/pair-sum/javascript')
   await expect.poll(() => editorText(page)).toContain('export function pairSum')
   await setCode(page, 'export function pairSum(numbers, target) {\nwhile (true) {}\n}')
-  await page.getByTestId('submit').click()
+  await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('stop')).toBeEnabled()
   await page.getByTestId('stop').click()
   await expect(page.getByTestId('run-cancelled')).toBeVisible({ timeout: 5000 })
-  await expect(page.getByTestId('submit')).toBeEnabled()
+  // A stopped run saved nothing, so the same code can run again.
+  await expect(page.getByTestId('run-tests')).toBeEnabled()
   await expect.poll(() => editorText(page)).toContain('while (true)')
   await expect(page.locator('[data-testid="best-score"]')).toHaveCount(0)
 
   await setCode(page, reference)
-  await page.getByTestId('run-examples').click()
-  await expect(page.getByTestId('run-summary')).toContainText('Passed 2 of 2 examples')
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
 })
 
 test('TypeScript errors are shown with their line and nothing runs', async ({ page }) => {
   await page.goto('/solve/pair-sum/typescript')
   await expect.poll(() => editorText(page)).toContain('export function pairSum(numbers: number[], target: number): number[]')
   await setCode(page, 'export function pairSum(numbers: number[], target: number): number[] {\n  const total: number = "ten"\n  return []\n}')
-  await page.getByTestId('run-examples').click()
+  await page.getByTestId('run-tests').click()
   const errors = page.getByTestId('compile-errors')
   await expect(errors).toContainText('nothing ran')
   await expect(errors.getByRole('button', { name: 'Line 2' })).toBeVisible()
   await expect(errors).toContainText('not assignable')
 
   await setCode(page, referenceTs)
-  await page.getByTestId('run-examples').click()
-  await expect(page.getByTestId('run-summary')).toContainText('Passed 2 of 2 examples')
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
 })
 
 test('typing a dot suggests members and narrows as you type', async ({ page }) => {
@@ -148,14 +154,14 @@ test('C# compile errors are shown on the learner’s line, then the reference pa
   await page.goto('/solve/pair-sum/csharp')
   await expect.poll(() => editorText(page)).toContain('public int[] PairSum(int[] numbers, int target)')
   await setCode(page, 'public int[] PairSum(int[] numbers, int target)\n{\n    int total = "ten";\n    return [];\n}')
-  await page.getByTestId('run-examples').click()
+  await page.getByTestId('run-tests').click()
   const errors = page.getByTestId('compile-errors')
   await expect(errors).toContainText('nothing ran', { timeout: 60_000 })
   await expect(errors.getByRole('button', { name: 'Line 3' })).toBeVisible()
   await expect(errors).toContainText('CS0029')
 
   await setCode(page, referenceCs)
-  await page.getByTestId('submit').click()
+  await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 60_000 })
 })
 

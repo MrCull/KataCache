@@ -52,7 +52,7 @@ export async function testRouter(start = '/challenges') {
   return router
 }
 
-/** Stores a submission with this score, as a Submit would. */
+/** Stores a submission with this score, as a test run would. */
 export async function submitForTest(challengeId: string, language: Language, score: number) {
   await recordSubmission({
     attemptId: `${challengeId}-${language}-${score}-${Math.random()}`,

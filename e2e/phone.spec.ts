@@ -17,11 +17,11 @@ test('on a phone the problem comes first, then a plain editor that runs code', a
   // Run and Submit sit in a bar fixed to the bottom of the screen, even after scrolling.
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   const viewport = page.viewportSize()!
-  for (const id of ['run-examples', 'submit']) {
+  for (const id of ['run-tests', 'stop']) {
     const box = (await page.getByTestId(id).boundingBox())!
     expect(box.y + box.height).toBeGreaterThan(viewport.height - 80)
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
   }
-  await page.getByTestId('run-examples').click()
-  await expect(page.getByTestId('run-summary')).toContainText('Passed 2 of 2 examples')
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
 })

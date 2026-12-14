@@ -1,17 +1,17 @@
 <script setup lang="ts">
-// Phone fallback: Monaco doesn't support mobile browsers. Run, Submit and
+// Phone fallback: Monaco doesn't support mobile browsers. Running tests and
 // drafts still work; completion is desktop-only.
 import { ref } from 'vue'
 
 const props = defineProps<{ value: string; language: string }>()
-const emit = defineEmits<{ change: [value: string]; run: []; submit: [] }>()
+const emit = defineEmits<{ change: [value: string]; run: [] }>()
 const area = ref<HTMLTextAreaElement>()
 
 function onKey(event: KeyboardEvent) {
+  // Ctrl/Cmd+Enter runs the tests; with Shift too, as the old Submit shortcut did.
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault()
-    if (event.shiftKey) emit('submit')
-    else emit('run')
+    emit('run')
   }
 }
 

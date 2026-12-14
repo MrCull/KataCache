@@ -34,7 +34,7 @@ const full = (): Records => ({
   drafts: [draft('let x = 1')],
   attempts: [attempt('a', 100)],
   progress: [progress(100, { fastestSolveMs: 60_000 })],
-  activity: [{ challengeId: 'pair-sum', revision: 1, language: 'javascript', activeMs: 60_000, runs: 2, submits: 1, solvedUtc: '2026-12-14T10:01:00.000Z' }],
+  activity: [{ challengeId: 'pair-sum', revision: 1, language: 'javascript', activeMs: 60_000, runs: 2, solvedUtc: '2026-12-14T10:01:00.000Z' }],
   settings: [{ key: 'preferredLanguage', value: 'javascript' }],
   passDays: [{ day: '2026-12-14' }],
 })
