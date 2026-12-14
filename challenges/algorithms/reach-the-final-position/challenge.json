@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "reach-the-final-position",
+  "revision": 1,
+  "track": "algorithms",
+  "title": "Reach the final position",
+  "summary": "Each position says how far you may jump forward from it. Decide whether you can reach the last position.",
+  "aliases": [
+    "jump game",
+    "can reach end",
+    "reachability"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "greedy",
+    "arrays"
+  ],
+  "languages": [
+    "csharp",
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "function",
+    "name": "canReachEnd",
+    "parameters": [
+      {
+        "name": "jumps",
+        "type": "int32[]"
+      }
+    ],
+    "returns": "boolean"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
