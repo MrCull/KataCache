@@ -12,6 +12,14 @@ const references = {
   csharp: readFileSync('challenges/algorithms/pair-sum/reference/solution.cs', 'utf8'),
 }
 
+// Stub Google Analytics, so smoke runs don't count as visits. The page still
+// loads and calls gtag; its script is just empty.
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https:\/\/([a-z0-9-]+\.)*(googletagmanager|google-analytics)\.com\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
+  )
+})
+
 for (const [language, reference] of Object.entries(references)) {
   test(`Pair sum's ${language} reference scores 100 on the live site`, async ({ page }) => {
     await page.goto(`/solve/pair-sum/${language}`)
