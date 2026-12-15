@@ -7,13 +7,13 @@ Free coding practice in the browser, with C# as a first-class language alongside
 ## How it fits together
 
 ```
-app  (kata-cache.com)            runner  (*.azurestaticapps.net)
+app  (kata-cache.com)            runner  (run.kata-cache.com)
 catalogue, editor, judge,  ──▶   compiles and runs learner code,
 saved progress             ◀──   still inside the learner's browser
          hidden iframe + MessageChannel
 ```
 
-Both are static sites. The runner lives on a different *site* so the browser itself stops learner code reading the app's saved data. The two sides talk over a versioned, validated protocol (`packages/contracts`).
+Both are static sites. The runner lives on a different *origin* so the browser itself stops learner code reading the app's saved data (see [the runner's address](docs/decisions/2026-12-15-runner-subdomain-and-analytics.md)). The two sides talk over a versioned, validated protocol (`packages/contracts`).
 
 | Path | What |
 |---|---|

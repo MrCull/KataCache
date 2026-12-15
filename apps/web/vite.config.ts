@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { emitSwaConfig } from '../../scripts/emit-swa-config.ts'
 import { webConfig } from '../../scripts/swa-config.ts'
+import { cloudflareBeacon, parseBeaconToken } from '../../scripts/cloudflare-beacon.ts'
 import { parseOriginRule } from '../../packages/contracts/src/origins.ts'
 
 // Exact origin of the runner site. Defaults suit local development and the
@@ -10,6 +11,10 @@ import { parseOriginRule } from '../../packages/contracts/src/origins.ts'
 const runnerOrigin = process.env.RUNNER_ORIGIN ?? 'http://127.0.0.1:5174'
 if (parseOriginRule(runnerOrigin).wildcard) throw new Error('RUNNER_ORIGIN must be exact')
 
+// Cloudflare Web Analytics, production only (docs/decisions/2026-12-15-runner-subdomain-and-analytics.md).
+// Unset in development, e2e and previews, so nothing is sent from them.
+const beaconToken = parseBeaconToken(process.env.CF_BEACON_TOKEN)
+
 export default defineConfig({
   define: {
     __RUNNER_ORIGIN__: JSON.stringify(runnerOrigin),
@@ -17,5 +22,9 @@ export default defineConfig({
     __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
   },
   build: { target: 'es2023', sourcemap: true },
-  plugins: [vue(), emitSwaConfig(() => webConfig({ runnerOrigin }))],
+  plugins: [
+    vue(),
+    cloudflareBeacon(beaconToken),
+    emitSwaConfig(() => webConfig({ runnerOrigin, analytics: beaconToken !== undefined })),
+  ],
 })

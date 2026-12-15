@@ -23,6 +23,31 @@ describe('generated Static Web Apps config', () => {
     expect(config.navigationFallback.exclude).toContain('/assets/*')
   })
 
+  it('app allows nothing from Cloudflare unless analytics is on', () => {
+    const config = webConfig({ runnerOrigin: 'https://run.kata-cache.com' })
+    expect(config.globalHeaders['Content-Security-Policy']).not.toContain('cloudflareinsights')
+    expect(config.globalHeaders['Referrer-Policy']).toBe('no-referrer')
+  })
+
+  it('with analytics on, the app may load the beacon and report to Cloudflare only', () => {
+    const config = webConfig({ runnerOrigin: 'https://run.kata-cache.com', analytics: true })
+    const csp = config.globalHeaders['Content-Security-Policy']
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js;")
+    expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com;")
+    expect(csp).toContain('frame-src https://run.kata-cache.com;')
+    expect(config.globalHeaders['Referrer-Policy']).toBe('strict-origin')
+  })
+
+  it('runner never allows the analytics beacon', () => {
+    const csp = runnerConfig({ appOrigins: 'https://kata-cache.com' }).globalHeaders['Content-Security-Policy']
+    expect(csp).not.toContain('cloudflareinsights')
+  })
+
+  it('both sites ask for their own agent cluster', () => {
+    expect(webConfig({ runnerOrigin: 'https://run.kata-cache.com' }).globalHeaders['Origin-Agent-Cluster']).toBe('?1')
+    expect(runnerConfig({ appOrigins: 'https://kata-cache.com' }).globalHeaders['Origin-Agent-Cluster']).toBe('?1')
+  })
+
   it('refuses a wildcard runner origin for the app', () => {
     expect(() => webConfig({ runnerOrigin: 'https://*.azurestaticapps.net' })).toThrow()
   })
