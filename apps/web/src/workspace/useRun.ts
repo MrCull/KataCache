@@ -4,6 +4,7 @@ import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
 import { newRunId, runner, startRun, type RunHandle } from '../runner/session.ts'
+import { track } from '../analytics.ts'
 
 export type RunState =
   | { kind: 'idle' }
@@ -79,6 +80,7 @@ export function useRun() {
       state.value = { kind: 'compile-error', diagnostics }
       savedSource.value = source
       await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
+      track('run_tests', { challenge_id: pack.meta.id, language: opts.language, outcome: 'compile_error', score: 0, passed: 0, total: cases.length })
     }
 
     state.value = { kind: 'compiling' }
@@ -140,6 +142,26 @@ export function useRun() {
       total: result.total,
       cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
     })
+    const solved = recorded?.completion
+    track('run_tests', {
+      challenge_id: pack.meta.id,
+      language: opts.language,
+      outcome: result.score === 100 ? 'passed' : 'failed',
+      score: result.score,
+      passed: result.passed,
+      total: result.total,
+    })
+    if (solved && !solved.repeat) {
+      track('challenge_solved', {
+        challenge_id: pack.meta.id,
+        language: opts.language,
+        active_seconds: Math.round(solved.activeMs / 1000),
+        runs: solved.runs,
+        first_pass: solved.firstPass,
+        hint_used: solved.hintUsed,
+        solution_revealed: solved.solutionRevealed,
+      })
+    }
     state.value = {
       kind: 'complete',
       result,

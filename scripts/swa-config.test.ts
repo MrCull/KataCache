@@ -38,9 +38,20 @@ describe('generated Static Web Apps config', () => {
     expect(config.globalHeaders['Referrer-Policy']).toBe('strict-origin')
   })
 
+  it('with Google Analytics on, the app allows only the GA4 hosts', () => {
+    const csp = webConfig({ runnerOrigin: 'https://run.kata-cache.com', google: true }).globalHeaders['Content-Security-Policy']
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval' https://www.googletagmanager.com;")
+    const hosts = 'https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.google.co.uk https://*.g.doubleclick.net'
+    expect(csp).toContain(`img-src 'self' data: ${hosts};`)
+    expect(csp).toContain(`connect-src 'self' ${hosts};`)
+    expect(csp).not.toContain('googlesyndication')
+    expect(webConfig({ runnerOrigin: 'https://run.kata-cache.com' }).globalHeaders['Content-Security-Policy']).not.toContain('google')
+  })
+
   it('runner never allows the analytics beacon', () => {
     const csp = runnerConfig({ appOrigins: 'https://kata-cache.com' }).globalHeaders['Content-Security-Policy']
     expect(csp).not.toContain('cloudflareinsights')
+    expect(csp).not.toContain('google')
   })
 
   it('both sites ask for their own agent cluster', () => {

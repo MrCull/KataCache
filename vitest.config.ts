@@ -10,6 +10,7 @@ export default defineConfig({
     __RUNNER_ORIGIN__: JSON.stringify('http://127.0.0.1:5174'),
     __APP_BUILD__: JSON.stringify('test'),
     __APP_BUILT_AT__: JSON.stringify('2026-01-01T00:00:00.000Z'),
+    __GA_ID__: JSON.stringify(''),
   },
   test: {
     include: ['packages/**/*.test.ts', 'apps/**/*.test.ts', 'scripts/**/*.test.ts'],
