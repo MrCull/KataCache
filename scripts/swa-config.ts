@@ -8,6 +8,9 @@ import { parseOriginList, parseOriginRule } from '../packages/contracts/src/orig
 const COMMON_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
+  // Asks the browser to keep each origin in its own agent cluster (and, where it
+  // can, its own process), even though the runner and app now share a site.
+  'Origin-Agent-Cluster': '?1',
   'Permissions-Policy':
     'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()',
 }
@@ -20,19 +23,26 @@ const CACHE_ROUTES = [
   { route: '/index.html', headers: { 'Cache-Control': 'no-cache' } },
 ]
 
-export function webConfig(opts: { runnerOrigin: string }) {
+/** Cloudflare Web Analytics: the beacon script and where it reports. App only, never the runner. */
+export const CLOUDFLARE_BEACON = {
+  script: 'https://static.cloudflareinsights.com/beacon.min.js',
+  report: 'https://cloudflareinsights.com',
+}
+
+export function webConfig(opts: { runnerOrigin: string; analytics?: boolean }) {
   const runner = parseOriginRule(opts.runnerOrigin)
   if (runner.wildcard) throw new Error('RUNNER_ORIGIN must be an exact origin')
+  const analytics = opts.analytics ?? false
   const csp = [
     "default-src 'self'",
     // .NET WebAssembly (C# analysis in a worker) needs to compile Wasm; no JS eval.
-    "script-src 'self' 'wasm-unsafe-eval'",
+    `script-src 'self' 'wasm-unsafe-eval'${analytics ? ` ${CLOUDFLARE_BEACON.script}` : ''}`,
     // Monaco creates <style> elements and style attributes at runtime. Scripts
     // stay 'self'; img/font/connect stay 'self', so inline CSS can't phone home.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${analytics ? ` ${CLOUDFLARE_BEACON.report}` : ''}`,
     `frame-src ${runner.source}`,
     "worker-src 'self'",
     "object-src 'none'",
@@ -48,6 +58,9 @@ export function webConfig(opts: { runnerOrigin: string }) {
     routes: CACHE_ROUTES,
     globalHeaders: {
       ...COMMON_HEADERS,
+      // Cloudflare rejects beacon reports that arrive without a Referer. Send
+      // the origin only, never the path, and nothing from https to http.
+      ...(analytics ? { 'Referrer-Policy': 'strict-origin' } : {}),
       'Content-Security-Policy': csp,
       'Cross-Origin-Opener-Policy': 'same-origin',
     },

@@ -49,14 +49,18 @@ jobs:
           skip_app_build: true
           skip_api_build: true
 
-      # 2. App, built against the runner origin that was just deployed.
+      # 2. App, built against the runner that was just deployed. Production uses the
+      #    runner's custom domain once vars.RUNNER_ORIGIN is set (e.g. https://run.kata-cache.com),
+      #    otherwise its default azurestaticapps.net address. Previews always use the default.
       - name: Resolve runner origin
         env:
-          RUNNER_URL: ${{ steps.runner.outputs.static_web_app_url }}
+          RUNNER_URL: ${{ inputs.production && vars.RUNNER_ORIGIN || steps.runner.outputs.static_web_app_url }}
         run: echo "RUNNER_ORIGIN=$(node -e 'console.log(new URL(process.env.RUNNER_URL).origin)')" >> "$GITHUB_ENV"
       - name: Build app
         env:
           BUILD_ID: ${{ github.sha }}
+          # Cloudflare Web Analytics on the production app only; previews send nothing.
+          CF_BEACON_TOKEN: ${{ inputs.production && vars.CF_BEACON_TOKEN || '' }}
         run: npm run build -w @practice/web
       - name: Deploy app
         id: app

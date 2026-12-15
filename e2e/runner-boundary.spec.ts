@@ -120,6 +120,16 @@ test('app only allows the runner as a frame and cannot itself be framed', async 
   expect(csp).toContain("frame-ancestors 'none'")
 })
 
+test('analytics stay off unless a production token is set, and never reach the runner', async ({ request }) => {
+  const app = await request.get('/challenges')
+  expect(app.headers()['content-security-policy']).not.toContain('cloudflareinsights')
+  expect(await app.text()).not.toContain('cloudflareinsights')
+  const runner = await request.get(`${RUNNER}/`)
+  expect(runner.headers()['content-security-policy']).not.toContain('cloudflareinsights')
+  expect(await runner.text()).not.toContain('cloudflareinsights')
+  expect(runner.headers()['origin-agent-cluster']).toBe('?1')
+})
+
 test.describe('static hosting routes', () => {
   test('a deep link loads directly and survives a refresh', async ({ page }) => {
     await page.goto('/solve/pair-sum/typescript')
