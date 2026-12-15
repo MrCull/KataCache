@@ -4,6 +4,7 @@ import { siteConfig } from '../config.ts'
 import { buildBackup, isEmptyPlan, parseBackup, planImport, type MergePlan } from '../storage/backup.ts'
 import { allRecords, importRecords, persistence, requestPersistence, storageAvailable } from '../storage/db.ts'
 import { dayStreak, refreshStreak } from '../shell/streak.ts'
+import { track } from '../analytics.ts'
 
 const solved = ref<number | null>(null)
 const saving = ref(true)
@@ -30,6 +31,7 @@ async function exportProgress() {
   link.download = `${siteConfig.displayName.toLowerCase()}-progress-${backup.createdUtc.slice(0, 10)}.json`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+  track('progress_export')
   message.value = { ok: true, text: 'Backup downloaded. Keep it somewhere safe, like your cloud drive or email.' }
 }
 
@@ -54,6 +56,7 @@ async function importProgress(event: Event) {
   try {
     const done = await importRecords(parsed.backup.records)
     await count()
+    track('progress_import', { solves: done.summary.newSolves })
     message.value = { ok: true, text: `Imported ${describe(done)}.` }
   } catch (e) {
     message.value = { ok: false, text: `The import failed, so nothing was changed (${(e as Error).message}).` }

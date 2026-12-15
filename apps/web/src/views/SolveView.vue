@@ -112,6 +112,7 @@ onBeforeUnmount(stop)
 async function reset() {
   if (!pack.value || !draftKey.value) return
   if (!confirm('Replace your code with the starter? Your current code will be lost.')) return
+  track('code_reset', { challenge_id: pack.value.meta.id, language: language.value })
   await deleteDraft(draftKey.value)
   await clearActivity(draftKey.value)
   clock.restart()
@@ -123,6 +124,7 @@ function chooseStyle(style: FunctionStyle) {
   if (!pack.value) return
   const next = switchStyle(source.value, pack.value.meta, language.value, style, (message) => confirm(message))
   if (next === null) return
+  track('function_style', { language: language.value, style })
   void rememberStyle(language.value, style)
   if (next !== source.value) onChange(next)
 }
@@ -161,6 +163,7 @@ function reveal(line: number, column: number) {
 /** Hints and the solution tag the current solve; they never change the score. */
 function help(kind: Help) {
   if (draftKey.value && runnable.value) void recordHelp(draftKey.value, kind).catch(() => undefined)
+  track('help_used', { challenge_id: props.id, language: language.value, kind })
 }
 
 /** "Compare with the reference": open the solution beside the learner's own (on a phone, on the Problem tab). */
@@ -170,6 +173,7 @@ function compare() {
 }
 
 function switchLanguage(next: Language) {
+  track('language_switch', { challenge_id: props.id, from: language.value, to: next })
   void router.push(`/solve/${props.id}/${next}`)
 }
 </script>

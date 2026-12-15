@@ -62,6 +62,13 @@ export function useRun() {
   }) {
     if (busy()) return
     const { pack, source } = opts
+    const startedAt = performance.now()
+    const about = { challenge_id: pack.meta.id, language: opts.language }
+    const failed = (reason: string) => track('run_error', { ...about, reason })
+    const cancelled = () => {
+      track('run_stopped', about)
+      state.value = { kind: 'cancelled' }
+    }
     stopped = false
     resultSource.value = source
     const cases: TestCase[] = pack.cases
@@ -71,16 +78,17 @@ export function useRun() {
     try {
       connection = await runner()
     } catch {
+      failed('runner_start')
       state.value = { kind: 'failed', message: 'The code runner could not start. Check your connection and try again.' }
       return
     }
-    if (stopped) return void (state.value = { kind: 'cancelled' })
+    if (stopped) return cancelled()
 
     const compileError = async (diagnostics: Diagnostic[]) => {
       state.value = { kind: 'compile-error', diagnostics }
       savedSource.value = source
       await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
-      track('run_tests', { challenge_id: pack.meta.id, language: opts.language, outcome: 'compile_error', score: 0, passed: 0, total: cases.length })
+      track('run_tests', { ...about, outcome: 'compile_error', score: 0, passed: 0, total: cases.length, duration_ms: Math.round(performance.now() - startedAt) })
     }
 
     state.value = { kind: 'compiling' }
@@ -94,7 +102,7 @@ export function useRun() {
       program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset, ...efCore } }
     } else {
       const { js, diagnostics } = await opts.compile()
-      if (stopped) return void (state.value = { kind: 'cancelled' })
+      if (stopped) return cancelled()
       if (!js) return compileError(diagnostics)
       program = { language: 'javascript', source: js }
     }
@@ -119,11 +127,9 @@ export function useRun() {
     )
     const end = await handle.done
     handle = null
-    if (end.kind === 'cancelled' || stopped) {
-      state.value = { kind: 'cancelled' }
-      return
-    }
+    if (end.kind === 'cancelled' || stopped) return cancelled()
     if (end.kind === 'compileFailed') return compileError(end.diagnostics)
+    if (end.kind === 'runFailed') failed(end.reason)
     if (end.kind === 'runFailed' && end.reason !== 'watchdog') {
       state.value = { kind: 'failed', message: FAILURE_TEXT[end.reason] }
       return
@@ -144,8 +150,8 @@ export function useRun() {
     })
     const solved = recorded?.completion
     track('run_tests', {
-      challenge_id: pack.meta.id,
-      language: opts.language,
+      ...about,
+      duration_ms: Math.round(performance.now() - startedAt),
       outcome: result.score === 100 ? 'passed' : 'failed',
       score: result.score,
       passed: result.passed,
@@ -153,8 +159,7 @@ export function useRun() {
     })
     if (solved && !solved.repeat) {
       track('challenge_solved', {
-        challenge_id: pack.meta.id,
-        language: opts.language,
+        ...about,
         active_seconds: Math.round(solved.activeMs / 1000),
         runs: solved.runs,
         first_pass: solved.firstPass,

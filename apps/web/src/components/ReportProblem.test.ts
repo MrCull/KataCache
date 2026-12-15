@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CaseVerdict, ChallengeMeta } from '@practice/judge'
 import { realChallenge } from '../test/harness.ts'
 import ReportProblem from './ReportProblem.vue'
+import { track } from '../analytics.ts'
+
+vi.mock('../analytics.ts', () => ({ track: vi.fn() }))
 
 let meta: ChallengeMeta
 beforeAll(async () => {
@@ -47,5 +50,18 @@ describe('report a problem', () => {
     await w.get('[data-testid=report-dialog] button').trigger('click')
     await w.get('[data-testid=report-problem]').trigger('click')
     expect((w.get('[data-testid=report-include-code]').element as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('counts opening and sending a report, without the code itself', async () => {
+    vi.mocked(track).mockClear()
+    const w = mount(ReportProblem, { props: { meta, language: 'csharp', failing, source }, attachTo: document.body })
+    await w.get('[data-testid=report-problem]').trigger('click')
+    await w.get('[data-testid=report-include-code]').setValue(true)
+    await w.get('[data-testid=report-open]').trigger('click')
+    expect(vi.mocked(track).mock.calls).toEqual([
+      ['report_problem_open', { challenge_id: 'pair-sum', language: 'csharp' }],
+      ['report_problem_sent', { challenge_id: 'pair-sum', language: 'csharp', include_code: true }],
+    ])
+    expect((w.get('[data-testid=report-dialog]').element as HTMLDialogElement).open).toBe(false)
   })
 })
