@@ -3,6 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { emitSwaConfig } from '../../scripts/emit-swa-config.ts'
 import { webConfig } from '../../scripts/swa-config.ts'
 import { cloudflareBeacon, parseBeaconToken } from '../../scripts/cloudflare-beacon.ts'
+import { parseMeasurementId } from '../../scripts/google-analytics.ts'
 import { parseOriginRule } from '../../packages/contracts/src/origins.ts'
 
 // Exact origin of the runner site. Defaults suit local development and the
@@ -14,17 +15,20 @@ if (parseOriginRule(runnerOrigin).wildcard) throw new Error('RUNNER_ORIGIN must 
 // Cloudflare Web Analytics, production only (docs/decisions/2026-12-15-runner-subdomain-and-analytics.md).
 // Unset in development, e2e and previews, so nothing is sent from them.
 const beaconToken = parseBeaconToken(process.env.CF_BEACON_TOKEN)
+// Google Analytics 4, production only (docs/decisions/2026-12-15-google-analytics.md).
+const gaId = parseMeasurementId(process.env.GA_MEASUREMENT_ID)
 
 export default defineConfig({
   define: {
     __RUNNER_ORIGIN__: JSON.stringify(runnerOrigin),
     __APP_BUILD__: JSON.stringify(process.env.BUILD_ID ?? 'dev'),
     __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
+    __GA_ID__: JSON.stringify(gaId ?? ''),
   },
   build: { target: 'es2023', sourcemap: true },
   plugins: [
     vue(),
     cloudflareBeacon(beaconToken),
-    emitSwaConfig(() => webConfig({ runnerOrigin, analytics: beaconToken !== undefined })),
+    emitSwaConfig(() => webConfig({ runnerOrigin, analytics: beaconToken !== undefined, google: gaId !== undefined })),
   ],
 })

@@ -29,20 +29,36 @@ export const CLOUDFLARE_BEACON = {
   report: 'https://cloudflareinsights.com',
 }
 
-export function webConfig(opts: { runnerOrigin: string; analytics?: boolean }) {
+/**
+ * Google Analytics 4 hosts, from Google's tag CSP guide
+ * (https://developers.google.com/tag-platform/tag-manager/csp). Country domains
+ * must be listed one by one: `google.co.uk` covers UK visitors. The ads-only
+ * host (pagead2.googlesyndication.com) is left out. App only, never the runner.
+ */
+const GOOGLE_COLLECT = ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.google.com', 'https://*.google.co.uk', 'https://*.g.doubleclick.net']
+export const GOOGLE_ANALYTICS = {
+  script: ['https://www.googletagmanager.com'],
+  connect: GOOGLE_COLLECT,
+  img: GOOGLE_COLLECT,
+}
+
+/** `analytics` turns on Cloudflare Web Analytics, `google` turns on Google Analytics 4. */
+export function webConfig(opts: { runnerOrigin: string; analytics?: boolean; google?: boolean }) {
   const runner = parseOriginRule(opts.runnerOrigin)
   if (runner.wildcard) throw new Error('RUNNER_ORIGIN must be an exact origin')
   const analytics = opts.analytics ?? false
+  const ga = opts.google ?? false
+  const extra = (on: boolean, hosts: string[]) => (on ? hosts.map((h) => ` ${h}`).join('') : '')
   const csp = [
     "default-src 'self'",
     // .NET WebAssembly (C# analysis in a worker) needs to compile Wasm; no JS eval.
-    `script-src 'self' 'wasm-unsafe-eval'${analytics ? ` ${CLOUDFLARE_BEACON.script}` : ''}`,
+    `script-src 'self' 'wasm-unsafe-eval'${extra(analytics, [CLOUDFLARE_BEACON.script])}${extra(ga, GOOGLE_ANALYTICS.script)}`,
     // Monaco creates <style> elements and style attributes at runtime. Scripts
     // stay 'self'; img/font/connect stay 'self', so inline CSS can't phone home.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    `img-src 'self' data:${extra(ga, GOOGLE_ANALYTICS.img)}`,
     "font-src 'self'",
-    `connect-src 'self'${analytics ? ` ${CLOUDFLARE_BEACON.report}` : ''}`,
+    `connect-src 'self'${extra(analytics, [CLOUDFLARE_BEACON.report])}${extra(ga, GOOGLE_ANALYTICS.connect)}`,
     `frame-src ${runner.source}`,
     "worker-src 'self'",
     "object-src 'none'",

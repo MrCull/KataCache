@@ -61,6 +61,8 @@ jobs:
           BUILD_ID: ${{ github.sha }}
           # Cloudflare Web Analytics on the production app only; previews send nothing.
           CF_BEACON_TOKEN: ${{ inputs.production && vars.CF_BEACON_TOKEN || '' }}
+          # Google Analytics 4 on the production app only.
+          GA_MEASUREMENT_ID: ${{ inputs.production && vars.GA_MEASUREMENT_ID || '' }}
         run: npm run build -w @practice/web
       - name: Deploy app
         id: app

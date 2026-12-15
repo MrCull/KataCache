@@ -122,11 +122,11 @@ test('app only allows the runner as a frame and cannot itself be framed', async 
 
 test('analytics stay off unless a production token is set, and never reach the runner', async ({ request }) => {
   const app = await request.get('/challenges')
-  expect(app.headers()['content-security-policy']).not.toContain('cloudflareinsights')
+  expect(app.headers()['content-security-policy']).not.toMatch(/cloudflareinsights|google/)
   expect(await app.text()).not.toContain('cloudflareinsights')
   const runner = await request.get(`${RUNNER}/`)
-  expect(runner.headers()['content-security-policy']).not.toContain('cloudflareinsights')
-  expect(await runner.text()).not.toContain('cloudflareinsights')
+  expect(runner.headers()['content-security-policy']).not.toMatch(/cloudflareinsights|google/)
+  expect(await runner.text()).not.toMatch(/cloudflareinsights|googletagmanager/)
   expect(runner.headers()['origin-agent-cluster']).toBe('?1')
 })
 
