@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { CaseVerdict, ChallengeMeta, Language } from '@practice/judge'
 import { siteConfig } from '../config.ts'
 import { reportUrl } from '../workspace/report.ts'
+import { track } from '../analytics.ts'
 
 /**
  * "Report a problem": a dialog that opens a prefilled GitHub issue.
@@ -26,8 +27,14 @@ const url = computed(() =>
 )
 
 function open() {
+  track('report_problem_open', { challenge_id: props.meta.id, language: props.language })
   includeCode.value = false
   dialog.value?.showModal()
+}
+
+function sent() {
+  track('report_problem_sent', { challenge_id: props.meta.id, language: props.language, include_code: includeCode.value })
+  dialog.value?.close()
 }
 </script>
 
@@ -44,7 +51,7 @@ function open() {
     <label><input v-model="includeCode" type="checkbox" data-testid="report-include-code" /> Include my code</label>
     <p class="muted">You can check and edit everything on GitHub before you submit it.</p>
     <div class="actions">
-      <a :href="url" target="_blank" rel="noopener noreferrer" class="primary" data-testid="report-open" @click="dialog?.close()">Open GitHub issue</a>
+      <a :href="url" target="_blank" rel="noopener noreferrer" class="primary" data-testid="report-open" @click="sent">Open GitHub issue</a>
       <button type="button" @click="dialog?.close()">Cancel</button>
     </div>
   </dialog>

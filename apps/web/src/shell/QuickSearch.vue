@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import { useRouter } from 'vue-router'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
 import { getSetting } from '../storage/db.ts'
+import { track } from '../analytics.ts'
 import { LANGUAGES, type Language } from '@practice/judge'
 
 /** Ctrl+K (⌘K on a Mac) opens quick search from anywhere, including the editor. */
@@ -43,6 +44,8 @@ function go(entry: IndexEntry) {
   const language = entry.languages.includes(preferred.value) ? preferred.value : entry.languages[0]!
   returnFocus = null
   close()
+  // Which challenge was picked, never what was typed.
+  track('search_select', { challenge_id: entry.id, language })
   void router.push(`/solve/${entry.id}/${language}`)
 }
 

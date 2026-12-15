@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { setTheme, theme } from '../theme.ts'
+import { track } from '../analytics.ts'
 
 const next = computed(() => (theme.value === 'dark' ? 'light' : 'dark'))
 
 function toggle(event: MouseEvent) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  track('theme_change', { theme: next.value })
   setTheme(next.value, { x: box.left + box.width / 2, y: box.top + box.height / 2 })
 }
 </script>
