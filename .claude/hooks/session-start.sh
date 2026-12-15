@@ -9,6 +9,8 @@ fi
 cd "${CLAUDE_PROJECT_DIR:-.}"
 
 bash scripts/install-dotnet.sh >&2
+# Also on PATH for later shells when this is run by hand (see AGENTS.md).
+ln -sf "$HOME/.dotnet-sdk/dotnet" /usr/local/bin/dotnet 2>/dev/null || true
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   echo "export DOTNET_ROOT=\"$HOME/.dotnet-sdk\" PATH=\"$HOME/.dotnet-sdk:\$PATH\" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1" >> "$CLAUDE_ENV_FILE"
 fi
