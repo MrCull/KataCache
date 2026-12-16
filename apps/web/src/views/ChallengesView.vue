@@ -662,6 +662,42 @@ h1 {
   text-overflow: ellipsis;
 }
 
+/*
+ * Wide screens: each group's rows flow into two columns, read across, so the
+ * catalogue uses the browsing width without stretching rows to 1500px
+ * (docs/decisions/2026-12-16-page-widths.md).
+ */
+@media (min-width: 87.5rem) {
+  [data-layout='list'] .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-layout='list'] .item + .item {
+    border-top: 0;
+  }
+  [data-layout='list'] .item:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+  [data-layout='list'] .item:nth-child(odd) {
+    border-right: 1px solid var(--border);
+  }
+  [data-layout='list'] .item .row,
+  [data-layout='list'] .item:only-child .row {
+    border-radius: 0;
+  }
+  [data-layout='list'] .item:first-child .row {
+    border-top-left-radius: var(--radius);
+  }
+  [data-layout='list'] .item:nth-child(2) .row {
+    border-top-right-radius: var(--radius);
+  }
+  [data-layout='list'] .item:nth-child(odd):nth-last-child(-n + 2) .row {
+    border-bottom-left-radius: var(--radius);
+  }
+  [data-layout='list'] .item:nth-child(even):last-child .row {
+    border-bottom-right-radius: var(--radius);
+  }
+}
+
 /* Card view: a grid of tiles. */
 [data-layout='cards'] .list {
   grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));

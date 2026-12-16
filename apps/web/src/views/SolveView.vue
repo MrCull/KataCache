@@ -419,7 +419,8 @@ function switchLanguage(next: Language) {
 <style scoped>
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  /* The problem keeps its share up to a readable line length; on big screens the code takes the rest. */
+  grid-template-columns: minmax(0, min(40rem, 36%)) minmax(0, 1fr);
   grid-template-areas: 'header header' 'problem code';
   gap: var(--space);
 }
@@ -591,7 +592,7 @@ kbd {
   }
   /* Query labs need room for the schema diagram. */
   .workspace.query {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(56rem, 50%)) minmax(0, 1fr);
   }
 }
 .code {
