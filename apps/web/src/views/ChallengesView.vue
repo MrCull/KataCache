@@ -3,9 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { useRoute, useRouter } from 'vue-router'
 import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practice/judge'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
-import { LANGUAGE_NAMES } from '../content/languages.ts'
-import { allActivity, allProgress, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
-import { dayStreak } from '../shell/streak.ts'
+import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
+import { yourWork, type WorkItem } from '../workspace/yourWork.ts'
+import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
 import HelpTags from '../components/HelpTags.vue'
 import { shortcut } from '../shell/platform.ts'
 import { rememberCatalogue, savedScroll } from '../shell/catalogueLink.ts'
@@ -29,21 +29,24 @@ const DIFFICULTY_LABELS: Record<Difficulty, [one: string, group: string]> = {
   medium: ['Medium', 'Medium'],
   hard: ['Hard', 'Hard'],
 }
-/** JavaScript first for newcomers (docs/decisions/2026-12-14-javascript-default.md). */
-const WELCOME_ORDER: Language[] = ['javascript', 'typescript', 'csharp']
 const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d][0] }))]
 
 const entries = shallowRef<IndexEntry[]>([])
 const paths = shallowRef<GuidedPath[]>([])
 const progress = shallowRef<Progress[]>([])
 const activity = shallowRef<Activity[]>([])
+const work = shallowRef(new Map<string, WorkItem>())
+const progressFilter = computed(() => {
+  const key = route.query.status
+  return key === 'unsolved' || key === 'in-progress' || key === 'solved' ? key : ''
+})
 const error = ref<string | null>(null)
 const loading = ref(true)
 /** JavaScript first (docs/decisions/2026-12-14-javascript-default.md); the last language a learner chose wins after that. */
 const practising = ref<Language>('javascript')
 const view = ref<View>('list')
-/** No language saved yet: ask first, before anything else (docs/decisions/2026-12-14-visual-design.md). */
-const firstVisit = ref(false)
+/** Prompt for a language until a choice is saved. */
+const firstVisit = ref(true)
 const groupsEl = ref<HTMLElement>()
 
 // Search and difficulty live in the URL so Back and shared links restore them.
@@ -74,7 +77,15 @@ onBeforeUnmount(() => removeEventListener('scroll', onScroll))
 
 /** The challenges on offer: in the language being practised, unless every language is asked for. */
 const listed = computed(() => (allLanguages.value ? entries.value : eligible.value))
-const results = computed(() => search(listed.value, q.value).filter((e) => !difficulty.value || e.difficulty === difficulty.value))
+const results = computed(() => search(listed.value, q.value).filter((e) => {
+  if (difficulty.value && e.difficulty !== difficulty.value) return false
+  switch (progressFilter.value) {
+    case 'in-progress': return status(e).kind === 'tried'
+    case 'unsolved': return status(e).kind !== 'solved'
+    case 'solved': return status(e).kind === 'solved'
+    default: return true
+  }
+}))
 /** In difficulty order, then by title, as the content build sorts them. */
 const groups = computed(() =>
   DIFFICULTIES.map((d) => ({ difficulty: d, entries: results.value.filter((e) => e.difficulty === d) })).filter((g) => g.entries.length),
@@ -88,8 +99,7 @@ function linkLanguage(e: IndexEntry): Language {
 type Status = { kind: 'solved' | 'tried' | 'new'; best: number | null }
 /** Progress in the language this challenge opens in. */
 function status(e: IndexEntry): Status {
-  const language = linkLanguage(e)
-  const row = progress.value.find((p) => p.challengeId === e.id && p.revision === e.revision && p.language === language)
+  const row = work.value.get(`${e.id}/${linkLanguage(e)}`)
   if (!row) return { kind: 'new', best: null }
   return { kind: row.best === 100 ? 'solved' : 'tried', best: row.best }
 }
@@ -107,7 +117,7 @@ const triedCount = computed(() => eligible.value.filter((e) => status(e).kind ==
 const RING = 2 * Math.PI * 9
 
 /** Guided paths lead the page, until the learner searches or filters for something else. */
-const pathCards = computed(() => (q.value || difficulty.value ? [] : paths.value.map((p) => pathProgress(p, entries.value, progress.value)).filter((p) => p.steps.length)))
+const pathCards = computed(() => (q.value || difficulty.value || progressFilter.value ? [] : paths.value.map((p) => pathProgress(p, entries.value, progress.value)).filter((p) => p.steps.length)))
 
 function choose(language: Language) {
   firstVisit.value = false
@@ -148,19 +158,22 @@ function spotlight(event: PointerEvent) {
 
 onMounted(async () => {
   try {
-    const [index, rows, help, pref, savedView] = await Promise.all([
+    const [index, records, pref, savedView] = await Promise.all([
       loadIndex(),
-      allProgress(),
-      allActivity(),
+      allRecords(),
       getSetting<unknown>('preferredLanguage'),
       getSetting<unknown>('catalogueView'),
     ])
     entries.value = index.challenges
     paths.value = index.paths
-    progress.value = rows
-    activity.value = help
-    if (typeof pref === 'string' && (LANGUAGES as readonly string[]).includes(pref)) practising.value = pref as Language
-    else firstVisit.value = true
+    progress.value = records.progress
+    activity.value = records.activity
+    const { inProgress, solved } = yourWork(index.challenges, records.progress, records.drafts, records.attempts)
+    work.value = new Map([...inProgress, ...solved].map((item) => [`${item.entry.id}/${item.language}`, item]))
+    if (typeof pref === 'string' && (LANGUAGES as readonly string[]).includes(pref)) {
+      practising.value = pref as Language
+      firstVisit.value = false
+    }
     if (savedView === 'list' || savedView === 'cards') view.value = savedView
   } catch (e) {
     error.value = (e as Error).message
@@ -177,19 +190,12 @@ onMounted(async () => {
 
 <template>
   <div class="catalogue-page" :data-layout="view">
-    <section v-if="firstVisit" class="welcome" aria-labelledby="welcome-heading" data-testid="welcome">
-      <h2 id="welcome-heading">Which language do you want to practise?</h2>
-      <p>Every challenge opens in it. You can switch any time, here or on a challenge.</p>
-      <LanguagePicker :model-value="practising" :languages="WELCOME_ORDER" class="welcome-picker" @update:model-value="choose" />
-    </section>
-
-    <!-- The language sits beside the heading and the filters right under it, so the first challenges show without scrolling. -->
-    <div class="head">
+    <header class="head ridge" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
-      <LanguagePicker v-if="!firstVisit" :model-value="practising" :languages="LANGUAGES" class="langbar" @update:model-value="choose">
-        <span class="lbl" aria-hidden="true">I'm practising</span>
-      </LanguagePicker>
-    </div>
+      <h2 v-if="firstVisit">Which language do you want to practise?</h2>
+      <p v-else>Choose a language to practise in your browser.</p>
+      <LanguagePicker :model-value="practising" :languages="LANGUAGE_ORDER" class="langbar" @update:model-value="choose" />
+    </header>
 
     <div class="filters" role="search">
       <label class="search">
@@ -197,17 +203,18 @@ onMounted(async () => {
         <span class="visually-hidden">Filter challenges</span>
         <input
           type="search"
-          :placeholder="`Filter, or press ${shortcut('K')} anywhere`"
+          placeholder="Search challenges or topics…"
           :value="q"
           autocomplete="off"
           data-testid="catalogue-search"
           @input="setQuery('q', ($event.target as HTMLInputElement).value)"
         />
+        <kbd v-if="!q" aria-hidden="true" title="Open quick search">{{ shortcut('K') }}</kbd>
       </label>
-      <SegmentedControl :model-value="difficulty" :options="DIFFICULTY_OPTIONS" label="Difficulty" @update:model-value="setQuery('difficulty', $event)" />
+      <SegmentedControl class="difficulty" :model-value="difficulty" :options="DIFFICULTY_OPTIONS" label="Difficulty" @update:model-value="setQuery('difficulty', $event)" />
       <label class="all-languages">
         <input type="checkbox" :checked="allLanguages" data-testid="all-languages" @change="setQuery('all', ($event.target as HTMLInputElement).checked ? '1' : '')" />
-        Show all languages
+        All languages
       </label>
       <SegmentedControl :model-value="view" :options="VIEWS" label="View" class="view-switch" @update:model-value="setView" />
     </div>
@@ -219,9 +226,17 @@ onMounted(async () => {
     <p v-else-if="error" role="alert">{{ error }}</p>
     <template v-else>
       <div class="meta">
-        <p role="status" class="count" data-testid="catalogue-count">
-          {{ results.length }} of {{ listed.length }} challenges<template v-if="!allLanguages"> in {{ LANGUAGE_NAMES[practising] }}</template>
-        </p>
+        <div class="count-line">
+          <p role="status" class="count" data-testid="catalogue-count">
+            <strong>{{ results.length }}</strong> of {{ listed.length }} challenges<template v-if="!allLanguages"> in {{ LANGUAGE_NAMES[practising] }}</template>
+          </p>
+          <select v-if="work.size || progressFilter" aria-label="Filter by progress" :value="progressFilter" @change="setQuery('status', ($event.target as HTMLSelectElement).value)">
+            <option value="">All progress</option>
+            <option value="unsolved">Unsolved</option>
+            <option value="in-progress">In progress</option>
+            <option value="solved">Solved</option>
+          </select>
+        </div>
         <div class="summary" aria-label="Your progress" data-testid="catalogue-summary">
           <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" class="track" />
@@ -236,10 +251,6 @@ onMounted(async () => {
               <dt>In progress</dt>
               <dd>{{ triedCount }}</dd>
             </div>
-            <div>
-              <dt>Day streak</dt>
-              <dd>{{ dayStreak }}</dd>
-            </div>
           </dl>
         </div>
       </div>
@@ -248,11 +259,12 @@ onMounted(async () => {
         <button type="button" @click="router.replace({ query: {} })">Clear filters</button>
       </div>
       <div v-else ref="groupsEl" class="groups" data-testid="catalogue" @pointermove="spotlight">
-        <section v-for="g in groups" :key="g.difficulty" class="group" :aria-labelledby="`group-${g.difficulty}`">
+        <section v-for="g in groups" :key="g.difficulty" class="group" :data-difficulty="g.difficulty" :aria-labelledby="`group-${g.difficulty}`">
           <h2 :id="`group-${g.difficulty}`">
             <!-- The group says the difficulty once, so its rows don't repeat it. -->
             <span class="level" :data-d="g.difficulty" aria-hidden="true">
-              <svg viewBox="0 0 14 12">
+              <svg v-if="g.difficulty === 'warm-up'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
+              <svg v-else viewBox="0 0 14 12">
                 <rect
                   v-for="i in 3"
                   :key="i"
@@ -278,16 +290,17 @@ onMounted(async () => {
                 </span>
                 <span class="topics">
                   <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
-                  <span v-for="t in e.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="t" class="tag">{{ t.replaceAll('-', ' ') }}</span>
+                  <span v-for="t in e.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="t" class="tag">{{ t === 'ef-core' ? 'EF Core' : t.replaceAll('-', ' ') }}</span>
                 </span>
                 <span class="state" :data-s="status(e).kind" :data-testid="`status-${e.id}`">
                   <template v-if="status(e).kind === 'solved'">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Solved
                   </template>
-                  <template v-else-if="status(e).kind === 'tried'">Best {{ status(e).best }}</template>
+                  <template v-else-if="status(e).kind === 'tried'">{{ status(e).best === null ? 'In progress' : `Best ${status(e).best}` }}</template>
                   <!-- Not started is the usual case: said to screen readers, quiet on screen, so Solved and Best stand out. -->
                   <span v-else class="visually-hidden">Not started</span>
                 </span>
+                <svg class="glyph open" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
               </div>
             </li>
           </ul>
@@ -298,289 +311,302 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.welcome {
-  margin-top: 1.25rem;
-  padding: 1.5rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background:
-    radial-gradient(600px circle at 0 0, var(--accent-soft), transparent 60%),
-    var(--surface);
-  animation: welcome-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.welcome h2 {
-  margin: 0;
-  font-size: 1.35rem;
-  letter-spacing: -0.03em;
-}
-.welcome p {
-  margin: 0.35rem 0 1rem;
-  color: var(--muted);
-}
-.welcome-picker :deep(button) {
-  height: 3.25rem;
-  padding: 0 1.2rem 0 0.7rem;
+.head h2,
+.head p {
   font-size: 1rem;
+  font-weight: 470;
+  color: #355c56;
+  margin: 0.55rem 0 1.2rem;
 }
-.welcome-picker :deep(.language-badge) {
-  width: 1.9rem;
-  height: 1.9rem;
-  font-size: 0.8rem;
+[data-theme='dark'] .head :is(h2, p) {
+  color: #c3e3db;
 }
-@keyframes welcome-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+.langbar :deep(button) {
+  height: 2.8rem;
+  padding-inline: 0.7rem 1rem;
+  font-size: 0.98rem;
+  box-shadow: 0 1px 3px #02322b12;
+  border-color: #17373728;
 }
-.lbl {
-  color: var(--muted);
-  font-weight: 500;
-  margin-right: 0.4rem;
+.langbar :deep(button[aria-checked='true']) {
+  background: var(--accent);
+  color: var(--surface);
 }
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.25rem 0 1rem;
+.langbar :deep(button:hover) {
+  border-color: var(--accent);
 }
-h1 {
-  margin: 0;
-  font-size: clamp(1.9rem, 4.2vw, 2.75rem);
-  line-height: 1.05;
-  letter-spacing: -0.045em;
-  font-weight: 650;
+.langbar :deep(.language-badge) {
+  width: 1.55rem;
+  height: 1.55rem;
+  font-size: 0.73rem;
 }
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin-top: 1rem;
-}
-/* Progress is one quiet line beside the count, not a panel above the list. */
-.summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.ring {
-  width: 1.1rem;
-  height: 1.1rem;
-  transform: rotate(-90deg);
-  fill: none;
-  stroke-width: 4;
-}
-.ring .track {
-  stroke: var(--surface-2);
-}
-.ring .fill {
-  stroke: var(--ok);
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.6s;
-}
-.summary dl {
-  display: flex;
-  gap: 1rem;
-  margin: 0;
-}
-.summary dl div {
-  display: flex;
-  gap: 0.3rem;
-}
-.summary dt::after {
-  content: ':';
-}
-.summary dd {
-  margin: 0;
-  font-weight: 650;
-  color: var(--text);
-}
-
 .filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: clamp(0.7rem, 1.4vw, 2rem);
   align-items: center;
+  margin: 1.5rem 0 1rem;
 }
 .search {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  flex: 1 1 15rem;
-  max-width: 22rem;
-  height: 2.4rem;
-  padding: 0 0.75rem;
-  border-radius: 10px;
-  border: 1px solid var(--border);
+  gap: 0.65rem;
+  height: 2.85rem;
+  padding: 0 0.8rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
+  color: var(--muted);
 }
 .search:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .search svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.25rem;
+  height: 1.25rem;
   flex: none;
   fill: none;
-  stroke: var(--muted);
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
 }
 .search input {
   border: 0;
-  background: none;
   outline: 0;
+  padding: 0;
+  min-width: 0;
   width: 100%;
-  font-size: 1rem;
+}
+.search input::placeholder {
+  color: var(--muted);
+}
+kbd {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: 500 0.76rem var(--font);
+  background: var(--bg);
+  padding: 0.15rem 0.4rem;
 }
 .all-languages {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.9rem;
+  gap: 0.5rem;
+  font-size: 0.92rem;
   color: var(--muted);
+  font-weight: 500;
   cursor: pointer;
 }
 .all-languages input {
-  accent-color: var(--text);
+  accent-color: var(--accent);
+  width: 1.05rem;
+  height: 1.05rem;
   margin: 0;
+  cursor: pointer;
 }
 .view-switch {
   margin-left: auto;
 }
-.count {
+.meta,
+.summary,
+.summary dl,
+.summary dl div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.meta {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.92rem;
   color: var(--muted);
-  font-size: 0.85rem;
+}
+.count-line {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.count-line select {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 0.32rem 0.5rem;
+  cursor: pointer;
+}
+.count, .summary dl, .summary dd {
   margin: 0;
 }
-.empty {
-  padding: 2rem 0;
+.count strong, .summary dd {
+  font-weight: 650;
+  color: var(--text);
 }
-
+.summary dl {
+  gap: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.summary dl div + div {
+  border-left: 1px solid var(--border-strong);
+  padding-left: 1.1rem;
+}
+.ring {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  transform: rotate(-90deg);
+  stroke-width: 3;
+}
+.track {
+  stroke: var(--border-strong);
+}
+.fill {
+  stroke: var(--accent-bright);
+}
+.empty {
+  padding: 3rem 0;
+  text-align: center;
+}
 .group {
-  margin-top: 1.4rem;
+  margin-top: 1.75rem;
 }
 .group h2 {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0 0 0.75rem;
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  gap: 0.55rem;
+  margin: 0 0 0.85rem;
+  font-size: 1.32rem;
+  font-weight: 660;
+  letter-spacing: -0.035em;
 }
 .group .n {
-  font-weight: 500;
+  font-size: 0.82rem;
+  letter-spacing: normal;
+  font-weight: 600;
   color: var(--muted);
-  font-size: 0.85rem;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 7px;
+  padding: 0.06rem 0.46rem;
+}
+.level {
+  display: inline-flex;
+}
+.level svg {
+  width: 1.2rem;
+}
+.level[data-d='warm-up'] {
+  color: #db701f;
+}
+.level rect {
+  fill: var(--border-strong);
+}
+.level rect.on {
+  fill: var(--accent-bright);
+}
+.level[data-d='medium'] rect.on {
+  fill: #e29430;
+}
+.level[data-d='hard'] rect.on {
+  fill: #dd576d;
 }
 .list {
   list-style: none;
-  margin: 0;
   padding: 0;
+  margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .row {
   position: relative;
   isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'i t p s a';
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.05rem 1.25rem;
+  background: var(--surface);
+  transition: background-color 0.18s, box-shadow 0.18s;
 }
-/* The title link covers the whole card, so the card is one click target with one name. */
+/* The title supplies one accessible link for the whole row. */
 .name::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   z-index: 1;
 }
 .name {
-  color: var(--text);
+  font-size: 1.08rem;
+  font-weight: 635;
+  letter-spacing: -0.02em;
   text-decoration: none;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  color: var(--text);
 }
 .name:focus-visible {
   outline: none;
 }
 .row:has(.name:focus-visible) {
   outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 .txt {
+  grid-area: t;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  min-width: 0;
-}
-.row-tags {
-  margin-top: 0.3rem;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
 }
 .desc {
-  align-self: stretch;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
+}
+.challenge-icon {
+  grid-area: i;
 }
 .topics {
+  grid-area: p;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 .tag {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: var(--surface-2);
   color: var(--muted);
-  white-space: nowrap;
+  background: var(--surface-2);
+  font-size: 0.79rem;
+  font-weight: 490;
+  border-radius: 6px;
+  padding: 0.18rem 0.55rem;
+}
+.tag::first-letter {
+  text-transform: uppercase;
 }
 .tag.only {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--text);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
-.level,
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.82rem;
+.open {
+  grid-area: a;
+  width: 1.1rem;
   color: var(--muted);
+  transition: transform 0.18s;
+}
+.state {
+  grid-area: s;
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
   white-space: nowrap;
 }
-.level svg {
-  width: 14px;
-  height: 12px;
-}
-.level rect {
-  fill: var(--border-strong);
-}
-.level[data-d='warm-up'] rect.on {
-  fill: var(--ok);
-}
-.level rect.on {
-  fill: var(--text);
-}
-.group h2 .level {
-  margin-right: 0.1rem;
-}
-/* Only progress shows: Solved in green, a best score in plain text. Orange is kept for the main action. */
 .state[data-s='solved'] {
   color: var(--ok);
-  font-weight: 600;
-}
-.state[data-s='tried'] {
-  justify-self: start;
-  color: var(--text);
-  font-weight: 600;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: var(--surface-2);
 }
 .state svg {
   width: 1rem;
@@ -588,210 +614,224 @@ h1 {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
-
-/* The pointer's light: a soft glow inside the card and a brighter edge. */
-.row::before,
-.row::after {
-  content: '';
+.row:where(:has(.state[data-s='new'])) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'i t p a';
+}
+.state[data-s='new'] {
   position: absolute;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: 0;
-  transition: opacity 0.3s;
-  z-index: -1;
+  grid-area: auto;
 }
-.row::before {
-  inset: 0;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--text) 5%, transparent), transparent 70%);
-}
-.row::after {
-  inset: -1px;
-  padding: 1px;
-  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 0), color-mix(in srgb, var(--text) 45%, transparent), transparent 70%);
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  z-index: 0;
-}
-.row:hover::before,
-.row:hover::after {
-  opacity: 1;
-}
-
-/* List view: flat rows divided by hairlines, so the icons carry the colour. */
 [data-layout='list'] .list {
-  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: clip;
+  background: var(--border);
+  gap: 1px;
 }
-[data-layout='list'] .item + .item {
-  border-top: 1px solid var(--border);
+[data-layout='list'] .group:not([data-difficulty='warm-up']) .item:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
-[data-layout='list'] .row {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto 6.5rem;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.6rem 0.85rem;
-  transition: background-color 0.15s;
+.row:hover,
+.row:focus-within {
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
 }
-[data-layout='list'] .item:first-child .row {
-  border-radius: var(--radius) var(--radius) 0 0;
+.row:hover .name, .row:hover .open {
+  color: var(--accent);
 }
-[data-layout='list'] .item:last-child .row {
-  border-radius: 0 0 var(--radius) var(--radius);
+.row:hover .open {
+  transform: translateX(3px);
 }
-[data-layout='list'] .item:only-child .row {
-  border-radius: var(--radius);
-}
-[data-layout='list'] .row:hover {
-  background: var(--surface-2);
-}
-[data-layout='list'] .row:hover .tag:not(.only) {
-  background: var(--surface);
-}
-[data-layout='list'] .row::after {
-  display: none;
-}
-[data-layout='list'] .desc {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/*
- * Wide screens: each group's rows flow into two columns, read across, so the
- * catalogue uses the browsing width without stretching rows to 1500px
- * (docs/decisions/2026-12-16-page-widths.md).
- */
-@media (min-width: 87.5rem) {
+@media (min-width: 85rem) {
   [data-layout='list'] .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  [data-layout='list'] .item + .item {
-    border-top: 0;
-  }
-  [data-layout='list'] .item:nth-child(n + 3) {
-    border-top: 1px solid var(--border);
-  }
-  [data-layout='list'] .item:nth-child(odd) {
-    border-right: 1px solid var(--border);
-  }
-  [data-layout='list'] .item .row,
-  [data-layout='list'] .item:only-child .row {
-    border-radius: 0;
-  }
-  [data-layout='list'] .item:first-child .row {
-    border-top-left-radius: var(--radius);
-  }
-  [data-layout='list'] .item:nth-child(2) .row {
-    border-top-right-radius: var(--radius);
-  }
-  [data-layout='list'] .item:nth-child(odd):nth-last-child(-n + 2) .row {
-    border-bottom-left-radius: var(--radius);
-  }
-  [data-layout='list'] .item:nth-child(even):last-child .row {
-    border-bottom-right-radius: var(--radius);
+  [data-layout='list'] .topics {
+    max-width: 9rem;
+    justify-content: flex-end;
   }
 }
-
-/* Card view: a grid of tiles. */
-[data-layout='cards'] .list {
-  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
-  gap: 0.9rem;
-}
-[data-layout='cards'] .row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: 'i i' 't t' 'p s';
-  grid-template-rows: auto auto 1fr auto;
-  align-items: start;
-  gap: 0.6rem;
-  height: 100%;
-  padding: 1.1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  transition:
-    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.3s,
-    border-color 0.3s;
-}
-[data-layout='cards'] .row:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-strong);
-  box-shadow: 0 16px 36px -22px rgba(20, 20, 40, 0.35);
-}
-[data-layout='cards'] .challenge-icon {
-  grid-area: i;
-  width: 3.2rem;
-  height: 3.2rem;
-  border-radius: 15px;
-}
-[data-layout='cards'] .txt {
-  grid-area: t;
-  align-self: start;
-}
-[data-layout='cards'] .name {
-  font-size: 1.05rem;
-}
-[data-layout='cards'] .topics {
-  grid-area: p;
-}
-[data-layout='cards'] .topics {
-  align-self: start;
-}
-[data-layout='cards'] .state {
-  grid-area: s;
-  justify-self: end;
-  align-self: end;
-}
-.challenge-icon {
-  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.row:hover .challenge-icon {
-  transform: rotate(-7deg) scale(1.07);
-}
-
-@media (max-width: 40rem) {
-  .lbl {
-    flex-basis: 100%;
-  }
-  .langbar :deep(.language-badge) {
-    display: none;
-  }
+@media (min-width: 85rem) and (max-width: 103rem) {
   [data-layout='list'] .row {
-    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    gap: 0.8rem;
   }
   [data-layout='list'] .topics {
+    max-width: 7.5rem;
+  }
+}
+/* Give each of the three starting exercises a distinct target, even in list view. */
+[data-layout='cards'] .list,
+[data-layout='list'] [data-difficulty='warm-up'] .list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}
+[data-layout='list'] [data-difficulty='warm-up'] .list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+[data-layout='list'] [data-difficulty='warm-up'] .row {
+  grid-template-rows: 1fr auto;
+}
+[data-layout='cards'] .row,
+[data-difficulty='warm-up'] .row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'i t a' 'p p s';
+  gap: 0.9rem;
+  align-items: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 1.2rem;
+}
+[data-layout='cards'] .row {
+  grid-template-areas: 'i s a' 't t t' 'p p p';
+  grid-template-rows: auto 1fr auto;
+}
+[data-layout='cards'] .state {
+  justify-self: end;
+}
+[data-layout='cards'] .open,
+[data-difficulty='warm-up'] .open {
+  margin-top: 0.24rem;
+}
+[data-difficulty='warm-up'] .topics {
+  padding-left: 3.7rem;
+  max-width: none;
+  justify-content: start;
+}
+[data-layout='cards'] .topics {
+  padding-left: 0;
+}
+[data-layout='cards'] .row:hover,
+[data-difficulty='warm-up'] .row:hover {
+  border-color: var(--accent-bright);
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-bright);
+  background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--surface);
+}
+@media (min-width: 110rem) {
+  .name {
+    font-size: 1.17rem;
+  }
+  .desc, .meta {
+    font-size: 1.02rem;
+  }
+  .tag {
+    font-size: 0.86rem;
+  }
+  .group h2 {
+    font-size: 1.45rem;
+  }
+  .head {
+    padding-block: clamp(2rem, 2.1vw, 3.2rem);
+  }
+  [data-layout='list'] .topics {
+    max-width: 12.5rem;
+  }
+}
+@media (max-width: 72rem) {
+  .filters {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .difficulty {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .search kbd {
     display: none;
   }
-  [data-layout='cards'] .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  [data-layout='list'] [data-difficulty='warm-up'] .list {
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.6rem;
   }
-  [data-layout='cards'] .row {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'i' 't' 's';
-    grid-template-rows: auto 1fr auto;
-    padding: 0.9rem;
+  [data-layout='list'] [data-difficulty='warm-up'] .row {
+    grid-template-areas: 'i t p s a';
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    align-items: center;
   }
-  [data-layout='cards'] .topics {
-    display: none;
+  [data-layout='list'] [data-difficulty='warm-up'] .topics {
+    padding-left: 0;
   }
-  [data-layout='cards'] .state {
-    justify-self: start;
+}
+@media (max-width: 44rem) {
+  .head h2,
+  .head p {
+    max-width: 58%;
+    font-size: 0.89rem;
+    margin: 0.5rem 0 0.95rem;
+    color: #183e37;
   }
-  [data-layout='cards'] .challenge-icon {
-    width: 2.6rem;
-    height: 2.6rem;
+  .head::before {
+    mask-image: linear-gradient(to right, transparent 32%, black 88%), linear-gradient(to top, transparent, black 50%);
+    mask-composite: intersect;
+  }
+  .langbar {
+    gap: 0.3rem;
+    flex-wrap: nowrap;
+  }
+  .langbar :deep(button) {
+    flex: auto;
+    justify-content: center;
+    height: 2.5rem;
+    padding: 0 0.35rem;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+  }
+  .langbar :deep(.language-badge) {
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.63rem;
+  }
+  .filters {
+    margin: 1rem 0 0.8rem;
   }
   .search {
     flex-basis: 100%;
-    max-width: none;
+  }
+  .meta {
+    font-size: 0.85rem;
+  }
+  .summary dl {
+    gap: 0.6rem;
+  }
+  .summary dl div + div {
+    padding-left: 0.6rem;
+  }
+  .group {
+    margin-top: 1.2rem;
+  }
+  [data-layout='list'] .list .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'i t a' 'i p s';
+    padding: 0.9rem;
+    gap: 0.55rem 0.75rem;
+    align-items: start;
+  }
+  [data-layout='list'] .list .topics {
+    padding: 0;
+  }
+  .challenge-icon {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+  .desc {
+    font-size: 0.9rem;
+  }
+  .name {
+    font-size: 1rem;
+  }
+  .open {
+    margin-top: 0.15rem;
+  }
+}
+@media (max-width: 23rem) {
+  .langbar :deep(.language-badge) {
+    display: none;
   }
 }
 </style>

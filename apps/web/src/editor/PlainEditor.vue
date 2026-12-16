@@ -50,11 +50,12 @@ defineExpose({
 .plain-editor textarea {
   width: 100%;
   min-height: 18rem;
-  font: 14px/1.5 var(--mono);
+  font: 16px/1.5 var(--mono);
+  display: block;
   padding: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  border-radius: 0;
+  background: var(--surface);
   color: var(--text);
   tab-size: 2;
 }

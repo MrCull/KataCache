@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { LANGUAGES, csharpHarness, csharpNeedsEfCore, entryParameters, declarationsFor, isStarter, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
-import { findEntry, loadIndex, loadPack, nextChallenge, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
+import { findEntry, loadIndex, loadPack, nextChallenge, topicMatch, type TopicMatch, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import ProblemPane from '../components/ProblemPane.vue'
 import NamespaceMenu from '../components/NamespaceMenu.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
@@ -22,7 +22,7 @@ import { refreshStreak } from '../shell/streak.ts'
 import { useRun } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
-import { LANGUAGE_NAMES } from '../content/languages.ts'
+import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
 import { refreshResume, rememberOpened } from '../shell/lastOpened.ts'
 import { scoredBest } from '../workspace/yourWork.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
@@ -43,7 +43,7 @@ type Load =
   | { kind: 'loading' }
   | { kind: 'missing' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; entry: IndexEntry; pack: ChallengePack }
+  | { kind: 'ready'; entry: IndexEntry; pack: ChallengePack; language: Language }
 const load = shallowRef<Load>({ kind: 'loading' })
 /** Best score of a run that reached the tests: compile errors don't count (docs/decisions/2026-12-16-resume-state.md). */
 const best = ref<number | null>(null)
@@ -57,12 +57,31 @@ const { state, resultSource, savedSource, run, stop, clear, busy } = useRun()
 /** Active solve time (docs/decisions/2026-12-13-completion-stats.md). */
 const clock = activeClock()
 const next = shallowRef<IndexEntry | null>(null)
+const related = shallowRef<TopicMatch | null>(null)
 /** Wide screens: the editor's share of the height it splits with Results (docs/decisions/2026-12-16-results-beside-the-code.md). */
-const split = ref(0.5)
+const savedSplit = ref<number>()
+const problemBox = ref<HTMLElement>()
+const codeBox = ref<HTMLElement>()
+const problemShare = ref(0.42)
+const wrapLines = ref(true)
+const editorReady = ref(false)
+void getSetting<number>('problemShare').then((value) => {
+  if (typeof value === 'number' && value >= 0.36 && value <= 0.56) problemShare.value = value
+}).catch(() => undefined)
+void getSetting<boolean>('wrapLines').then((value) => {
+  if (typeof value === 'boolean') wrapLines.value = value
+}).catch(() => undefined)
+
+function toggleWrap() {
+  wrapLines.value = !wrapLines.value
+  void setSetting('wrapLines', wrapLines.value)
+}
+const expanded = ref(false)
+const expandLabel = computed(() => expanded.value ? 'Restore editor' : 'Expand test results')
 const editorBox = ref<HTMLElement | null>(null)
 const resultsBox = ref<HTMLElement | null>(null)
 void getSetting<number>('editorSplit').then((v) => {
-  if (typeof v === 'number' && v >= 0.15 && v <= 0.85) split.value = v
+  if (typeof v === 'number' && v >= 0.15 && v <= 0.85) savedSplit.value = v
 }).catch(() => undefined)
 /** The guided path this challenge is a step of, in this language, as it stood when it opened. */
 const path = shallowRef<PathProgress | null>(null)
@@ -73,11 +92,19 @@ const pathNext = computed(() => path.value?.steps.find((s) => !s.solved && s.ent
 // Monaco doesn't support mobile browsers: phones get a plain editor.
 const usePlainEditor = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches
 
-const language = computed(() => props.language as Language)
+// Keep pending edits tied to the language that opened the draft, even when
+// the route changes before the autosave timer fires.
+const language = computed(() => load.value.kind === 'ready' ? load.value.language : props.language as Language)
 const editorLanguage = computed(() => (knownLanguage.value ? language.value : 'javascript'))
 const knownLanguage = computed(() => (LANGUAGES as readonly string[]).includes(props.language))
 const pack = computed(() => (load.value.kind === 'ready' ? load.value.pack : null))
+// Query starters include a full method signature and a projection. Give them a little more height.
+const split = computed({
+  get: () => savedSplit.value ?? (pack.value?.meta.entry.kind === 'query' ? 0.6 : 0.5),
+  set: (value: number) => { savedSplit.value = value },
+})
 const declared = computed(() => pack.value?.meta.languages ?? [])
+const pickerLanguages = computed(() => LANGUAGE_ORDER.filter((l) => declared.value.includes(l)))
 const runnable = computed(
   () => knownLanguage.value && declared.value.includes(language.value) && RUNNABLE.includes(language.value),
 )
@@ -90,6 +117,16 @@ const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDra
 const failing = computed(() => (state.value.kind === 'complete' ? firstFailing(state.value.result.cases) : null))
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
 const status = computed(() => runStatus(state.value))
+const elapsed = ref(0)
+watch(busy, (running, _, onCleanup) => {
+  if (!running) return
+  const start = performance.now()
+  elapsed.value = 0
+  const timer = window.setInterval(() => {
+    elapsed.value = Math.floor((performance.now() - start) / 1000)
+  }, 1000)
+  onCleanup(() => clearInterval(timer))
+})
 const exampleIds = computed(() => pack.value?.cases.filter((c) => c.group === 'example').map((c) => c.id) ?? [])
 /** This exact code has already been tested and saved: running it again would only repeat the attempt. */
 const unchanged = computed(() => savedSource.value === source.value)
@@ -99,24 +136,36 @@ const modelUri = computed(() =>
   pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${EXTENSIONS[language.value] ?? 'js'}` : '',
 )
 
+let opening = 0
 async function open() {
-  await flush() // e.g. Next challenge straight after typing
-  void refreshResume()
+  const request = ++opening
+  const { id, language: requested } = props
+  const saving = flush()
   clear()
-  lastAttempt.value = null
   load.value = { kind: 'loading' }
+  await saving
+  if (opening !== request) return
+  void refreshResume()
+  expanded.value = false
+  lastAttempt.value = null
+  editorReady.value = false
+  best.value = null
   try {
-    const entry = await findEntry(props.id)
+    const entry = await findEntry(id)
+    if (opening !== request) return
     if (!entry) return void (load.value = { kind: 'missing' })
-    const [loaded, index] = await Promise.all([loadPack(entry), loadIndex()])
-    next.value = nextChallenge(index.challenges, entry.id, props.language as Language)
-    const onPath = pathFor(index.paths, entry.id, props.language)
-    path.value = onPath ? pathProgress(onPath, index.challenges, await allProgress()) : null
+    const [loaded, index, records] = await Promise.all([loadPack(entry), loadIndex(), allProgress()])
+    if (opening !== request) return
+    const lang = requested as Language
+    next.value = nextChallenge(index.challenges, entry.id, lang)
+    const onPath = pathFor(index.paths, entry.id, requested)
+    path.value = onPath ? pathProgress(onPath, index.challenges, records) : null
+    related.value = onPath ? null : topicMatch(index.challenges, entry, lang, next.value, records)
     let loadedCode: string | undefined
-    if (runnable.value || (LANGUAGES as readonly string[]).includes(props.language)) {
-      const key: [string, number, Language] = [loaded.meta.id, loaded.meta.revision, props.language as Language]
-      const lang = props.language as Language
+    if (loaded.meta.languages.includes(lang)) {
+      const key: DraftKey = [loaded.meta.id, loaded.meta.revision, lang]
       const [draft, progress, attempts, style] = await Promise.all([getDraft(key), getProgress(key), attemptsFor(key), preferredStyle(lang)])
+      if (opening !== request) return
       loadedCode = draft?.source ?? starterFor(loaded.meta, lang, style)
       // Older builds saved the starter on any keystroke: that isn't work in progress.
       if (draft && draft.source.trim() !== '' && isStarter(loaded.meta, lang, draft.source)) void deleteDraft(key).then(refreshResume)
@@ -124,7 +173,7 @@ async function open() {
       lastAttempt.value = attempts[0] ?? null
     }
     loadedDraft(loadedCode)
-    load.value = { kind: 'ready', entry, pack: loaded }
+    load.value = { kind: 'ready', entry, pack: loaded, language: lang }
     clock.restart()
     if (runnable.value) {
       void setSetting('preferredLanguage', props.language)
@@ -134,13 +183,14 @@ async function open() {
       track('challenge_open', { challenge_id: entry.id, language: props.language })
     }
   } catch (e) {
-    load.value = { kind: 'error', message: (e as Error).message }
+    if (opening === request) load.value = { kind: 'error', message: (e as Error).message }
   }
 }
 
 watch(() => [props.id, props.language], open, { immediate: true })
 
 onBeforeUnmount(() => {
+  opening++
   stop()
   void flush().then(refreshResume)
 })
@@ -168,6 +218,7 @@ function chooseStyle(style: FunctionStyle) {
 function go() {
   const current = load.value
   if (current.kind !== 'ready' || !runnable.value || busy() || unchanged.value) return
+  if (resultsBox.value) resultsBox.value.scrollTop = 0
   const editor = editorRef.value
   // A first look at the untouched starter isn't an attempt: it isn't scored, and Run stays on.
   const scored = !isStarter(current.pack.meta, language.value, source.value)
@@ -191,17 +242,23 @@ function go() {
   })
 }
 
-function addUsing(ns: string) {
+async function addUsing(ns: string) {
+  expanded.value = false
+  await nextTick()
   const { offset, text } = usingEdit(source.value, ns)
   editorRef.value?.insertText(offset, text)
 }
 
 /** The verdict beside Run is a shortcut to the details: on a phone they're below the editor. */
 function showResults() {
-  resultsBox.value?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  resultsBox.value?.scrollTo({ top: 0, behavior })
+  if (matchMedia('(max-width: 900px)').matches) resultsBox.value?.scrollIntoView({ block: 'start', behavior })
 }
 
-function reveal(line: number, column: number) {
+async function reveal(line: number, column: number) {
+  expanded.value = false
+  await nextTick()
   editorRef.value?.revealLine(line, column)
 }
 
@@ -213,11 +270,19 @@ function help(kind: Help) {
 
 /** "Compare with the reference": open the solution beside the learner's own (on a phone, on the Problem tab). */
 function compare() {
+  expanded.value = false
   problemRef.value?.showSolution()
   pane.value = 'problem'
 }
 
+function startCoding() {
+  pane.value = 'code'
+  window.scrollTo(0, 0)
+  void nextTick(() => editorRef.value?.focus())
+}
+
 function switchLanguage(next: Language) {
+  if (next === language.value) return
   track('language_switch', { challenge_id: props.id, from: language.value, to: next })
   void router.push(`/solve/${props.id}/${next}`)
 }
@@ -235,7 +300,7 @@ function switchLanguage(next: Language) {
     <button type="button" @click="open">Try again</button>
   </div>
 
-  <div v-else class="workspace" :class="{ query: load.pack.meta.entry.kind === 'query' }">
+  <div v-else class="workspace" :style="{ '--problem-share': problemShare }">
     <header class="ws-header">
       <RouterLink :to="catalogueLink" class="back" aria-label="Back to challenges">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
@@ -244,7 +309,10 @@ function switchLanguage(next: Language) {
       <div class="ws-title">
         <h1>{{ load.pack.meta.title }}</h1>
         <span class="meta">
-          <span class="difficulty">{{ load.pack.meta.difficulty.replace('-', ' ') }}</span>
+          <span class="difficulty" :data-level="load.entry.difficulty">{{ load.pack.meta.difficulty.replace('-', ' ') }}</span>
+          <span v-for="topic in load.entry.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="topic" class="topic">
+            {{ topic === 'ef-core' ? 'EF Core' : topic.replaceAll('-', ' ') }}
+          </span>
           <span v-if="best !== null" class="best" data-testid="best-score">Best: {{ best }}</span>
           <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">
             {{ path.path.title }}: step {{ pathStep }} of {{ path.steps.length }}
@@ -252,11 +320,10 @@ function switchLanguage(next: Language) {
         </span>
       </div>
       <LanguagePicker
-        v-if="knownLanguage"
+        v-if="knownLanguage && !runnable"
         :model-value="language"
-        :languages="load.pack.meta.languages"
+        :languages="pickerLanguages"
         label="Language"
-        class="ws-lang"
         @update:model-value="switchLanguage"
       />
       <ReportProblem :meta="load.pack.meta" :language="language" :failing="failing" :source="source" />
@@ -272,20 +339,33 @@ function switchLanguage(next: Language) {
       <button type="button" role="tab" :aria-selected="pane === 'code'" data-testid="tab-code" @click="pane = 'code'">Code</button>
     </div>
 
-    <section class="problem" :class="{ 'pane-hidden': pane !== 'problem' }" aria-label="Problem">
+    <section ref="problemBox" class="problem" :class="{ 'pane-hidden': pane !== 'problem' }" aria-label="Problem">
       <ProblemPane
         :key="`${load.pack.meta.id}/${language}`"
         ref="problemRef"
         :pack="load.pack"
         :language="language"
         :solved="best === 100"
-        @start-coding="pane = 'code'"
+        :wrap-lines="wrapLines"
+        :editor-ready="editorReady"
+        @start-coding="startCoding"
         @hint="help('hint')"
         @reveal="help('solution')"
       />
     </section>
 
-    <section class="code" :class="{ 'pane-hidden': pane !== 'code' }" aria-label="Code">
+    <SplitHandle
+      v-model="problemShare"
+      class="column-handle"
+      label="Resize the problem and code"
+      vertical
+      :min="0.36"
+      :max="0.56"
+      :panes="() => [problemBox, codeBox]"
+      @commit="(v) => void setSetting('problemShare', v)"
+    />
+
+    <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded }" aria-label="Code">
       <template v-if="!knownLanguage || !declared.includes(language)">
         <p role="alert">This challenge isn't available in “{{ language }}”.</p>
         <p>Try <RouterLink v-for="l in declared" :key="l" :to="`/solve/${id}/${l}`" class="lang-link">{{ LANGUAGE_NAMES[l] }}</RouterLink>.</p>
@@ -298,36 +378,53 @@ function switchLanguage(next: Language) {
       </template>
       <template v-else>
         <div class="toolbar" role="toolbar" aria-label="Run controls">
+          <div class="code-label">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" /></svg>
+            Code
+          </div>
+          <LanguagePicker
+            :model-value="language"
+            :languages="pickerLanguages"
+            label="Language"
+            class="ws-lang"
+            @update:model-value="switchLanguage"
+          />
           <!-- On phones these sit in a bar fixed to the bottom of the screen, always in reach. -->
           <span class="run-actions">
             <button
               type="button"
               :disabled="busy() || unchanged"
+              :title="unchanged && !busy() ? 'Change your code to run again' : undefined"
               class="primary"
               data-testid="run-tests"
               aria-keyshortcuts="Control+Enter Meta+Enter"
               :aria-describedby="unchanged && !busy() ? 'run-hint' : undefined"
               @click="go"
             >
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.6a1 1 0 0 1 1.5-.9l13 7.4a1 1 0 0 1 0 1.8l-13 7.4a1 1 0 0 1-1.5-.9Z" fill="currentColor" /></svg>
               Run tests <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
             </button>
-            <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
-            <span v-if="status || (unchanged && !busy())" class="run-status-line">
+            <button type="button" class="stop" :disabled="!busy()" data-testid="stop" @click="stop">
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" /></svg>
+              Stop
+            </button>
+            <span v-if="status" class="run-status-line">
               <button
-                v-if="status"
                 type="button"
                 class="run-status"
                 :class="[`tone-${status.tone}`, { stale }]"
                 :title="stale ? 'These results are for an earlier edit' : 'Show the results'"
                 data-testid="run-status"
                 @click="showResults"
-              >{{ status.text }}</button>
-              <span v-if="unchanged && !busy()" id="run-hint" class="run-hint" data-testid="run-hint">Change your code to run again</span>
+              >
+                <template v-if="stale && !busy()">Code changed<span v-if="state.kind === 'complete'" class="previous"> · Last run {{ state.result.passed }}/{{ state.result.total }}</span></template>
+                <template v-else>{{ status.text }}<span v-if="busy()"> · {{ elapsed }}s</span></template>
+              </button>
             </span>
           </span>
         </div>
-        <p v-if="usePlainEditor" class="muted">
-          Phone editor: no autocomplete. {{ language === 'typescript' ? 'TypeScript type checks need a desktop browser.' : '' }}
+        <p v-if="usePlainEditor" class="phone-note">
+          {{ language === 'typescript' ? 'Autocomplete and type checking are available on desktop.' : 'Autocomplete is available on desktop.' }}
         </p>
         <PlainEditor
           v-if="usePlainEditor"
@@ -342,6 +439,7 @@ function switchLanguage(next: Language) {
             :key="modelUri"
             ref="editorRef"
             :model-uri="modelUri"
+            :wrap-lines="wrapLines"
             :language="editorLanguage"
             :value="source"
             :declarations="declarationsFor(load.pack.meta)"
@@ -349,18 +447,37 @@ function switchLanguage(next: Language) {
             :csharp-harness="language === 'csharp' ? csharpHarness(load.pack.meta) : undefined"
             :csharp-ef-core="csharpNeedsEfCore(load.pack.meta)"
             class="editor"
+            @ready="editorReady = true"
             @change="onChange"
             @run="go"
           />
         </div>
         <!-- Below the editor: tools that change the code, and the save status, on one row whose height the buttons set, so the status never moves the code. -->
         <div class="code-footer">
-          <button type="button" :disabled="busy()" @click="reset">Reset</button>
+          <button type="button" class="reset" :disabled="busy()" @click="reset">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M4 10a8 8 0 1 1 1 7" /></svg>
+            Reset
+          </button>
           <FunctionStyleToggle
             v-if="load.pack.meta.entry.kind !== 'class'"
             :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
           <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
-          <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">{{ saveText }}</p>
+          <button
+            v-if="!usePlainEditor"
+            class="wrap"
+            type="button"
+            aria-label="Wrap lines"
+            title="Wrap lines in the editor and reference"
+            :aria-pressed="wrapLines"
+            @click="toggleWrap"
+          >
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h14a3 3 0 0 1 0 6h-5m3-3-3 3 3 3M3 18h4" /></svg>
+            <span>Wrap lines</span>
+          </button>
+          <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">
+            <svg v-if="saveState === 'saved'" class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            {{ saveText }}
+          </p>
         </div>
         <SplitHandle
           v-if="!usePlainEditor"
@@ -370,9 +487,12 @@ function switchLanguage(next: Language) {
           class="split"
           @commit="(v) => void setSetting('editorSplit', v)"
         />
-        <div ref="resultsBox" aria-live="polite" class="results-wrap" :style="{ flexGrow: usePlainEditor ? undefined : 1 - split }">
+        <div ref="resultsBox" aria-live="polite" class="results-wrap" :style="{ flexGrow: usePlainEditor || expanded ? undefined : 1 - split }">
           <ResultsPanel
             :state="state"
+            :test-count="load.pack.cases.length"
+            :elapsed="elapsed"
+            :unchanged="unchanged && !busy()"
             :parameters="entryParameters(load.pack.meta)"
             :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"
             :class-entry="load.pack.meta.entry.kind === 'class' ? load.pack.meta.entry : undefined"
@@ -385,11 +505,27 @@ function switchLanguage(next: Language) {
             @reveal="reveal"
             @add-using="addUsing"
           >
+            <template v-if="!usePlainEditor" #tools>
+              <button
+                type="button"
+                class="expand"
+                :title="expandLabel"
+                :aria-label="expandLabel"
+                :aria-pressed="expanded"
+                @click="expanded = !expanded"
+              >
+                <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                  <path v-if="expanded" d="M3 9h6V3m6 0v6h6m0 6h-6v6M9 21v-6H3" />
+                  <path v-else d="M9 3H3v6M21 9V3h-6m0 18h6v-6M3 15v6h6" />
+                </svg>
+              </button>
+            </template>
             <template v-if="best === 100" #resume>
               <NextActions
                 :language="language"
                 :language-name="LANGUAGE_NAMES[language]"
                 :next="next"
+                :related="related"
                 :path="path ? { title: path.path.title, next: pathNext } : null"
                 :challenge-id="load.pack.meta.id"
                 :other-languages="load.pack.meta.languages.filter((l) => l !== language)"
@@ -403,6 +539,7 @@ function switchLanguage(next: Language) {
                 :language="language"
                 :language-name="LANGUAGE_NAMES[language]"
                 :next="next"
+                :related="related"
                 :path="path ? { title: path.path.title, next: pathNext } : null"
                 :challenge-id="load.pack.meta.id"
                 :other-languages="load.pack.meta.languages.filter((l) => l !== language)"
@@ -418,83 +555,17 @@ function switchLanguage(next: Language) {
 
 <style scoped>
 .workspace {
+  --panel-pad: clamp(1rem, 1.35vw, 1.75rem);
+  --toolbar-height: 3.7rem;
   display: grid;
-  /* The problem keeps its share up to a readable line length; on big screens the code takes the rest. */
-  grid-template-columns: minmax(0, min(40rem, 36%)) minmax(0, 1fr);
-  grid-template-areas: 'header header' 'problem code';
-  gap: var(--space);
+  grid-template-columns: calc((100% - var(--workspace-padding)) * var(--problem-share)) var(--workspace-padding) minmax(0, 1fr);
+  grid-template-areas: 'header header header' 'problem handle code';
+  grid-template-rows: auto minmax(0, 1fr);
+  height: calc(100dvh - var(--nav-height) - 1rem);
+  min-height: 35rem;
 }
-.pane-tabs {
-  display: none;
-}
-.run-actions {
-  display: contents;
-}
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'header' 'tabs' 'problem' 'code';
-  }
-  .pane-tabs {
-    grid-area: tabs;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-  }
-  .pane-tabs button {
-    border: 0;
-    border-radius: 9px;
-    background: none;
-    color: var(--muted);
-  }
-  .pane-tabs [aria-selected='true'] {
-    background: var(--surface);
-    color: var(--text);
-    font-weight: 600;
-    box-shadow: 0 1px 3px rgba(20, 20, 40, 0.12);
-  }
-  .workspace .pane-hidden {
-    display: none;
-  }
-  /* Run tests and Stop: fixed to the bottom on a solid bar, so they never scroll away. */
-  .workspace {
-    padding-bottom: 6rem;
-  }
-  .run-actions {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 6;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.5rem;
-    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
-    background: var(--bg);
-    border-top: 1px solid var(--border);
-  }
-  .run-actions button {
-    height: 2.75rem;
-  }
-  .run-actions kbd {
-    display: none;
-  }
-  .run-actions .run-status {
-    height: auto;
-  }
-  .run-status-line {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    justify-content: center;
-  }
-}
-.run-hint {
-  color: var(--muted);
-  font-size: 0.85rem;
+.column-handle {
+  grid-area: handle;
 }
 .ws-header {
   grid-area: header;
@@ -502,17 +573,21 @@ function switchLanguage(next: Language) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1rem;
-  padding-top: 0.25rem;
+  padding-block: 1.15rem;
 }
 .back {
   display: grid;
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 10px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
+}
+.back:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .back svg {
   width: 1.1rem;
@@ -523,193 +598,472 @@ function switchLanguage(next: Language) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.ws-title {
-  display: flex;
-  flex-direction: column;
-}
 .ws-header h1 {
   margin: 0;
-  font-size: 1.45rem;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  font-weight: 650;
+  font-size: clamp(1.45rem, 1.7vw, 1.95rem);
+  line-height: 1.18;
+  letter-spacing: -0.037em;
+  font-weight: 680;
 }
 .meta {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.42rem;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
 }
-.difficulty {
+.difficulty, .topic::first-letter {
   text-transform: capitalize;
 }
-.best {
+.difficulty, .best {
   color: var(--accent);
   font-weight: 600;
 }
-.path {
-  color: var(--muted);
-  text-decoration: none;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0 0.55rem;
+.difficulty {
+  background: var(--accent-soft);
+  padding: 0.02rem 0.55rem;
+  border-radius: 6px;
 }
-.path:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
+.difficulty[data-level='medium'] {
+  background: #e39c2830;
+  color: color-mix(in srgb, #d78300, var(--text) 42%);
 }
-/* The language sits next to the title, where people look first. */
-.ws-lang :deep(button) {
-  height: 2.1rem;
-  font-size: 0.85rem;
+.difficulty[data-level='hard'] {
+  background: #e4526820;
+  color: var(--bad);
+}
+.topic + .topic {
+  border-left: 1px solid var(--border-strong);
+  padding-left: 0.6rem;
 }
 .rules {
   flex-basis: 100%;
   margin: 0;
   padding: 0.4rem 0.75rem;
   border-left: 3px solid var(--accent-bright);
-  border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--surface);
 }
-kbd {
-  margin-left: 0.35rem;
-  font: 500 0.75rem var(--font);
-  opacity: 0.7;
+@media (min-width: 901px) and (max-height: 820px) {
+  .ws-header {
+    padding-block: 0.65rem;
+  }
+  .workspace {
+    --toolbar-height: 3.15rem;
+    --panel-pad: 1rem;
+    height: calc(100dvh - var(--nav-height) - 0.6rem);
+  }
+  .workspace .toolbar, .workspace .code-footer {
+    padding-block: 0.35rem;
+  }
 }
-.problem {
-  grid-area: problem;
+.pane-tabs {
+  display: none;
+}
+.problem,
+.results-wrap,
+.toolbar,
+.editor-box,
+.code-footer {
+  background: var(--surface);
+  border: 1px solid var(--border);
   min-width: 0;
 }
-/* Wide screens: the problem scrolls on its own beside the code, so long statements and diagrams never move the editor. */
-@media (min-width: 901px) {
-  .problem {
-    position: sticky;
-    top: 4.5rem;
-    align-self: start;
-    max-height: calc(100vh - 5.5rem);
-    overflow: auto;
-    padding-right: 0.5rem;
-  }
-  /* Query labs need room for the schema diagram. */
-  .workspace.query {
-    grid-template-columns: minmax(0, min(56rem, 50%)) minmax(0, 1fr);
-  }
+.problem, .results-wrap {
+  border-radius: var(--radius-lg);
+  overflow: auto;
+  box-shadow: var(--shadow);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  scroll-margin-top: calc(var(--nav-height) + 0.5rem);
+}
+.problem {
+  container-type: inline-size;
+  grid-area: problem;
 }
 .code {
   grid-area: code;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-}
-.editor-box {
-  display: flex;
-  flex-direction: column;
-  height: 26rem;
-}
-.code .editor {
-  flex: 1;
-  min-height: 0;
-}
-/*
- * Wide screens: the code column fills the window beside the problem, and Results
- * share its height with the editor across a divider, so a run's outcome is always
- * in view next to the code (docs/decisions/2026-12-16-results-beside-the-code.md).
- */
-@media (min-width: 901px) {
-  .code {
-    position: sticky;
-    top: 4.5rem;
-    align-self: start;
-    /* The window below the header row, so Results end on screen without scrolling the page. */
-    height: calc(100vh - 9.5rem);
-    min-height: 28rem;
-  }
-  .editor-box {
-    height: auto;
-    flex: 0.6 1 0;
-    min-height: 6rem;
-  }
-  .results-wrap {
-    flex: 0.4 1 0;
-    min-height: 5rem;
-    overflow: auto;
-    padding-right: 0.25rem;
-  }
-}
-@media (max-width: 900px) {
-  .split {
-    display: none;
-  }
-}
-.run-status-line {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-.run-status {
-  height: auto;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: var(--surface);
-  white-space: nowrap;
-}
-.run-status.tone-ok {
-  color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
-}
-.run-status.tone-bad {
-  color: var(--bad);
-  border-color: color-mix(in srgb, var(--bad) 40%, var(--border));
-}
-.run-status.tone-busy,
-.run-status.tone-plain {
-  color: var(--muted);
-}
-.run-status.stale {
-  opacity: 0.6;
+  min-width: 0;
 }
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
   align-items: center;
-  position: sticky;
-  top: 0;
-  background: var(--bg);
-  z-index: 2;
-  padding: 0.25rem 0;
+  gap: 0.6rem 1rem;
+  padding: 0.6rem 0.9rem;
+  min-height: var(--toolbar-height);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.code-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 620;
+}
+.code-label .glyph {
+  color: var(--accent);
+}
+.ws-lang {
+  gap: 0.4rem;
+}
+.ws-lang :deep(button) {
+  height: 2rem;
+  padding-inline: 0.42rem 0.7rem;
+  font-size: 0.85rem;
+  border-radius: 7px;
+  gap: 0.35rem;
+}
+.ws-lang :deep(.language-badge) {
+  width: 1.18rem;
+  height: 1.18rem;
+  font-size: 0.6rem;
+  border-radius: 4px;
+}
+.ws-lang :deep(button:only-child) {
+  border-color: transparent;
+  color: var(--text);
+  box-shadow: none;
+  background: var(--surface-2);
+  cursor: default;
+}
+.run-actions, .primary, .stop, .reset, .save {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.run-actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.run-status-line {
+  order: -1;
+}
+.run-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  font-weight: 600;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+}
+.run-status:hover {
+  text-decoration: underline;
+}
+.tone-ok {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 8%, var(--surface));
+}
+.tone-bad {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 7%, var(--surface));
+}
+.tone-busy {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.stale {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.primary,
+.stop {
+  height: 2.35rem;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 620;
+  white-space: nowrap;
 }
 .primary {
   background: var(--accent);
-  color: var(--bg);
   border-color: var(--accent);
+  color: var(--surface);
+}
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 87%, var(--text));
+  border-color: transparent;
+}
+.primary .glyph, .stop .glyph {
+  width: 1rem;
+}
+.stop:disabled {
+  display: none;
+}
+.stop:not(:disabled) {
+  color: var(--bad);
+}
+kbd {
+  font: 500 0.75rem var(--font);
+  opacity: 0.85;
+  margin-left: 0.4rem;
 }
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
+.editor-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 6rem;
+  border-block: none;
+}
+.code .editor {
+  flex: 1;
+  min-height: 0;
+}
 .code-footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
   align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.reset {
+  border-color: transparent;
+  padding: 0.32rem 0.5rem;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.reset:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border);
+}
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  padding: 0.32rem 0.48rem;
+  color: var(--muted);
+}
+.wrap[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-bright);
 }
 .save {
+  justify-content: flex-end;
   margin: 0 0 0 auto;
+  color: var(--muted);
+  font-size: 0.83rem;
   min-height: 1.5em;
-  line-height: 1.5;
-  text-align: right;
-  color: var(--muted);
-  font-size: 0.85rem;
+  min-width: 9.5rem;
 }
-.muted {
+.save .glyph {
+  color: var(--accent);
+}
+.save.status-bad {
+  color: var(--bad);
+}
+.split {
+  height: 1rem;
+}
+.results-wrap {
+  flex: 1 1 0;
+  min-height: 6rem;
+}
+.phone-note {
+  margin: 0;
   color: var(--muted);
+  padding: 0.5rem 0.85rem;
+  font-size: 0.84rem;
+  border-inline: 1px solid var(--border);
+  background: var(--surface-2);
 }
 .lang-link + .lang-link::before {
   content: ' · ';
+}
+@media (min-width: 901px) {
+  .expanded :is(.editor-box, .code-footer, .split) {
+    display: none;
+  }
+  .expanded .toolbar {
+    border-bottom: 0;
+  }
+  .expanded .results-wrap {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .expand {
+    display: grid;
+    place-items: center;
+    padding: 0.35rem;
+    color: var(--muted);
+    border-color: transparent;
+    border-radius: 6px;
+  }
+  .expand:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .toolbar, .run-actions {
+    flex-wrap: nowrap;
+  }
+  .run-status {
+    white-space: nowrap;
+  }
+  .code {
+    container-type: inline-size;
+  }
+  @container (max-width: 58rem) {
+    .ws-lang :deep(button:not(:only-child) > span:last-child) {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .ws-lang :deep(button:not(:only-child)) {
+      padding: 0 0.37rem;
+    }
+    .ws-lang :deep(.language-badge) {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+  }
+  @container (max-width: 45rem) {
+    .wrap span, .previous {
+      display: none;
+    }
+  }
+  @container (max-width: 44rem) {
+    .code-label, kbd {
+      display: none;
+    }
+    .run-actions .primary:disabled:has(+ .stop:enabled) {
+      display: none;
+    }
+    .toolbar, .code-footer {
+      gap: 0.4rem;
+      padding-inline: 0.6rem;
+    }
+    .run-status {
+      font-size: 0.78rem;
+    }
+  }
+  @container (max-width: 33rem) {
+    .toolbar, .run-actions, .ws-lang {
+      gap: 0.3rem;
+    }
+    .toolbar {
+      padding-inline: 0.4rem;
+    }
+    .ws-lang :deep(button:not(:only-child)) {
+      padding-inline: 0.18rem;
+    }
+    .run-actions .primary, .run-status, .run-actions .stop {
+      padding-inline: 0.35rem;
+      font-size: 0.78rem;
+    }
+    .run-actions .glyph, .save .glyph {
+      display: none;
+    }
+  }
+}
+@media (max-width: 900px) {
+  .column-handle {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'header' 'tabs' 'problem' 'code';
+    grid-template-rows: auto;
+    height: auto;
+    min-height: 0;
+    padding-bottom: 8.5rem;
+  }
+  .ws-header {
+    gap: 0.7rem;
+    padding: 1rem 0;
+  }
+  .ws-title {
+    flex: 1;
+  }
+  .ws-icon {
+    display: none;
+  }
+  .ws-header h1 {
+    font-size: 1.25rem;
+  }
+  .meta {
+    font-size: 0.77rem;
+    gap: 0.35rem;
+  }
+  .pane-tabs {
+    grid-area: tabs;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    margin-bottom: 0.75rem;
+  }
+  .pane-tabs button {
+    border-color: transparent;
+    border-radius: 9px;
+    background: none;
+    color: var(--muted);
+  }
+  .pane-tabs [aria-selected='true'] {
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 600;
+    box-shadow: var(--shadow);
+  }
+  .pane-hidden {
+    display: none;
+  }
+  .run-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 6;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .run-actions :is(.primary, .stop) {
+    height: 2.75rem;
+  }
+  .run-actions:not(:has(.stop:enabled)) .primary {
+    grid-column: 1 / -1;
+  }
+  .run-actions kbd, .code-label, .split, .expand, .wrap span {
+    display: none;
+  }
+  .run-status-line {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .editor-box {
+    flex: none;
+    height: 24rem;
+  }
+  .results-wrap {
+    flex: none;
+    margin-top: 0.85rem;
+  }
+  .code-footer {
+    padding: 0.6rem;
+  }
+  .save {
+    width: 100%;
+  }
+  .ws-lang :deep(button) {
+    height: 2.25rem;
+    padding: 0 0.42rem;
+  }
+}
+@media (max-width: 26rem) {
+  .ws-lang :deep(.language-badge) {
+    display: none;
+  }
 }
 </style>

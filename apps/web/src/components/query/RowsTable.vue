@@ -66,6 +66,7 @@ th:last-child {
   width: 100%;
 }
 th {
+  background: var(--bg);
   color: var(--muted);
   font-weight: 500;
   border-bottom: 1px solid var(--border);

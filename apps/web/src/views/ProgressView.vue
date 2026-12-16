@@ -83,17 +83,19 @@ async function importProgress(event: Event) {
 </script>
 
 <template>
-  <h1>Your progress</h1>
-  <p data-testid="progress-summary">
-    <template v-if="solved !== null">
-      You've solved {{ solved }} challenge{{ solved === 1 ? '' : 's' }}<template v-if="languageSolves > solved"> ({{ languageSolves }} language solves)</template><template v-if="dayStreak">, and you're on a {{ dayStreak }}-day streak</template>.
-    </template>
-  </p>
+  <header class="ridge">
+    <h1>Your progress</h1>
+    <p data-testid="progress-summary">
+      <template v-if="solved !== null">
+        You've solved {{ solved }} challenge{{ solved === 1 ? '' : 's' }}<template v-if="languageSolves > solved"> ({{ languageSolves }} language solves)</template><template v-if="dayStreak">, and you're on a {{ dayStreak }}-day streak</template>.
+      </template>
+    </p>
+  </header>
 
   <!-- What you've done comes first, with a way back into each challenge (docs/decisions/2026-12-16-catalogue-and-progress-hierarchy.md). -->
   <template v-if="work">
     <section
-v-for="list in [
+      v-for="list in [
       { id: 'in-progress', title: 'In progress', items: work.inProgress },
       { id: 'solved', title: 'Solved', items: work.solved },
     ].filter((l) => l.items.length)" :key="list.id" class="work" :aria-labelledby="`${list.id}-heading`" :data-testid="list.id">
@@ -118,11 +120,14 @@ v-for="list in [
           <RouterLink to="/challenges">or browse challenges</RouterLink>
         </p>
       </template>
-      <p v-else>Nothing yet. <RouterLink to="/challenges">Pick a challenge</RouterLink> and run your code: it shows up here.</p>
+      <template v-else>
+        <p>Your drafts and test results will appear here.</p>
+        <RouterLink to="/challenges" class="button">Browse challenges →</RouterLink>
+      </template>
     </div>
   </template>
 
-  <section class="backup" aria-labelledby="keep-heading">
+  <section class="backup card" aria-labelledby="keep-heading">
     <h2 id="keep-heading">Backup &amp; restore</h2>
     <p class="muted">Your code and progress are saved in this browser only, on this device.</p>
     <!-- Calm, but still plain: without storage the work really is lost when the tab closes. -->
@@ -145,15 +150,40 @@ v-for="list in [
 </template>
 
 <style scoped>
-.work,
-.backup {
-  max-width: 44rem;
+.ridge {
+  margin: 1rem 0 1.75rem;
+}
+.ridge p {
+  max-width: 55%;
+  margin: 0.55rem 0 0;
+  font-weight: 500;
+}
+.empty {
+  margin-block: 1.5rem;
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.empty p {
+  margin: 0 0 1rem;
+}
+.empty .next {
+  margin-bottom: 0;
+}
+@media (max-width: 44rem) {
+  .ridge::before {
+    mask-image: linear-gradient(to right, transparent 40%, black 95%);
+  }
+  .ridge h1 {
+    font-size: 1.65rem;
+  }
 }
 h2 {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   margin: 1.5rem 0 0.6rem;
 }
 .n {
@@ -174,7 +204,7 @@ h2 {
   grid-template-columns: 2rem minmax(0, 1fr) auto 9.5rem;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.95rem 1.15rem;
 }
 .work li + li {
   border-top: 1px solid var(--border);
@@ -206,13 +236,13 @@ h2 {
 }
 /* Backups matter, but they aren't what this page is for: smaller and quieter. */
 .backup {
-  margin-top: 2.5rem;
-  padding-top: 0.25rem;
-  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+  padding: 1.35rem;
   font-size: 0.92rem;
 }
 .backup h2 {
-  font-size: 0.95rem;
+  font-size: 1rem;
+  margin-top: 0;
 }
 .backup p {
   margin: 0.4rem 0;
@@ -250,7 +280,7 @@ h2 {
 }
 /* Reserve the line so a message never pushes anything around. */
 .message {
-  min-height: 3em;
+  min-height: 1.5em;
   margin-bottom: 0;
 }
 @media (max-width: 40rem) {
@@ -258,7 +288,17 @@ h2 {
     grid-template-columns: 2rem minmax(0, 1fr) auto;
   }
   .lang {
-    display: none;
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .work li {
+    gap: 0.1rem 0.55rem;
+    padding: 0.8rem;
+  }
+  .state {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    max-width: 6rem;
   }
 }
 </style>

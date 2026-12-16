@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Language } from '@practice/judge'
-import type { IndexEntry } from '../content/catalogue.ts'
+import type { IndexEntry, TopicMatch } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
 
@@ -9,6 +9,7 @@ defineProps<{
   languageName: string
   language: string
   next: IndexEntry | null
+  related?: TopicMatch | null | undefined
   /** The guided path this challenge is a step of: Continue goes to its next unsolved step instead of the catalogue's next. */
   path?: { title: string; next: IndexEntry | null } | null | undefined
   challengeId: string
@@ -34,6 +35,9 @@ defineEmits<{ compare: [] }>()
       <span>That was the last challenge in {{ languageName }}.</span>
       <RouterLink :to="catalogueLink" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
     </template>
+    <RouterLink v-if="related" :to="`/solve/${related.entry.id}/${language}`" class="button" data-testid="more-topic">
+      More {{ related.topic }} · {{ related.entry.title }}
+    </RouterLink>
     <RouterLink v-for="l in otherLanguages" :key="l" :to="`/solve/${challengeId}/${l}`" class="button" :data-testid="`try-${l}`">
       Try it in {{ LANGUAGE_NAMES[l] }}
     </RouterLink>

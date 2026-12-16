@@ -87,6 +87,12 @@ describe('execution events', () => {
     expect(parseExecutionEvent({ ...rest, outcome: 'threw', error: 'TypeError: x' })?.kind).toBe('caseResult')
     expect(parseExecutionEvent({ ...rest, outcome: 'threw' })).toBeNull()
   })
+  it('only accepts recognised runner stages with no extra fields', () => {
+    const event = { kind: 'runStage', protocolVersion: 1, runId: 'r1', stage: 'compiling' }
+    expect(parseExecutionEvent(event)).toEqual(event)
+    expect(parseExecutionEvent({ ...event, stage: 'passed' })).toBeNull()
+    expect(parseExecutionEvent({ ...event, score: 100 })).toBeNull()
+  })
   it('accepts bounded compile diagnostics', () => {
     const ok = { kind: 'compileFailed', protocolVersion: 1, runId: 'r1', diagnostics: [{ line: 2, column: 5, message: 'CS0029: nope' }] }
     expect(parseExecutionEvent(ok)).toEqual(ok)

@@ -2,6 +2,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { ChallengePack } from '../content/catalogue.ts'
+import { realChallenge } from '../test/harness.ts'
 import ProblemPane from './ProblemPane.vue'
 
 const pack = {
@@ -35,6 +36,18 @@ function mountPane(solved = false, language: 'javascript' | 'csharp' = 'javascri
 const visiblePanel = (w: ReturnType<typeof mountPane>) => w.findAll('[role=tabpanel]').find((p) => (p.element as HTMLElement).style.display !== 'none')!
 
 describe('problem pane', () => {
+  it('keeps an example on the question and opens the full query schema with one click', async () => {
+    const { pack: lab } = await realChallenge('query-labs', 'customers-in-london')
+    const w = mount(ProblemPane, { props: { pack: lab, language: 'csharp', solved: false } })
+    expect(w.get('#ppanel-description').text()).toContain('Ada')
+    expect(w.get('#ppanel-description').find('[data-testid=schema]').exists()).toBe(false)
+    await w.get('#ptab-data').trigger('click')
+    expect(w.get('#ptab-data').attributes('aria-selected')).toBe('true')
+    expect(w.get('#ppanel-data [data-testid=schema]').text()).toContain('db.Customers')
+    await w.get('#ptab-data').trigger('keydown', { key: 'ArrowRight' })
+    expect(w.get('#ptab-hints').attributes('aria-selected')).toBe('true')
+  })
+
   it('opens on the description, with the examples', () => {
     const w = mountPane()
     expect(w.findAll('[role=tab]').map((t) => t.text())).toEqual(['Description', 'Hints', 'Solutions'])

@@ -4,22 +4,26 @@
  * the root is always set (see theme.ts). Text colours meet WCAG 2.2 AA.
  */
 :root {
-  --bg: #f7f7f8;
+  --bg: #f5f7f9;
   --surface: #ffffff;
-  --surface-2: #ececf1;
-  --text: #16161d;
-  --muted: #6c6c7a;
-  --border: #e6e6ea;
-  --border-strong: #cfcfd6;
+  --surface-2: #eef2f5;
+  --text: #142330;
+  --muted: #526477;
+  --border: #dfe6eb;
+  --border-strong: #cbd6df;
   /* Deep enough for text; the brighter teal is for decoration only. */
-  --accent: #0f766e;
+  --accent: #087569;
   --accent-bright: #0d9488;
   --accent-soft: rgba(13, 148, 136, 0.1);
   --ok: #0f7f3f;
   --bad: #c42b2b;
   --shadow: 0 1px 2px rgba(20, 20, 40, 0.05), 0 8px 24px -14px rgba(20, 20, 40, 0.14);
   --radius: 10px;
-  --radius-lg: 18px;
+  --radius-lg: 15px;
+  --nav-height: 4.25rem;
+  --browse-width: 124rem;
+  --gutter: clamp(1rem, 5vw, 6rem);
+  --workspace-padding: clamp(0.75rem, 1.45vw, 2rem);
   --space: 1rem;
   --font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
@@ -27,13 +31,13 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #0e0e12;
-  --surface: #17171c;
-  --surface-2: #212127;
+  --bg: #0d151d;
+  --surface: #141f29;
+  --surface-2: #202e39;
   --text: #f2f2f6;
-  --muted: #9898a6;
-  --border: #26262d;
-  --border-strong: #383842;
+  --muted: #abbcc9;
+  --border: #2b3a47;
+  --border-strong: #435565;
   --accent: #2dd4bf;
   --accent-bright: #0d9488;
   --accent-soft: rgba(45, 212, 191, 0.14);
@@ -94,63 +98,155 @@ a {
   z-index: 10;
 }
 
+.glyph {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .site-header {
   position: sticky;
   top: 0;
   z-index: 5;
+  height: var(--nav-height);
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 0.6rem var(--space);
+  gap: clamp(1.5rem, 3.2vw, 4rem);
+  padding-inline: max(var(--gutter), (100% - var(--browse-width)) / 2);
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--surface);
+}
+.site-header.solving {
+  padding-inline: var(--workspace-padding);
 }
 .site-header nav {
   display: flex;
-  gap: 0.25rem;
+  gap: 1.75rem;
+  height: 100%;
+  min-width: 0;
 }
 .site-header nav a {
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
   color: var(--muted);
-  font-size: 0.92rem;
-  font-weight: 500;
+  font-size: 0.96rem;
+  font-weight: 560;
   text-decoration: none;
 }
-.site-header nav a:hover {
-  color: var(--text);
-}
+.site-header nav a:hover,
 .site-header nav a.router-link-active {
-  color: var(--text);
-  background: var(--surface-2);
+  color: var(--accent);
+}
+.site-header nav a.router-link-active::after {
+  position: absolute;
+  content: '';
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent-bright);
+}
+.site-header nav a.continue {
+  align-self: center;
+  display: block;
+  max-width: 18rem;
+  padding: 0.38rem 0.75rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.88rem;
 }
 .header-tools {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 1rem;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  gap: 0.6rem;
+  font-size: 1.36rem;
+  font-weight: 730;
+  letter-spacing: -0.045em;
   color: var(--text);
   text-decoration: none;
 }
-.brand-mark {
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--accent-bright);
-  color: #fff;
-  font: 700 0.8rem/1 var(--mono);
-}
 
+/* The catalogue and Progress share a panorama, outside the working area. */
+.ridge {
+  --sky: #e0f4e9;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--sky);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem clamp(1.75rem, 2.7vw, 3.5rem);
+  box-shadow: inset 0 0 0 1px #0b645115;
+}
+.ridge::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 24%;
+  background: url('./ridge.webp') right 53% / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 39%);
+}
+.ridge h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 3vw, 3rem);
+  font-weight: 720;
+  letter-spacing: -0.05em;
+  line-height: 1.12;
+  color: #0d352f;
+}
+[data-theme='dark'] .ridge {
+  --sky: #132f30;
+}
+[data-theme='dark'] .ridge h1 {
+  color: #f0fcfa;
+}
+[data-theme='dark'] .ridge::before {
+  filter: brightness(0.66) hue-rotate(22deg);
+}
+@media (min-width: 105rem) {
+  .ridge::before {
+    background-size: 100% 158%;
+    background-position: right 54%;
+  }
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  :root:has(.site-header.solving) {
+    --nav-height: 3.5rem;
+  }
+}
+@media (max-width: 60rem) {
+  .ridge::before {
+    inset-inline-start: 35%;
+    mask-image: linear-gradient(to right, transparent, black 60%);
+  }
+}
+@media (max-width: 44rem) {
+  .ridge {
+    padding: 1.25rem 1rem;
+  }
+  .ridge::before {
+    inset: 0;
+    background-size: auto 100%;
+    mask-image: linear-gradient(to right, transparent 28%, black 90%);
+  }
+  .ridge h1 {
+    font-size: 1.9rem;
+  }
+}
 /*
  * Each page grows only as far as its content uses the room
  * (docs/decisions/2026-12-16-page-widths.md): prose stays at a reading width,
@@ -162,10 +258,13 @@ main {
   margin: 0 auto;
 }
 main[data-width='browse'] {
-  max-width: 100rem;
+  max-width: var(--browse-width);
+  width: calc(100% - 2 * var(--gutter));
+  padding: clamp(1rem, 2vw, 2.25rem) 0;
 }
 main[data-width='workspace'] {
   max-width: none;
+  padding: 0 var(--workspace-padding);
 }
 .storage-warning {
   margin: 1.5rem var(--space) 0;
@@ -255,29 +354,44 @@ textarea {
   border: 0;
 }
 
-.site-header nav a.continue {
-  max-width: 16rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-@media (max-width: 40rem) {
-  .site-header {
-    gap: 0.75rem;
-  }
+@media (max-width: 52rem) {
   .site-header nav a.continue {
     display: none;
   }
-  /* The mark alone, with the name kept for screen readers. */
+}
+@media (max-width: 44rem) {
+  :root {
+    --nav-height: 3.625rem;
+    --gutter: 0.85rem;
+  }
+  .site-header,
+  .site-header nav {
+    gap: 1rem;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
   .brand-name {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
   }
   .site-header nav a {
-    padding: 0.35rem 0.6rem;
+    font-size: 0.89rem;
+  }
+  .site-header nav .glyph {
+    display: none;
+  }
+  .header-tools {
+    gap: 0.4rem;
+  }
+}
+@media (max-width: 23rem) {
+  .site-header,
+  .site-header nav {
+    gap: 0.5rem;
   }
 }

@@ -1,0 +1,13 @@
+# 16 December 2026: browsing and solving challenges
+
+The owner found the guided EF Core sequence distracting and a cold C# run looked stalled. The wide-screen review also showed that clipped summaries and small text made choosing a challenge harder.
+
+- Hide the `ef-core` path when the app reads the index. Its labs, tests and saved work remain accessible independently. Removing the filter restores the sequence, including progress derived from existing solves.
+- Keep the language choices in a consistent order before and after selection. The catalogue uses up to 124rem, three warm-up targets, softer topic icons and wrapping descriptions. The trade-off is fewer rows per screen when summaries wrap. Progress and the catalogue share a landscape heading.
+- Put language selection on the editor toolbar. The problem, editor and test output share the available desktop height. The code column starts at 58% of the width. Within it, query labs give the editor 60% of the height by default so the method signature fits on a 720px display. Other challenges keep 50%. Both dividers accept mouse, touch and keyboard input. Saved splits take priority. The learner can temporarily expand the results and filter to failures. Closing the expanded view restores the split. On phones, Run and the verdict stay in the bottom bar.
+- Keep an example result in each query description. Move the schema and detailed examples into Data, one extra click in exchange for a shorter description. The desktop editor and reference share a saved wrap setting and use Monaco for syntax colouring. The lightweight phone editor avoids loading Monaco.
+- Label previous verdicts as soon as the code changes. Keep the Run toolbar at a fixed height and explain disabled reruns in a tooltip. Save pending edits against the challenge and language that supplied the draft, even during navigation.
+- Use the open challenge language for quick search, falling back to the saved preference. Show other languages with a label after matching challenges. The catalogue uses the same definition of work in progress as Progress. After a solve, offer another unsolved challenge from the first matching topic, skipping the regular next challenge. Omit the suggestion when there is no match.
+- Fetch compiler libraries alongside .NET. This increases concurrent requests during the first run. The worker reports validated stage names through the existing channel, and the UI shows elapsed seconds. Only completed cases count towards determinate test progress. Stop invalidates callbacks from the old run immediately.
+
+The catalogue and results component tests cover path visibility, stages and filtering. The workspace browser tests cover a real cold C# run, expansion, restoration and the adjustable divider.

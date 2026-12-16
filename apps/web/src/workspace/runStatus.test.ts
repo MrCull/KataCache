@@ -9,7 +9,7 @@ describe('runStatus', () => {
   })
 
   it('counts tests while running', () => {
-    expect(runStatus({ kind: 'compiling' })).toEqual({ text: 'Running…', tone: 'busy' })
+    expect(runStatus({ kind: 'compiling' })).toEqual({ text: 'Checking code…', tone: 'busy' })
     expect(runStatus({ kind: 'running', done: 3, total: 10 })).toEqual({ text: 'Running… 3/10', tone: 'busy' })
   })
 

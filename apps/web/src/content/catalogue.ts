@@ -15,7 +15,8 @@ async function getJson<T>(path: string): Promise<T> {
 export function loadIndex(): Promise<ContentIndex> {
   indexPromise ??= getJson<ContentIndex>('/content/index.json').then((index) => {
     if (index.format !== CONTENT_FORMAT) throw new Error('This page is out of date. Reload to get the latest challenges.')
-    return index
+    // Keep the EF labs available individually while the guided sequence is hidden.
+    return { ...index, paths: index.paths.filter((path) => path.id !== 'ef-core') }
   })
   indexPromise.catch(() => (indexPromise = null))
   return indexPromise
@@ -30,6 +31,23 @@ export function nextChallenge(entries: IndexEntry[], id: string, language: Langu
   const at = entries.findIndex((e) => e.id === id)
   if (at < 0) return null
   return entries.slice(at + 1).find((e) => e.languages.includes(language)) ?? null
+}
+
+export type TopicMatch = { entry: IndexEntry; topic: string }
+
+/** The first topic with an unsolved alternative. Keep the existing Next link distinct. */
+export function topicMatch(
+  entries: IndexEntry[], current: IndexEntry, language: Language, next: IndexEntry | null,
+  progress: readonly { challengeId: string; revision: number; language: Language; best: number }[],
+): TopicMatch | null {
+  const available = entries.filter((e) => e.id !== current.id && e.id !== next?.id && e.languages.includes(language)
+    && !progress.some((p) => p.challengeId === e.id && p.revision === e.revision && p.language === language && p.best === 100))
+  for (const topic of current.topics) {
+    if (topic === 'warm-up') continue
+    const entry = available.find((e) => e.topics.includes(topic))
+    if (entry) return { entry, topic: topic === 'ef-core' ? 'EF Core' : topic.replaceAll('-', ' ') }
+  }
+  return null
 }
 
 export function loadPack(entry: IndexEntry): Promise<ChallengePack> {

@@ -22,9 +22,23 @@ const html = computed(() => md.render(props.source))
 
 <style scoped>
 .markdown :deep(code) {
-  background: var(--surface);
-  padding: 0 0.25em;
-  border-radius: 3px;
+  background: var(--surface-2);
+  font-size: 0.91em;
+  font-weight: 490;
+  padding: 0.05em 0.32em;
+  border-radius: 4px;
+}
+.markdown :deep(ul), .markdown :deep(ol) {
+  padding-left: 1.35rem;
+}
+.markdown :deep(li::marker) {
+  color: var(--accent);
+}
+.markdown :deep(li + li) {
+  margin-top: 0.35rem;
+}
+.markdown :deep(pre) {
+  overflow-x: auto;
 }
 .markdown :deep(p:first-child) {
   margin-top: 0;

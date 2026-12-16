@@ -2,6 +2,13 @@ import type { RunState } from './useRun.ts'
 
 export type RunStatus = { text: string; tone: 'ok' | 'bad' | 'busy' | 'plain' }
 
+const stageText = {
+  runtime: 'Loading C# runtime…',
+  references: 'Loading C# libraries…',
+  'ef-core': 'Loading EF Core…',
+  compiling: 'Compiling C#…',
+}
+
 /**
  * The one-line verdict beside Run tests, so the outcome of a run is in view
  * without scrolling to Results. Null before the first run.
@@ -11,8 +18,9 @@ export function runStatus(state: RunState): RunStatus | null {
     case 'idle':
       return null
     case 'preparing':
+      return { text: 'Starting runner…', tone: 'busy' }
     case 'compiling':
-      return { text: 'Running…', tone: 'busy' }
+      return { text: state.stage ? stageText[state.stage] : 'Checking code…', tone: 'busy' }
     case 'running':
       return { text: `Running… ${state.done}/${state.total}`, tone: 'busy' }
     case 'cancelled':

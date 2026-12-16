@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { nextChallenge, search, type IndexEntry } from './catalogue.ts'
+import { nextChallenge, search, topicMatch, type IndexEntry } from './catalogue.ts'
 import { loadAll } from '../../../../packages/content/src/load.ts'
 
 const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
@@ -31,6 +31,21 @@ describe('nextChallenge', () => {
   it('is null after the last one, or for an unknown id', () => {
     expect(nextChallenge(entries, 'c', 'javascript')).toBeNull()
     expect(nextChallenge(entries, 'zzz', 'javascript')).toBeNull()
+  })
+})
+
+describe('topicMatch', () => {
+  const tagged = (id: string, topic: string) => ({ ...entry(id, ['javascript']), topics: [topic] })
+  const current = { ...tagged('pair', 'arrays'), topics: ['arrays', 'hashing'] }
+  const next = tagged('next', 'arrays')
+  const entries = [current, next, tagged('first', 'arrays'), tagged('second', 'hashing')]
+  const done = (challengeId: string) => ({ challengeId, revision: 1, language: 'javascript' as const, best: 100 })
+
+  it('avoids repeating Next, skips solves in this language and stops when exhausted', () => {
+    expect(topicMatch(entries, current, 'javascript', next, [])?.entry.id).toBe('first')
+    expect(topicMatch(entries, current, 'javascript', next, [done('first')])?.entry.id).toBe('second')
+    expect(topicMatch(entries, current, 'javascript', next, [done('first'), done('second')])).toBeNull()
+    expect(topicMatch(entries, current, 'csharp', next, [])).toBeNull()
   })
 })
 

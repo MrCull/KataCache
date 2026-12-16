@@ -9,7 +9,7 @@ The shop wants a report on **every** customer: one `CustomerReportRow` each, wit
 - A customer with no paid orders, including one who has never ordered, is still in the report, with `0`, `0` and `0`.
 - Sort by `SpentPence`, highest first. Customers who spent the same come in `Name` order, A to Z. No two customers share a name.
 
-This is the report you'd write at work, and the first two examples are the sample data you'd try it on. A query can pass both and still be wrong: the other tests include customers who tie, customers who have never paid, and orders with several lines. **The data** below shows the store's four tables, how they join, and each example's rows. Return the query itself, not a list. It must run as one `SELECT`.
+This is the report you'd write at work, and the first two examples are the sample data you'd try it on. A query can pass both and still be wrong: the other tests include customers who tie, customers who have never paid, and orders with several lines. The **Data** tab shows the store's four tables, how they join, and each example's rows. Return the query itself, not a list. It must run as one `SELECT`.
 
 - In the small store, Zoe paid for two orders, 1,500 and 1,200, so her row is `(1, Zoe, 2, 2700, 1500)`. Bea's one Easel at 4,500 puts her first.
 - If Ada and Zoe both spent 2,000, Ada comes first. A customer who never ordered comes last with the other zeros, in name order.

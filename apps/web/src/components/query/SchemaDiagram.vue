@@ -119,11 +119,12 @@ const refLabel = (references: string | undefined) => (references ? `→ ${refere
 <style scoped>
 .schema {
   margin: 0;
+  max-width: 49rem;
 }
 .tables {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 1rem 3rem;
   padding-left: 2rem;
 }
@@ -143,24 +144,25 @@ const refLabel = (references: string | undefined) => (references ? `→ ${refere
   font: 600 0.7rem var(--font);
 }
 .table {
-  flex: 1 1 11rem;
-  max-width: 16rem;
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 2px);
-  background: var(--bg);
+  background: var(--surface);
   position: relative;
 }
 header {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
   padding: 0.4rem 0.6rem;
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--accent-soft);
   border-radius: calc(var(--radius) + 2px) calc(var(--radius) + 2px) 0 0;
 }
 .set {
+  color: var(--accent);
   font-weight: 600;
 }
 .entity {
@@ -199,6 +201,7 @@ li {
 }
 .type {
   color: var(--muted);
+  overflow-wrap: anywhere;
   text-align: right;
 }
 .nav {

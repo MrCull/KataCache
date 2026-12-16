@@ -1,4 +1,4 @@
-import type { CaseResultMessage, ExecuteRequest, RunEndMessage, WireCodec } from '@practice/contracts'
+import type { CaseResultMessage, ExecuteRequest, RunEndMessage, RunStageMessage, WireCodec } from '@practice/contracts'
 import { siteConfig } from '../config.ts'
 import { RunnerConnection, type RunnerStatus } from './connection.ts'
 
@@ -84,15 +84,17 @@ export function startRun(
     csharp?: NonNullable<ExecuteRequest['csharp']>
   },
   onCase: (m: CaseResultMessage) => void,
+  onStage?: (stage: RunStageMessage['stage']) => void,
 ): RunHandle {
   let stopping = false
   let ackTimer: number | undefined
-  const done = connection.execute(
+  const execution = connection.execute(
     {
       ...request,
       limits: { executionMs: LIMITS.executionMs, outputBytes: LIMITS.outputBytes, memoryBytes: LIMITS.memoryBytes },
     },
     onCase,
+    onStage,
   )
   const stop = () => {
     if (stopping) return
@@ -103,10 +105,19 @@ export function startRun(
       discard(connection)
     }, LIMITS.cancelAckMs)
   }
-  const watchdog = window.setTimeout(stop, LIMITS.executionMs + LIMITS.coldLoadMs)
-  void done.then(() => {
+  // Distinguish a deadline from Stop, even if the worker acknowledges cancellation.
+  let timedOut = false
+  const watchdog = window.setTimeout(() => {
+    timedOut = !stopping
+    stop()
+  }, LIMITS.executionMs + LIMITS.coldLoadMs)
+  const done = execution.then((end): RunEndMessage => {
     clearTimeout(watchdog)
     clearTimeout(ackTimer)
+    if (timedOut && end.kind === 'cancelled') {
+      return { kind: 'runFailed', protocolVersion: end.protocolVersion, runId: end.runId, reason: 'watchdog' }
+    }
+    return end
   })
   return { done, stop }
 }

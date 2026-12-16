@@ -36,11 +36,34 @@ describe('quick search', () => {
 
     const input = dialog.get('input')
     await input.setValue('tree')
+    expect(dialog.get('[role=option] .language').text()).toBe('C# only')
     expect(dialog.findAll('[role=option] .title').map((o) => o.text())).toEqual(['Tree depth'])
     await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/solve/tree-depth/csharp')
+    expect(dialog.element.open).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('prefers the open editor language and labels a cross-language jump before Enter', async () => {
+    serveCatalogue([entry('lab', 'Lab', { languages: ['csharp'] }), entry('pair-sum', 'Pair sum', { languages: ['javascript', 'typescript'] })])
+    const { wrapper, router } = await mountApp('/solve/pair-sum/typescript')
+    await pressCtrlK(wrapper)
+    expect(wrapper.findAll('[role=option] .language').map((e) => e.text())).toEqual(['TypeScript', 'C# only'])
+    await wrapper.get('dialog input').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/solve/pair-sum/typescript')
+    wrapper.unmount()
+  })
+
+  it('closes a populated search on the first Escape', async () => {
+    const { wrapper } = await mountApp()
+    await pressCtrlK(wrapper)
+    const dialog = wrapper.get('dialog')
+    const input = dialog.get('input')
+    await input.setValue('pair')
+    await input.trigger('keydown', { key: 'Escape' })
     expect(dialog.element.open).toBe(false)
     wrapper.unmount()
   })

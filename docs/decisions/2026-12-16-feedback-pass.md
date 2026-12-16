@@ -20,3 +20,5 @@ A review of the live e601546 build (desktop, about 1363×900) liked the look and
 
 - **With nothing run yet, the empty state offers "Continue: <challenge>"** for the challenge opened last (the same one the header's Continue link names), with "or browse challenges" beside it. With no challenge opened, the old line stays.
 - **The storage warnings are calmer.** "This browser may clear your work" is muted text. "This browser isn't letting the site save" stays plainly visible, as a neutral notice rather than red, because work really is lost when that tab closes.
+
+Amended on 16 December 2026 by [Browsing and solving challenges](2026-12-16-practice-workspace.md).

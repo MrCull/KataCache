@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { entry, serveCatalogue, submitForTest, testRouter } from '../test/harness.ts'
 import ChallengesView from './ChallengesView.vue'
-import { getSetting, setSetting } from '../storage/db.ts'
+import { deleteDraft, getSetting, saveDraft, setSetting } from '../storage/db.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
 import type { GuidedPath } from '../content/paths.ts'
 
@@ -188,25 +188,33 @@ describe('catalogue', () => {
     await vi.waitFor(() => expect(scrollY).toBe(240))
   })
 
-  it('leads with the guided path and its progress, until you search or filter', async () => {
-    await submitForTest('top-spenders', 'csharp', 100)
+  it('keeps the EF Core labs available without promoting the guided path', async () => {
     await setSetting('preferredLanguage', 'javascript')
-    const { wrapper, router } = await mountCatalogue()
-    const card = wrapper.get('[data-testid=path-ef-core]')
-    // Before the catalogue, so it's what people see first.
-    expect(wrapper.html().indexOf('data-testid="path-ef-core"')).toBeLessThan(wrapper.html().indexOf('data-testid="catalogue"'))
-    expect(card.get('[data-testid=path-count]').text()).toBe('1 of 2 solved')
-    expect(card.get('[data-testid=path-continue]').attributes('href')).toBe('/solve/edit-distance/csharp')
-    // A C# path is a one-line teaser while you browse JavaScript, and the full card in C#.
-    expect(card.classes()).toContain('compact')
-    expect(card.find('ol').exists()).toBe(false)
-    await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
-    expect(wrapper.get('[data-testid=path-ef-core]').classes()).not.toContain('compact')
-    expect(wrapper.find('[data-testid=path-ef-core] ol').exists()).toBe(true)
-
-    await router.replace('/challenges?q=pair')
-    await flushPromises()
+    const { wrapper } = await mountCatalogue()
     expect(wrapper.find('[data-testid=path-ef-core]').exists()).toBe(false)
+    await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
+    expect(wrapper.find('[data-testid=path-ef-core]').exists()).toBe(false)
+    expect(href(wrapper, 'top-spenders')).toBe('/solve/top-spenders/csharp')
   })
-})
+  it('filters by progress and counts an untested draft in the right language', async () => {
+    await saveDraft({ challengeId: 'add-up', revision: 1, language: 'javascript', source: 'draft', editedUtc: new Date().toISOString() })
+    try {
+      const { wrapper, router } = await mountCatalogue()
+      expect(wrapper.get('[data-testid=status-add-up]').text()).toBe('In progress')
+      const filter = wrapper.get('select[aria-label="Filter by progress"]')
+      await filter.setValue('in-progress')
+      await flushPromises()
+      expect(router.currentRoute.value.query.status).toBe('in-progress')
+      expect(titles(wrapper)).toContain('Add up')
+      await filter.setValue('solved')
+      await flushPromises()
+      expect(titles(wrapper)).not.toContain('Add up')
+      await filter.setValue('unsolved')
+      await flushPromises()
+      expect(titles(wrapper)).toContain('Add up')
+    } finally {
+      await deleteDraft(['add-up', 1, 'javascript'])
+    }
+  })
 
+})

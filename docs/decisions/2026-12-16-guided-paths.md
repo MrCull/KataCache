@@ -7,3 +7,5 @@
 - **"Track" already means a challenge folder** (`algorithms`, `query-labs`), so these are called paths in code and on screen.
 - **The final challenge is where the edge cases live.** Customer spending report wants one row per customer with paid orders, spend and largest order. Its two examples look like the sample data you'd try a query on (everyone has paid, no ties), and the other tests are named for the traps: `two-customers-tie`, `customer-with-no-orders`, `only-unpaid-orders`, `paid-order-without-lines`, `prices-changed`. The plainest `Max(...)` fails on a customer with no paid orders, because SQL's `MAX` of no rows is `NULL`; that's checked in `checks/wrong-max-of-nothing.cs`, with seven other mistakes. It adds a `CustomerReportRow` DTO to `store-v1`, which leaves the existing labs and their drafts as they are.
 - **Left for later:** a "try my own input" panel and a "redo later" queue (both logged as issues), more paths, and accounts, leaderboards and AI hints, which we're not doing.
+
+Amended on 16 December 2026 by [Browsing and solving challenges](2026-12-16-practice-workspace.md).

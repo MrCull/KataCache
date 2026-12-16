@@ -39,7 +39,10 @@ function sent() {
 </script>
 
 <template>
-  <button type="button" class="report" data-testid="report-problem" @click="open">Report a problem</button>
+  <button type="button" class="report" data-testid="report-problem" aria-label="Report a problem" title="Report a problem" @click="open">
+    <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c6-4 9 4 15 0v10c-6 4-9-4-15 0" /></svg>
+    <span>Report a problem</span>
+  </button>
   <dialog ref="dialog" aria-labelledby="report-heading" data-testid="report-dialog">
     <h2 id="report-heading">Report a problem</h2>
     <p>This opens a new issue on GitHub (you'll need a GitHub account), filled in with:</p>
@@ -59,7 +62,20 @@ function sent() {
 
 <style scoped>
 .report {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-left: auto;
+  padding: 0.47rem 0.6rem;
+  background: transparent;
+  border-color: transparent;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+@media (max-width: 44rem) {
+  .report span {
+    display: none;
+  }
 }
 dialog {
   max-width: min(32rem, calc(100vw - 2rem));

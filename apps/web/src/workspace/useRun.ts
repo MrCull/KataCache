@@ -1,4 +1,5 @@
 import { ref, shallowRef } from 'vue'
+import type { RunStageMessage } from '@practice/contracts'
 import { bannedMessage, csharpHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
@@ -9,8 +10,7 @@ import { track } from '../analytics.ts'
 export type RunState =
   | { kind: 'idle' }
   | { kind: 'preparing' }
-  /** `coldStart`: C# has to load in the runner first, shown as "Preparing C#…" until the first test result arrives. */
-  | { kind: 'compiling'; coldStart?: boolean }
+  | { kind: 'compiling'; stage?: Exclude<RunStageMessage['stage'], 'testing'> }
   | { kind: 'running'; done: number; total: number }
   /** `unscored`: the untouched starter ran, so nothing was saved. */
   | { kind: 'complete'; result: SuiteResult; best?: number; completion?: Completion; unscored?: boolean }
@@ -28,14 +28,8 @@ const FAILURE_TEXT = {
   busy: 'The runner was still busy with an earlier run. Try again.',
   'invalid-request': 'The runner refused this request. Reload the page and try again.',
   infrastructure: 'Something went wrong running your code (not your fault). Try again; reload if it keeps happening.',
-  watchdog: 'The runner stopped responding, so it was restarted. Try again.',
+  watchdog: 'The runner took too long. Run the tests again to retry.',
 } as const
-
-/**
- * Whether the runner has C# loaded: true once a C# run ends normally. The runner
- * keeps its C# worker between such runs and drops it on Stop or a failure.
- */
-let csharpLoaded = false
 
 function newAttemptId(): string {
   return crypto.randomUUID()
@@ -55,7 +49,7 @@ export function useRun() {
   /** Source of the last run that finished and was saved: running it again would only repeat the attempt. */
   const savedSource = ref<string | null>(null)
   let handle: RunHandle | null = null
-  let stopped = false
+  let generation = 0
 
   const busy = () => ['preparing', 'compiling', 'running'].includes(state.value.kind)
 
@@ -78,12 +72,10 @@ export function useRun() {
     const startedAt = performance.now()
     const about = { challenge_id: pack.meta.id, language: opts.language }
     const failed = (reason: string) => track('run_error', { ...about, reason })
-    const cancelled = () => {
-      if (opts.language === 'csharp') csharpLoaded = false
-      track('run_stopped', about)
-      state.value = { kind: 'cancelled' }
-    }
-    stopped = false
+    const cancelled = () => track('run_stopped', about)
+    // A late compiler response or Stop acknowledgement belongs to the old run.
+    const runGeneration = ++generation
+    const current = () => runGeneration === generation
     resultSource.value = source
     const cases: TestCase[] = pack.cases
 
@@ -92,11 +84,12 @@ export function useRun() {
     try {
       connection = await runner()
     } catch {
+      if (!current()) return cancelled()
       failed('runner_start')
       state.value = { kind: 'failed', message: 'The code runner could not start. Check your connection and try again.' }
       return
     }
-    if (stopped) return cancelled()
+    if (!current()) return cancelled()
 
     const compileError = async (diagnostics: Diagnostic[]) => {
       state.value = { kind: 'compile-error', diagnostics, ...(scored ? {} : { unscored: true }) }
@@ -107,7 +100,7 @@ export function useRun() {
       track('run_tests', { ...about, outcome: 'compile_error', score: 0, passed: 0, total: cases.length, duration_ms: Math.round(performance.now() - startedAt), starter: !scored })
     }
 
-    state.value = { kind: 'compiling', ...(opts.language === 'csharp' && !csharpLoaded ? { coldStart: true } : {}) }
+    state.value = { kind: 'compiling' }
     // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
     let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp'>
     if (opts.language === 'csharp') {
@@ -117,8 +110,17 @@ export function useRun() {
       const efCore = csharpNeedsEfCore(pack.meta) ? { efCore: true as const } : {}
       program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset, ...efCore } }
     } else {
-      const { js, diagnostics } = await opts.compile()
-      if (stopped) return cancelled()
+      let compiled
+      try {
+        compiled = await opts.compile()
+      } catch {
+        if (!current()) return cancelled()
+        failed('compiler')
+        state.value = { kind: 'failed', message: 'The editor could not check your code. Try running it again.' }
+        return
+      }
+      const { js, diagnostics } = compiled
+      if (!current()) return cancelled()
       if (!js) return compileError(diagnostics)
       program = { language: 'javascript', source: js }
     }
@@ -134,25 +136,31 @@ export function useRun() {
         cases: cases.map((c) => ({ caseId: c.id, args: c.args })),
       },
       (m) => {
+        if (!current()) return
         const { caseId, outcome, stdout, durationMs } = m
         if (outcome === 'returned') reports.push({ caseId, outcome, value: m.value, stdout, durationMs })
         else if (outcome === 'threw') reports.push({ caseId, outcome, error: m.error ?? '', stdout, durationMs })
         else reports.push({ caseId, outcome, stdout, durationMs })
         state.value = { kind: 'running', done: reports.length, total: cases.length }
       },
+      (stage) => {
+        if (!current() || reports.length) return
+        state.value = stage === 'testing'
+          ? { kind: 'running', done: 0, total: cases.length }
+          : { kind: 'compiling', stage }
+      },
     )
     const end = await handle.done
+    if (!current()) return cancelled()
     handle = null
-    if (end.kind === 'cancelled' || stopped) return cancelled()
-    if (opts.language === 'csharp') csharpLoaded = end.kind !== 'runFailed'
-    if (end.kind === 'compileFailed') return compileError(end.diagnostics)
-    if (end.kind === 'runFailed') failed(end.reason)
-    if (end.kind === 'runFailed' && end.reason !== 'watchdog') {
-      state.value = { kind: 'failed', message: FAILURE_TEXT[end.reason] }
-      return
+    if (end.kind === 'cancelled') {
+      state.value = { kind: 'cancelled' }
+      return cancelled()
     }
+    if (end.kind === 'compileFailed') return compileError(end.diagnostics)
     if (end.kind === 'runFailed') {
-      state.value = { kind: 'failed', message: FAILURE_TEXT.watchdog }
+      failed(end.reason)
+      state.value = { kind: 'failed', message: FAILURE_TEXT[end.reason] }
       return
     }
     // Grading happens here, in the trusted parent. Unreported cases count as not run (failed).
@@ -187,6 +195,7 @@ export function useRun() {
         solution_revealed: solved.solutionRevealed,
       })
     }
+    if (!current()) return
     state.value = {
       kind: 'complete',
       result,
@@ -222,8 +231,10 @@ export function useRun() {
 
   function stop() {
     if (!busy()) return
-    stopped = true
+    generation++
     handle?.stop()
+    handle = null
+    state.value = { kind: 'cancelled' }
   }
 
   /** Forget the results, e.g. when the page moves to another challenge or language. */

@@ -1,33 +1,46 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
+import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { getSetting } from '../storage/db.ts'
 import { track } from '../analytics.ts'
 import { LANGUAGES, type Language } from '@practice/judge'
 
 /** Ctrl+K (⌘K on a Mac) opens quick search from anywhere, including the editor. */
 const router = useRouter()
+const route = useRoute()
 const dialog = ref<HTMLDialogElement>()
 const input = ref<HTMLInputElement>()
 const query = ref('')
 const active = ref(0)
 const entries = shallowRef<IndexEntry[]>([])
 const preferred = ref<Language>('javascript')
-const results = computed(() => search(entries.value, query.value).slice(0, 8))
+const results = computed(() => {
+  const ranked = search(entries.value, query.value)
+  // Preserve the title / alias / topic ranking within each language group.
+  const here = ranked.filter((e) => e.languages.includes(preferred.value))
+  const other = ranked.filter((e) => !e.languages.includes(preferred.value))
+  return [...here, ...other].slice(0, 8)
+})
+const destination = (entry: IndexEntry) => entry.languages.includes(preferred.value) ? preferred.value : entry.languages[0]!
+watch(active, (i) => document.getElementById(`quick-search-${i}`)?.scrollIntoView?.({ block: 'nearest' }), { flush: 'post' })
 let returnFocus: HTMLElement | null = null
 
 async function open() {
   if (dialog.value?.open) return
   returnFocus = document.activeElement as HTMLElement | null
+  entries.value = []
   query.value = ''
   active.value = 0
   dialog.value?.showModal()
   await nextTick()
   input.value?.focus()
-  const [index, pref] = await Promise.all([loadIndex().catch(() => null), getSetting<string>('preferredLanguage')])
+  const [index, pref] = await Promise.all([loadIndex().catch(() => null), getSetting<string>('preferredLanguage').catch(() => null)])
+  const current = route.params.language
+  const valid = (value: unknown): value is Language => LANGUAGES.some((language) => language === value)
+  preferred.value = valid(current) ? current : valid(pref) ? pref : 'javascript'
   if (index) entries.value = index.challenges
-  if (pref && (LANGUAGES as readonly string[]).includes(pref)) preferred.value = pref as Language
 }
 
 function close() {
@@ -41,7 +54,7 @@ function closed() {
 }
 
 function go(entry: IndexEntry) {
-  const language = entry.languages.includes(preferred.value) ? preferred.value : entry.languages[0]!
+  const language = destination(entry)
   returnFocus = null
   close()
   // Which challenge was picked, never what was typed.
@@ -50,6 +63,12 @@ function go(entry: IndexEntry) {
 }
 
 function onKey(event: KeyboardEvent) {
+  // A native search field otherwise consumes the first Escape to clear the text.
+  if (event.key === 'Escape' && !event.isComposing) {
+    event.preventDefault()
+    close()
+    return
+  }
   const count = results.value.length
   if (event.key === 'ArrowDown' && count) active.value = (active.value + 1) % count
   else if (event.key === 'ArrowUp' && count) active.value = (active.value - 1 + count) % count
@@ -100,6 +119,9 @@ defineExpose({ open })
         >
           <span class="title">{{ e.title }}</span>
           <span class="meta">{{ e.difficulty }}</span>
+          <span class="language" :class="{ other: !e.languages.includes(preferred) }">
+            {{ LANGUAGE_NAMES[destination(e)] }}<template v-if="!e.languages.includes(preferred) && e.languages.length === 1"> only</template>
+          </span>
         </li>
         <li v-if="!results.length" class="empty" role="presentation">No challenges match.</li>
       </ul>
@@ -142,11 +164,32 @@ ul {
 }
 li {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.6rem 0.75rem;
   border-radius: var(--radius);
   cursor: pointer;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.language {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.other {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 0.08rem 0.4rem;
+}
+@media (max-width: 26rem) {
+  .meta { display: none; }
 }
 li[aria-selected='true'] {
   background: var(--accent-soft);

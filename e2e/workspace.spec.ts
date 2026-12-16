@@ -29,6 +29,7 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await page.getByTestId('code-editor').locator('.view-lines').click()
   await page.keyboard.type(' ')
   await expect(page.getByTestId('stale-results')).toBeVisible()
+  await expect(page.getByTestId('run-status')).toContainText('Code changed')
   await expect(page.getByTestId('run-tests')).toBeEnabled()
   await expect(page.getByTestId('run-hint')).toHaveCount(0)
 
@@ -42,6 +43,9 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await expect(page.getByTestId('completion')).toContainText('Solved!')
   await expect(page.getByTestId('solve-runs')).toHaveText('2')
 
+  await page.getByTestId('compare-reference').click()
+  await expect(page.getByTestId('reference').locator('.keyword').first()).toBeVisible()
+  expect((await page.getByTestId('reference').textContent())?.trim()).toBe(reference.trim())
   // Typing autosaves; a refresh keeps the draft and the best score.
   await page.getByTestId('code-editor').locator('.view-line').last().click()
   await page.keyboard.press('End')
@@ -61,7 +65,8 @@ test('running the untouched C# starter loads C#, shows real results, scores noth
   await page.goto('/solve/pair-sum/csharp')
   await expect.poll(() => editorText(page)).toContain('return [];')
   await page.getByTestId('run-tests').click()
-  await expect(page.getByTestId('loading-csharp')).toHaveText('Preparing C#…')
+  await expect(page.getByTestId('loading-csharp')).toHaveText(/Loading C#|Compiling C#/)
+  await expect(page.getByTestId('run-status')).toHaveText(/C#.*· \d+s/)
   await expect(page.getByTestId('run-summary')).toContainText('of 10 tests', { timeout: 60_000 })
   await expect(page.getByTestId('run-summary')).not.toContainText('Score')
   await expect(page.getByTestId('starter-unscored')).toBeVisible()
@@ -229,6 +234,21 @@ test('a run’s verdict sits beside Run tests and Results share the window with 
   await expect(failure).toBeInViewport()
   expect(await page.evaluate(() => scrollY)).toBe(0)
 
+  // Inspect the full comparison without losing the code or changing the saved split.
+  await page.getByRole('button', { name: 'Expand test results' }).click()
+  await expect(page.getByTestId('code-editor')).toBeHidden()
+  const expanded = (await page.locator('.results-wrap').boundingBox())!
+  const column = (await page.getByRole('region', { name: 'Code', exact: true }).boundingBox())!
+  expect(Math.abs(expanded.y + expanded.height - column.y - column.height)).toBeLessThan(2)
+  await expect(failure.getByTestId('actual')).toBeInViewport()
+  await page.getByRole('button', { name: 'Restore editor' }).click()
+  await expect.poll(() => editorText(page)).toContain('export function biggestValue')
+
+  const columns = page.getByRole('separator', { name: 'Resize the problem and code' })
+  await columns.press('ArrowRight')
+  await expect(columns).toHaveAttribute('aria-valuenow', '47')
+  await page.getByRole('button', { name: 'Wrap lines' }).click()
+
   // The divider starts at half and moves with the keyboard, and the split is kept.
   const handle = page.getByRole('separator', { name: 'Resize the editor and results' })
   const before = (await page.getByTestId('code-editor').boundingBox())!.height
@@ -239,4 +259,6 @@ test('a run’s verdict sits beside Run tests and Results share the window with 
   await expect.poll(async () => (await page.getByTestId('code-editor').boundingBox())!.height).toBeGreaterThan(before + 40)
   await page.reload()
   await expect(page.getByRole('separator', { name: 'Resize the editor and results' })).toHaveAttribute('aria-valuenow', '60')
+  await expect(columns).toHaveAttribute('aria-valuenow', '47')
+  await expect(page.getByRole('button', { name: 'Wrap lines' })).toHaveAttribute('aria-pressed', 'false')
 })
