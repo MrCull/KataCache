@@ -15,6 +15,9 @@ describe('app shell', () => {
     expect(w.get('main a').attributes('href')).toBe('/challenges')
     // "test" and the test build time: see vitest.config.ts.
     expect(w.get('[data-testid=build-version]').text()).toBe('test · 2026-01-01 00:00 UTC')
+    // Diagnostics sit in the footer, out of the main nav.
+    expect(w.get('nav[aria-label=Main]').text()).not.toContain('Diagnostics')
+    expect(w.get('[data-testid=diagnostics-link]').attributes('href')).toBe('/diagnostics')
     w.unmount()
   })
 })
