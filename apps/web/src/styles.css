@@ -151,10 +151,21 @@ a {
   font: 700 0.8rem/1 var(--mono);
 }
 
+/*
+ * Each page grows only as far as its content uses the room
+ * (docs/decisions/2026-12-16-page-widths.md): prose stays at a reading width,
+ * the catalogue grows to a browsing width, and the solve page fills the window.
+ */
 main {
   padding: var(--space);
   max-width: 72rem;
   margin: 0 auto;
+}
+main[data-width='browse'] {
+  max-width: 100rem;
+}
+main[data-width='workspace'] {
+  max-width: none;
 }
 .storage-warning {
   margin: 1.5rem var(--space) 0;

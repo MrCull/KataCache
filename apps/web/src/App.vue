@@ -37,7 +37,7 @@ watch(() => route.path, () => void refreshResume(), { immediate: true })
     </div>
   </header>
   <QuickSearch />
-  <main id="main" tabindex="-1">
+  <main id="main" tabindex="-1" :data-width="route.meta.width ?? 'reading'">
     <RouterView />
   </main>
   <!-- At the very bottom, so it never moves the page when it appears. -->
