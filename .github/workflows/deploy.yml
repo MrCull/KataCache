@@ -63,7 +63,7 @@ jobs:
           CF_BEACON_TOKEN: ${{ inputs.production && vars.CF_BEACON_TOKEN || '' }}
           # Google Analytics 4 on the production app only. The id is public (it's in the
           # page anyway); vars.GA_MEASUREMENT_ID overrides it, e.g. for a new property.
-          GA_MEASUREMENT_ID: ${{ inputs.production && (vars.GA_MEASUREMENT_ID || 'G-213G0FSCF6') || '' }}
+          GA_MEASUREMENT_ID: ${{ inputs.production && (vars.GA_MEASUREMENT_ID || 'G-QJ7TN8P0P9') || '' }}
         run: npm run build -w @practice/web
       - name: Deploy app
         id: app
