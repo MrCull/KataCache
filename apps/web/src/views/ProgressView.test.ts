@@ -111,4 +111,38 @@ describe('progress', () => {
     expect(w.get('[data-testid=in-progress] li').text()).toBe('Biggest valueJavaScriptNot run yet')
     w.unmount()
   })
+  it('resets all progress after the learner confirms, so they start again as a brand new visitor', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    vi.resetModules()
+    const harness = await import('../test/harness.ts')
+    const db = await import('../storage/db.ts')
+    await harness.submitForTest('pair-sum', 'javascript', 100)
+    await db.saveDraft({ challengeId: 'pair-sum', revision: 1, language: 'javascript', source: 'export function pairSum() {}', editedUtc: new Date().toISOString() })
+    await db.setSetting('preferredLanguage', 'csharp')
+    localStorage.setItem('kc-theme', 'dark')
+    harness.serveCatalogue([harness.entry('pair-sum', 'Pair sum')])
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    const { default: View } = await import('./ProgressView.vue')
+    const w = mount(View, { global: { plugins: [await harness.testRouter('/progress')] } })
+    await vi.waitFor(() => expect(summary(w)).toContain("You've solved 1 challenge"))
+
+    // Saying no keeps everything.
+    let asked = ''
+    vi.stubGlobal('confirm', (m: string) => ((asked = m), false))
+    await w.get('[data-testid=reset-progress]').trigger('click')
+    await flushPromises()
+    expect(asked).toContain("This can't be undone")
+    expect((await db.allRecords()).progress).toHaveLength(1)
+    expect(assign).not.toHaveBeenCalled()
+
+    // Saying yes deletes everything on this device, theme included, and reloads the site.
+    vi.stubGlobal('confirm', () => true)
+    await w.get('[data-testid=reset-progress]').trigger('click')
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
+    const records = await db.allRecords()
+    expect(Object.values(records).every((list) => list.length === 0)).toBe(true)
+    expect(localStorage.getItem('kc-theme')).toBeNull()
+    w.unmount()
+  })
 })

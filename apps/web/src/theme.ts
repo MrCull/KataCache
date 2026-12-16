@@ -56,3 +56,12 @@ export function setTheme(next: Theme, origin?: { x: number; y: number }) {
   root.style.setProperty('--reveal-y', `${origin.y}px`)
   document.startViewTransition(() => apply(next))
 }
+
+/** Forgets the learner's theme choice, so the next visit starts in light again. */
+export function forgetTheme() {
+  try {
+    localStorage.removeItem(THEME_KEY)
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}

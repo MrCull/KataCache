@@ -6,10 +6,11 @@ import { workLabel, yourWork, type YourWork } from '../workspace/yourWork.ts'
 import ChallengeIcon from '../components/ChallengeIcon.vue'
 import { siteConfig } from '../config.ts'
 import { buildBackup, isEmptyPlan, parseBackup, planImport, type MergePlan } from '../storage/backup.ts'
-import { allRecords, importRecords, persistence, requestPersistence, storageAvailable } from '../storage/db.ts'
+import { allRecords, clearAllRecords, importRecords, persistence, requestPersistence, storageAvailable } from '../storage/db.ts'
 import { dayStreak, refreshStreak } from '../shell/streak.ts'
 import { track } from '../analytics.ts'
 import { lastOpened } from '../shell/lastOpened.ts'
+import { forgetTheme } from '../theme.ts'
 
 /** Challenges solved in any language, and solves counting each language apart (the Solved list's count). */
 const solved = ref<number | null>(null)
@@ -80,6 +81,25 @@ async function importProgress(event: Event) {
     message.value = { ok: false, text: `The import failed, so nothing was changed (${(e as Error).message}).` }
   }
 }
+
+const resetMessage = ref<string | null>(null)
+
+/**
+ * Deletes everything saved on this device and reloads the site, so every
+ * part of the app starts again as it does for a brand new visitor.
+ */
+async function resetProgress() {
+  resetMessage.value = null
+  if (!confirm('Delete all your code, results, streak and settings on this device? This can\'t be undone. Export a backup first if you might want them back.')) return
+  try {
+    await clearAllRecords()
+  } catch (e) {
+    return void (resetMessage.value = `The reset failed, so nothing was deleted (${(e as Error).message}).`)
+  }
+  forgetTheme()
+  track('progress_reset')
+  location.assign('/')
+}
 </script>
 
 <template>
@@ -146,6 +166,15 @@ async function importProgress(event: Event) {
       <input ref="fileInput" type="file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" data-testid="import-file" @change="importProgress" />
     </div>
     <p class="message" :class="message && (message.ok ? 'status-ok' : 'status-bad')" role="status" data-testid="progress-message">{{ message?.text }}</p>
+  </section>
+
+  <section class="reset card" aria-labelledby="reset-heading">
+    <h2 id="reset-heading">Start over</h2>
+    <p class="muted">Delete everything this browser has saved for the site: your code, results, streak and settings. You'll start again like a brand new visitor.</p>
+    <div class="actions">
+      <button type="button" class="danger" data-testid="reset-progress" @click="resetProgress">Reset all progress…</button>
+    </div>
+    <p class="message status-bad" role="status" data-testid="reset-message">{{ resetMessage }}</p>
   </section>
 </template>
 
@@ -235,17 +264,29 @@ h2 {
   text-align: right;
 }
 /* Backups matter, but they aren't what this page is for: smaller and quieter. */
-.backup {
+.backup,
+.reset {
   margin-top: 2rem;
   padding: 1.35rem;
   font-size: 0.92rem;
 }
-.backup h2 {
+.reset {
+  margin-top: 1rem;
+}
+.backup h2,
+.reset h2 {
   font-size: 1rem;
   margin-top: 0;
 }
-.backup p {
+.backup p,
+.reset p {
   margin: 0.4rem 0;
+}
+.danger {
+  color: var(--bad);
+}
+.danger:hover:not(:disabled) {
+  border-color: var(--bad);
 }
 .actions {
   display: flex;
