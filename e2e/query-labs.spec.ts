@@ -28,6 +28,11 @@ test.describe('EF Core query labs', () => {
 
     await page.getByTestId('run-tests').click()
     await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 90_000 })
+    // View SQL in the summary opens the first case at its SQL; a pass shows one table that matches.
+    await page.getByTestId('view-sql').click()
+    const firstCase = page.locator('.cases > li').first()
+    await expect(firstCase.getByTestId('sql')).toBeInViewport()
+    await expect(firstCase.getByTestId('matches-expected')).toBeVisible()
     const tie = page.getByTestId('case-tie-at-the-cutoff')
     await tie.locator('summary').first().click()
     await expect(tie.getByTestId('sql')).toContainText('GROUP BY')
