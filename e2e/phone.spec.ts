@@ -24,4 +24,8 @@ test('on a phone the problem comes first, then a plain editor that runs code', a
   }
   await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
+  // The verdict rides in the bottom bar above Run, so it stays in view while the keyboard and code fill the screen.
+  await expect(page.getByTestId('run-status')).toHaveText('✓ 10/10 passed · Score 100')
+  const status = (await page.getByTestId('run-status').boundingBox())!
+  expect(status.y).toBeGreaterThan(viewport.height - 140)
 })

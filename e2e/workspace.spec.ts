@@ -211,3 +211,32 @@ test.describe('C# IntelliSense', () => {
     await expect(label('Where')).toBeVisible()
   })
 })
+
+test('a run’s verdict sits beside Run tests and Results share the window with the editor', async ({ page }) => {
+  // The desktop the design review used: results used to land below the fold.
+  await page.setViewportSize({ width: 1363, height: 936 })
+  await page.goto('/solve/biggest-value/javascript')
+  await expect.poll(() => editorText(page)).toContain('export function biggestValue')
+  await page.getByTestId('run-tests').click()
+  const status = page.getByTestId('run-status')
+  await expect(status).toHaveText(/^✗ \d+\/10 passed · Starter not scored$/, { timeout: 60_000 })
+  // Beside the button, on its row.
+  const run = (await page.getByTestId('run-tests').boundingBox())!
+  const chip = (await status.boundingBox())!
+  expect(Math.abs(chip.y + chip.height / 2 - (run.y + run.height / 2))).toBeLessThan(4)
+  // The first failure is open and on screen without scrolling the page.
+  const failure = page.locator('details[open]').first()
+  await expect(failure).toBeInViewport()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+
+  // The divider moves with the keyboard, and the split is kept.
+  const handle = page.getByRole('separator', { name: 'Resize the editor and results' })
+  const before = (await page.getByTestId('code-editor').boundingBox())!.height
+  await handle.focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await expect(handle).toHaveAttribute('aria-valuenow', '70')
+  await expect.poll(async () => (await page.getByTestId('code-editor').boundingBox())!.height).toBeGreaterThan(before + 40)
+  await page.reload()
+  await expect(page.getByRole('separator', { name: 'Resize the editor and results' })).toHaveAttribute('aria-valuenow', '70')
+})
