@@ -68,6 +68,7 @@ describe('progress', () => {
     const harness = await import('../test/harness.ts')
     await harness.submitForTest('pair-sum', 'javascript', 100)
     await harness.submitForTest('edit-distance', 'csharp', 40)
+    await harness.submitForTest('pair-sum', 'csharp', 100)
     harness.serveCatalogue([harness.entry('pair-sum', 'Pair sum'), harness.entry('edit-distance', 'Edit distance')])
     const { default: View } = await import('./ProgressView.vue')
     const w = mount(View, { global: { plugins: [await harness.testRouter('/progress')] } })
@@ -75,7 +76,9 @@ describe('progress', () => {
     const row = (id: string) => w.get(`[data-testid=${id}] li`)
     expect(row('in-progress').text()).toBe('Edit distanceC#Best 40')
     expect(row('in-progress').get('a').attributes('href')).toBe('/solve/edit-distance/csharp')
-    expect(row('solved').text()).toBe('Pair sumJavaScriptSolved')
+    expect(w.findAll('[data-testid=solved] li').map((li) => li.text()).sort()).toEqual(['Pair sumC#Solved', 'Pair sumJavaScriptSolved'])
+    // One challenge, solved in two languages: the summary names both counts.
+    expect(summary(w)).toContain("You've solved 1 challenge (2 language solves)")
     // Backups come after, in their own smaller section.
     expect(w.html().indexOf('data-testid="solved"')).toBeLessThan(w.html().indexOf('Backup &amp; restore'))
     w.unmount()

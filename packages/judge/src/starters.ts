@@ -47,25 +47,38 @@ export const TODO = '// Your code here'
 /** The arrow body for C# code that has none yet: it compiles, but has no value to return. */
 export const CS_TODO = `throw new NotImplementedException(); ${TODO}`
 
-/** Longer C# signatures put their parameters on the next line, so the editor's default width shows them whole. */
-const CS_SIGNATURE_WIDTH = 66
+/** Longer C# signatures put their parameters on the next line, so the editor's default width shows them whole. No line of a starter may be longer (`challenge:check`). */
+export const CS_SIGNATURE_WIDTH = 66
+
+/** A `//` comment, wrapped at the starter width. */
+function wrapComment(text: string): string[] {
+  const lines: string[] = []
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1)
+    if (last !== undefined && `${last} ${word}`.length <= CS_SIGNATURE_WIDTH) lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(`// ${word}`)
+  }
+  return lines
+}
 
 /** `public T Name(params)`, with the parameters on their own line when the signature is long. */
 function csSignature(head: string, params: string[]): string {
   const line = `${head}(${params.join(', ')})`
-  return line.length <= CS_SIGNATURE_WIDTH || params.length === 0 ? line : `${head}(\n    ${params.join(',\n    ')})`
+  // Room for the " =>" of the expression-bodied style, so both styles wrap alike.
+  return line.length + ' =>'.length <= CS_SIGNATURE_WIDTH || params.length === 0 ? line : `${head}(\n    ${params.join(',\n    ')})`
 }
 
 /**
  * C# starter for a method: the block style returns `result` after the TODO,
  * and the expression-bodied style is `result` with the TODO after it.
- * `result` may span lines; its later lines are indented with it.
+ * `result` may span lines; its later lines are indented with it. With `throws`,
+ * `result` is a throw: the block style throws it rather than returning it.
  */
-function csStarter(usings: string, signature: string, result: string, style: FunctionStyle): string {
+function csStarter(usings: string, signature: string, result: string, style: FunctionStyle, opts: { throws?: boolean } = {}): string {
   const body = result.replaceAll('\n', '\n    ')
   return style === 'arrow'
     ? `${usings}\n\n${signature} =>\n    ${body}; ${TODO}\n`
-    : `${usings}\n\n${signature}\n{\n    ${TODO}\n    return ${body};\n}\n`
+    : `${usings}\n\n${signature}\n{\n    ${TODO}\n    ${opts.throws ? '' : 'return '}${body};\n}\n`
 }
 
 /**
@@ -76,18 +89,32 @@ function csStarter(usings: string, signature: string, result: string, style: Fun
 export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
   if (meta.entry.kind === 'query') {
     // Query labs are C# only (validateMeta enforces it), so every language gets the C# starter.
-    // LINQ's IQueryable operators live in System.Linq. The placeholder is a real EF Core query,
-    // one row per row of the model's first table, so the first run shows its SQL and rows.
-    // The row is an object initialiser naming every field, so the learner sees how to build
-    // the result type, but each field is a blank value, which gives none of the query away.
-    const { name, model, returns } = meta.entry
+    // LINQ's IQueryable operators live in System.Linq. The placeholder is a real EF Core query
+    // from the set the brief names, so the first run shows its SQL and rows. The row is an
+    // object initialiser naming every field, so the learner sees how to build the result type,
+    // but each field is a blank value, which gives none of the query away. When choosing the
+    // set is part of the exercise, the starter names the sets instead and throws until written.
+    const { name, model, returns, startFrom } = meta.entry
     const { context, schema } = queryModel(model)
-    // One operator and one field a line, so nothing is clipped at the editor's default width,
-    // and a Where or OrderBy goes on its own line above the Select.
-    const fields = queryDtoColumns(model, returns).map((c) => `        ${c.name} = ${c.type === 'string' ? '""' : '0'},`)
-    const query = `db.${schema.tables[0]!.set}\n    .Select(row => new ${returns}\n    {\n${fields.join('\n')}\n    })`
-    const signature = csSignature(`public IQueryable<${returns}> ${pascal(name)}`, [`${context} db`])
-    return csStarter('using System;\nusing System.Linq;', signature, query, style)
+    // The context always goes on its own line, so every lab's signature wraps the same way and
+    // none is clipped, and one operator and one field a line, so a Where or OrderBy goes on its own line.
+    const signature = `public IQueryable<${returns}> ${pascal(name)}(\n    ${context} db)`
+    const columns = queryDtoColumns(model, returns).map((c) => `${c.name} = ${c.type === 'string' ? '""' : '0'},`)
+    const usings = 'using System;\nusing System.Linq;'
+    if (startFrom === null) {
+      const sets = schema.tables.map((t) => `db.${t.set}`)
+      const choices = sets.length === 1 ? sets[0]! : `${sets.slice(0, -1).join(', ')} or ${sets.at(-1)}`
+      const guide = [
+        ...wrapComment(`Choose the set to start from: ${choices}.`),
+        `// Then build each row: .Select(row => new ${returns}`,
+        '// {',
+        ...columns.map((c) => `//     ${c}`),
+        '// })',
+      ].join('\n')
+      return csStarter(usings, `${guide}\n${signature}`, 'throw new NotImplementedException()', style, { throws: true })
+    }
+    const query = `db.${startFrom}\n    .Select(row => new ${returns}\n    {\n${columns.map((c) => `        ${c}`).join('\n')}\n    })`
+    return csStarter(usings, signature, query, style)
   }
   // A class has no function style: it's the same starter either way.
   if (meta.entry.kind === 'class') return classStarter(meta.entry, language)

@@ -1,6 +1,6 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
-import { FUNCTION_STYLES, convertStyle, declarationsFor, findBannedUse, judgeSuite, parseType, runShape, starterFor, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
+import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, declarationsFor, findBannedUse, judgeSuite, parseType, runShape, starterFor, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 import { compileTypeScript } from './typescript.ts'
 
@@ -111,6 +111,15 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
       const banned = findBannedUse(source, challenge.meta.bannedNamespaces ?? [])
       if (banned) lines.push({ level: 'error', message: `${id}: C# reference uses ${banned.namespace} (line ${banned.line}), which this challenge bans` })
       lines.push({ level: 'skip', message: `${id}: C# reference runs in challenge:check:csharp (needs the .NET SDK)` })
+    }
+  }
+  // C# starters fit the editor's default width, so nothing a learner starts from is clipped.
+  if (challenge.meta.languages.includes('csharp')) {
+    for (const { style, label } of FUNCTION_STYLES.csharp) {
+      const starter = starterFor(challenge.meta, 'csharp', style).split('\n')
+      const at = starter.findIndex((l) => l.length > CS_SIGNATURE_WIDTH)
+      if (at >= 0)
+        lines.push({ level: 'error', message: `${id}: line ${at + 1} of the C# ${label} starter is ${starter[at]!.length} characters, over ${CS_SIGNATURE_WIDTH}, so the editor clips it` })
     }
   }
   // Query labs are C# only: their starters, references and checks/*.cs all run in challenge:check:csharp.

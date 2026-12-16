@@ -79,7 +79,7 @@ defineExpose({
       @click="select(t.id)"
       @keydown="onTabKey($event, i)"
     >
-      {{ t.label }}<span v-if="t.id === 'hints' && hintsShown" class="count">{{ hintsShown }}/{{ pack.hints.length }}</span>
+      {{ t.label }}<template v-if="t.id === 'hints' && hintsShown"><span class="count" aria-hidden="true">{{ hintsShown }}/{{ pack.hints.length }}</span><span class="visually-hidden">, {{ hintsShown }} of {{ pack.hints.length }} revealed</span></template>
     </button>
   </div>
 

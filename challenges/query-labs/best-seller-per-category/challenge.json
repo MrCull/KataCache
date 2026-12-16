@@ -23,7 +23,8 @@
     "kind": "query",
     "name": "bestSellerPerCategory",
     "model": "store-v1",
-    "returns": "CategoryBestSeller"
+    "returns": "CategoryBestSeller",
+    "startFrom": null
   },
   "comparison": {
     "kind": "exact"

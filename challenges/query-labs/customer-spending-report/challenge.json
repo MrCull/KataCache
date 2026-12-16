@@ -24,7 +24,8 @@
     "kind": "query",
     "name": "spendingReport",
     "model": "store-v1",
-    "returns": "CustomerReportRow"
+    "returns": "CustomerReportRow",
+    "startFrom": null
   },
   "comparison": {
     "kind": "exact"

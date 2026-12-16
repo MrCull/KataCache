@@ -58,7 +58,11 @@ describe('problem pane', () => {
 
     await w.get('[data-testid=next-hint]').trigger('click')
     expect(w.findAll('[data-testid=hints] li').map((li) => li.text())).toEqual(['Try every pair.'])
-    expect(w.get('[data-testid=ptab-hints]').text()).toBe('Hints1/3')
+    // Seen as "Hints 1/3"; heard as "Hints, 1 of 3 revealed".
+    const tab = w.get('[data-testid=ptab-hints]')
+    expect(tab.get('.count').text()).toBe('1/3')
+    expect(tab.get('.count').attributes('aria-hidden')).toBe('true')
+    expect(tab.get('.visually-hidden').text()).toBe(', 1 of 3 revealed')
 
     await w.get('[data-testid=next-hint]').trigger('click')
     await w.get('[data-testid=next-hint]').trigger('click')
