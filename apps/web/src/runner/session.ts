@@ -5,6 +5,7 @@ import { RunnerConnection, type RunnerStatus } from './connection.ts'
 /** Per-suite limits (from the brief). Timers start here, in the trusted parent. */
 export const LIMITS = {
   executionMs: 5_000,
+  efExecutionMs: 15_000,
   coldLoadMs: 30_000,
   cancelAckMs: 2_000,
   outputBytes: 64 * 1024,
@@ -88,14 +89,6 @@ export function startRun(
 ): RunHandle {
   let stopping = false
   let ackTimer: number | undefined
-  const execution = connection.execute(
-    {
-      ...request,
-      limits: { executionMs: LIMITS.executionMs, outputBytes: LIMITS.outputBytes, memoryBytes: LIMITS.memoryBytes },
-    },
-    onCase,
-    onStage,
-  )
   const stop = () => {
     if (stopping) return
     stopping = true
@@ -107,12 +100,30 @@ export function startRun(
   }
   // Distinguish a deadline from Stop, even if the worker acknowledges cancellation.
   let timedOut = false
-  const watchdog = window.setTimeout(() => {
-    timedOut = !stopping
+  const timeout = () => {
+    if (stopping) return
+    timedOut = true
     stop()
-  }, LIMITS.executionMs + LIMITS.coldLoadMs)
+  }
+  const executionMs = request.csharp?.efCore ? LIMITS.efExecutionMs : LIMITS.executionMs
+  const watchdog = window.setTimeout(timeout, executionMs + LIMITS.coldLoadMs)
+  let suiteTimer: number | undefined
+  const execution = connection.execute(
+    {
+      ...request,
+      limits: { executionMs, outputBytes: LIMITS.outputBytes, memoryBytes: LIMITS.memoryBytes },
+    },
+    onCase,
+    (stage) => {
+      // C# reports when compilation finishes. A stuck first case cannot stop
+      // the parent's clock, and repeat events cannot extend either deadline.
+      if (stage === 'testing' && suiteTimer === undefined) suiteTimer = window.setTimeout(timeout, executionMs)
+      onStage?.(stage)
+    },
+  )
   const done = execution.then((end): RunEndMessage => {
     clearTimeout(watchdog)
+    clearTimeout(suiteTimer)
     clearTimeout(ackTimer)
     if (timedOut && end.kind === 'cancelled') {
       return { kind: 'runFailed', protocolVersion: end.protocolVersion, runId: end.runId, reason: 'watchdog' }

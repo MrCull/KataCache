@@ -67,6 +67,7 @@ test.describe('C# in the browser runner', () => {
   function request(id: string, source: string, runId: string) {
     const challenge = challenges.find((c) => c.meta.id === id)!
     const wrapped = csharpSolution(source)
+    const efCore = csharpNeedsEfCore(challenge.meta)
     return {
       challenge,
       message: {
@@ -77,8 +78,8 @@ test.describe('C# in the browser runner', () => {
         source: wrapped.text,
         ...runShape(challenge.meta),
         cases: challenge.cases.map((c) => ({ caseId: c.id, args: c.args })),
-        limits: { executionMs: 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
-        csharp: { harness: csharpHarness(challenge.meta), lineOffset: wrapped.lineOffset, ...(csharpNeedsEfCore(challenge.meta) ? { efCore: true } : {}) },
+        limits: { executionMs: efCore ? 15_000 : 5_000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
+        csharp: { harness: csharpHarness(challenge.meta), lineOffset: wrapped.lineOffset, ...(efCore ? { efCore: true } : {}) },
       },
     }
   }
