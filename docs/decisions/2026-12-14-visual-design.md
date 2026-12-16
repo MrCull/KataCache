@@ -25,3 +25,5 @@ The owner looked at three rounds of mockups and chose **Flex 2**: colourful icon
 ## Streak
 
 - A **day streak** shows in the top bar and the progress stats. A day counts when the learner passes all tests at least once (re-solves included), by their local date. **Missing a day resets the streak to 0.** The brief says "no streak penalties" (`03-interface.md`). The owner chose a strict streak anyway: it never affects scores, progress or anything else, and is only a counter.
+
+Accent changed from coral to deep teal on 16 December 2026: see [2026-12-16-teal-accent.md](2026-12-16-teal-accent.md).

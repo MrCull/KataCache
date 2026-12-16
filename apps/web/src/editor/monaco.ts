@@ -155,9 +155,9 @@ monaco.editor.defineTheme('kc-light', {
     'editorGutter.background': '#ffffff',
     'editorLineNumber.foreground': '#a5a5b2',
     'editorLineNumber.activeForeground': '#16161d',
-    'editor.lineHighlightBackground': '#fff7f4',
+    'editor.lineHighlightBackground': '#f2fbfa',
     'editor.lineHighlightBorder': '#00000000',
-    'editorCursor.foreground': '#c93512',
+    'editorCursor.foreground': '#0f766e',
   },
 })
 monaco.editor.defineTheme('kc-dark', {
@@ -177,7 +177,7 @@ monaco.editor.defineTheme('kc-dark', {
     'editorLineNumber.activeForeground': '#f2f2f6',
     'editor.lineHighlightBackground': '#ffffff0a',
     'editor.lineHighlightBorder': '#00000000',
-    'editorCursor.foreground': '#ff5a36',
+    'editorCursor.foreground': '#2dd4bf',
   },
 })
 
