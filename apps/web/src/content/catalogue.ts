@@ -42,17 +42,22 @@ export function loadPack(entry: IndexEntry): Promise<ChallengePack> {
   return pack
 }
 
-/** Case-insensitive search over title, aliases and summary: exact title, then prefix, then anywhere. */
+/** Lower case, with hyphens, underscores and runs of spaces as one space, so "ef core" finds the tag ef-core. */
+const fold = (text: string) => text.toLowerCase().replace(/[-_\s]+/g, ' ').trim()
+
+/** Case-insensitive search over title, aliases, summary and tags: exact title or tag, then prefix, then anywhere. */
 export function search(entries: IndexEntry[], query: string): IndexEntry[] {
-  const q = query.trim().toLowerCase()
+  const q = fold(query)
   if (!q) return entries
   const rank = (e: IndexEntry): number => {
-    const title = e.title.toLowerCase()
-    const aliases = e.aliases.map((a) => a.toLowerCase())
+    const title = fold(e.title)
+    const aliases = e.aliases.map(fold)
+    const topics = e.topics.map(fold)
     if (title === q || aliases.includes(q)) return 0
     if (title.startsWith(q) || aliases.some((a) => a.startsWith(q))) return 1
     if (title.includes(q) || aliases.some((a) => a.includes(q))) return 2
-    if (e.summary.toLowerCase().includes(q) || e.topics.some((t) => t.includes(q))) return 3
+    if (topics.includes(q)) return 3
+    if (fold(e.summary).includes(q) || topics.some((t) => t.includes(q))) return 4
     return -1
   }
   return entries

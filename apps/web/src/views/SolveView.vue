@@ -21,6 +21,7 @@ import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { rememberOpened } from '../shell/lastOpened.ts'
+import { catalogueLink } from '../shell/catalogueLink.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
 import { runner } from '../runner/session.ts'
@@ -195,7 +196,7 @@ function switchLanguage(next: Language) {
 
   <div v-else class="workspace" :class="{ query: load.pack.meta.entry.kind === 'query' }">
     <header class="ws-header">
-      <RouterLink to="/challenges" class="back" aria-label="Back to challenges">
+      <RouterLink :to="catalogueLink" class="back" aria-label="Back to challenges">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
       </RouterLink>
       <ChallengeIcon :icon="load.entry.icon" :topic="load.entry.topics[0]" class="ws-icon" />

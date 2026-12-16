@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { entry, serveCatalogue, submitForTest, testRouter } from '../test/harness.ts'
 import ChallengesView from './ChallengesView.vue'
 import { getSetting, setSetting } from '../storage/db.ts'
+import { catalogueLink } from '../shell/catalogueLink.ts'
 
 const challenges = [
   entry('add-up', 'Add up', { difficulty: 'warm-up' }),
@@ -12,9 +13,12 @@ const challenges = [
   entry('top-spenders', 'Top spenders', { difficulty: 'medium', languages: ['csharp'], track: 'query-labs' }),
 ]
 
+const mounted: ReturnType<typeof mount>[] = []
+
 async function mountCatalogue(start = '/challenges') {
   const router = await testRouter(start)
   const wrapper = mount(ChallengesView, { global: { plugins: [router] }, attachTo: document.body })
+  mounted.push(wrapper)
   await vi.waitFor(() => expect(wrapper.find('[data-testid=catalogue]').exists()).toBe(true))
   return { wrapper, router }
 }
@@ -29,7 +33,10 @@ describe('catalogue', () => {
     await setSetting('catalogueView', null)
     vi.stubGlobal('matchMedia', () => ({ matches: true })) // reduced motion: no glide in tests
   })
-  afterEach(() => document.body.replaceChildren())
+  afterEach(() => {
+    for (const w of mounted.splice(0)) w.unmount()
+    document.body.replaceChildren()
+  })
 
   it('groups challenges by difficulty', async () => {
     const { wrapper } = await mountCatalogue()
@@ -115,10 +122,33 @@ describe('catalogue', () => {
     await submitForTest('pair-sum', 'javascript', 100)
     await submitForTest('edit-distance', 'javascript', 40)
     await submitForTest('add-up', 'csharp', 100)
+    await submitForTest('top-spenders', 'csharp', 100)
+    await setSetting('preferredLanguage', 'javascript')
     const { wrapper } = await mountCatalogue()
     expect(wrapper.get('[data-testid=status-pair-sum]').text()).toBe('Solved')
     expect(wrapper.get('[data-testid=status-edit-distance]').text()).toBe('Best 40')
     expect(wrapper.get('[data-testid=status-add-up]').text()).toBe('Not started')
-    expect(wrapper.get('[data-testid=catalogue-summary]').text()).toContain('Solved in JavaScript1/4')
+    // Out of the challenges that offer JavaScript: a C#-only solve shows on its row but doesn't count.
+    expect(wrapper.get('[data-testid=status-top-spenders]').text()).toBe('Solved')
+    expect(wrapper.get('[data-testid=catalogue-summary]').text()).toContain('Solved in JavaScript1/3')
+
+    await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
+    expect(wrapper.get('[data-testid=catalogue-summary]').text()).toContain('Solved in C#2/4')
+  })
+
+  it('keeps the search, filters and scroll for Back to challenges', async () => {
+    const { wrapper, router } = await mountCatalogue('/challenges?q=pair&difficulty=easy')
+    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=easy')
+    scrollTo(0, 240)
+    dispatchEvent(new Event('scroll'))
+    await router.push('/solve/pair-sum/javascript')
+    scrollTo(0, 0) // the router's scroll to the top of the next page
+    dispatchEvent(new Event('scroll'))
+    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=easy')
+    wrapper.unmount()
+
+    const back = await mountCatalogue(catalogueLink.value)
+    expect(titles(back.wrapper)).toEqual(['Pair sum'])
+    await vi.waitFor(() => expect(scrollY).toBe(240))
   })
 })

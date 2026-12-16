@@ -5,6 +5,7 @@ import type { IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { formatDuration } from '../workspace/activity.ts'
 import HelpTags from './HelpTags.vue'
+import { catalogueLink } from '../shell/catalogueLink.ts'
 
 defineProps<{
   completion: Completion
@@ -52,7 +53,7 @@ defineEmits<{ compare: [] }>()
       </RouterLink>
       <template v-else>
         <span>That was the last challenge in {{ languageName }}.</span>
-        <RouterLink to="/challenges" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
+        <RouterLink :to="catalogueLink" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
       </template>
       <RouterLink v-for="l in otherLanguages" :key="l" :to="`/solve/${challengeId}/${l}`" class="button" :data-testid="`try-${l}`">
         Try it in {{ LANGUAGE_NAMES[l] }}

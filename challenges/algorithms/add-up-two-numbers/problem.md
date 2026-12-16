@@ -7,4 +7,4 @@ A first warm-up to learn how the site works. Return a + b.
 
 Both a and b are whole numbers from −1,000,000 to 1,000,000 inclusive, so the sum always fits in a 32-bit integer.
 
-How to try it: write the body of the function in the editor, then press Run examples to check it against the two examples above. When they pass, press Submit to run the full set of tests and get a score.
+How to try it: write the body of the function in the editor, then press Run tests. Every run checks the two examples above and some more tests you can't see, and gives your code a score. Fix whatever fails, then run again.

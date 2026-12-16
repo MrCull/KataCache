@@ -1,6 +1,6 @@
 import type { ChallengeMeta, Language } from './challenge.ts'
 import { classStarter } from './classes.ts'
-import { queryModel } from './query.ts'
+import { queryDtoColumns, queryModel } from './query.ts'
 import { csType, parseType, placeholderValue, tsType, type ValueType } from './types.ts'
 
 
@@ -65,10 +65,14 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
     // Query labs are C# only (validateMeta enforces it), so every language gets the C# starter.
     // LINQ's IQueryable operators live in System.Linq. The placeholder is a real EF Core query,
     // one row per row of the model's first table, so the first run shows its SQL and rows.
+    // The row is an object initialiser naming every field, so the learner sees how to build
+    // the result type, but each field is a blank value, which gives none of the query away.
     const { name, model, returns } = meta.entry
     const { context, schema } = queryModel(model)
+    const fields = queryDtoColumns(model, returns).map((c) => `${c.name} = ${c.type === 'string' ? '""' : '0'}`)
+    const row = `new ${returns} { ${fields.join(', ')} }`
     const header = `using System;\nusing System.Linq;\n\npublic IQueryable<${returns}> ${pascal(name)}(${context} db)`
-    return csStarter(header, `db.${schema.tables[0]!.set}.Select(row => new ${returns}())`, style)
+    return csStarter(header, `db.${schema.tables[0]!.set}.Select(row => ${row})`, style)
   }
   // A class has no function style: it's the same starter either way.
   if (meta.entry.kind === 'class') return classStarter(meta.entry, language)
