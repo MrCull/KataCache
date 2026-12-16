@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { siteConfig } from './config.ts'
 import { checkPersistence, persistence } from './storage/db.ts'
 import ThemeToggle from './components/ThemeToggle.vue'
 import QuickSearch from './shell/QuickSearch.vue'
 import StreakBadge from './shell/StreakBadge.vue'
-import { lastOpened, loadLastOpened } from './shell/lastOpened.ts'
+import { continueTo, loadLastOpened, refreshResume } from './shell/lastOpened.ts'
 
 // Shows which build is running, so a stale cache is easy to spot.
 const version = `${siteConfig.build.slice(0, 7)} · ${siteConfig.builtAt.slice(0, 16).replace('T', ' ')} UTC`
@@ -16,6 +16,8 @@ onMounted(() => {
   void checkPersistence()
   void loadLastOpened()
 })
+// Continue follows the latest unfinished work, which changes as the learner edits and runs.
+watch(() => route.path, () => void refreshResume(), { immediate: true })
 </script>
 
 <template>
@@ -24,8 +26,8 @@ onMounted(() => {
     <RouterLink to="/challenges" class="brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-name">{{ siteConfig.displayName }}</span></RouterLink>
     <nav aria-label="Main">
       <RouterLink to="/challenges">Challenges</RouterLink>
-      <RouterLink v-if="lastOpened" :to="`/solve/${lastOpened.id}/${lastOpened.language}`" class="continue" data-testid="continue">
-        Continue: {{ lastOpened.title }}
+      <RouterLink v-if="continueTo" :to="`/solve/${continueTo.id}/${continueTo.language}`" class="continue" data-testid="continue">
+        Continue: {{ continueTo.title }}
       </RouterLink>
       <RouterLink to="/progress">Progress</RouterLink>
     </nav>

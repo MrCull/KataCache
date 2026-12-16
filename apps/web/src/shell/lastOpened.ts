@@ -1,18 +1,25 @@
 /**
- * The challenge the learner opened last, for the top bar's "Continue" link.
- * Kept in the settings store as "<id>/<language>" (settings hold only short
- * values, so backups carry it as is); the title comes from the catalogue.
+ * Where the top bar's "Continue" link goes: the most recently touched unfinished
+ * work (docs/decisions/2026-12-16-resume-state.md), or else the challenge the
+ * learner opened last. The last opened one is kept in the settings store as
+ * "<id>/<language>" (settings hold only short values, so backups carry it as
+ * is); titles come from the catalogue.
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { LANGUAGES, type Language } from '@practice/judge'
 import { loadIndex } from '../content/catalogue.ts'
-import { getSetting, setSetting } from '../storage/db.ts'
+import { allRecords, getSetting, setSetting } from '../storage/db.ts'
+import { yourWork } from '../workspace/yourWork.ts'
 
 export type LastOpened = { id: string; language: Language; title: string }
 
 const KEY = 'lastOpened'
 
 export const lastOpened = ref<LastOpened | null>(null)
+/** The most recently touched unfinished work, once loaded. */
+export const resume = ref<LastOpened | null>(null)
+/** The Continue link's target. */
+export const continueTo = computed(() => resume.value ?? lastOpened.value)
 
 /** Storage is outside the app's control: accept only "<kebab-id>/<language>". */
 export function parseLastOpened(value: unknown): { id: string; language: Language } | null {
@@ -28,6 +35,17 @@ export async function loadLastOpened(): Promise<void> {
   const entry = (await loadIndex().catch(() => null))?.challenges.find((c) => c.id === saved.id && c.languages.includes(saved.language))
   // A challenge that was removed or lost that language gets no link.
   if (entry && !lastOpened.value) lastOpened.value = { ...saved, title: entry.title }
+}
+
+/** Works out the unfinished work to resume, from storage. Cheap enough to call on each navigation. */
+export async function refreshResume(): Promise<void> {
+  try {
+    const [index, records] = await Promise.all([loadIndex(), allRecords()])
+    const item = yourWork(index.challenges, records.progress, records.drafts, records.attempts).resume
+    resume.value = item ? { id: item.entry.id, language: item.language, title: item.entry.title } : null
+  } catch {
+    resume.value = null
+  }
 }
 
 export async function rememberOpened(next: LastOpened): Promise<void> {

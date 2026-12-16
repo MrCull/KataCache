@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
 import type { RunState } from '../workspace/useRun.ts'
+import type { Attempt } from '../storage/db.ts'
 import CallTable from './CallTable.vue'
 import DatasetTables from './query/DatasetTables.vue'
 import ResultRows from './query/ResultRows.vue'
@@ -22,6 +23,12 @@ const props = defineProps<{
   source: string
   banned: readonly string[]
   examples: readonly string[]
+  /**
+   * Before this visit's first run: the saved outcome of the last run, shown as a
+   * compact summary (docs/decisions/2026-12-16-resume-state.md). `best` counts only
+   * runs that reached the tests; `changed` is true when the code differs from that run's.
+   */
+  lastRun?: { attempt: Attempt; best: number | null; changed: boolean } | null
 }>()
 const emit = defineEmits<{ reveal: [line: number, column: number]; addUsing: [namespace: string] }>()
 
@@ -67,7 +74,24 @@ const show = (v: unknown) => JSON.stringify(v)
       These results are for an earlier edit.
     </p>
 
-    <p v-if="state.kind === 'idle'" class="muted">Run the tests to check your code. Every run of your own code is scored and saved.</p>
+    <div v-if="state.kind === 'idle' && lastRun" class="last-run" data-testid="last-run">
+      <p class="summary" data-testid="last-run-summary">
+        <strong v-if="lastRun.best === 100" class="status-ok">✓ Solved</strong>
+        <template v-if="lastRun.best === 100"> · </template>
+        <template v-if="lastRun.attempt.outcome === 'compile-error'">Your last run didn't compile</template>
+        <template v-else>Last run {{ lastRun.attempt.passed }}/{{ lastRun.attempt.total }}</template>
+        <template v-if="lastRun.best !== null && lastRun.best !== 100"> · Best {{ lastRun.best }}</template>
+      </p>
+      <p v-if="lastRun.changed" class="changed" data-testid="last-run-changed">Code changed since your last run.</p>
+      <ol v-if="lastRun.attempt.cases.length" class="ticks" aria-label="Tests in your last run">
+        <li v-for="c in lastRun.attempt.cases" :key="c.caseId" :class="c.verdict === 'passed' ? 'status-ok' : 'status-bad'">
+          {{ c.verdict === 'passed' ? '✓' : '✗' }} <code>{{ c.caseId }}</code><span class="visually-hidden">{{ c.verdict === 'passed' ? ' passed' : ' failed' }}</span>
+        </li>
+      </ol>
+      <slot name="resume" />
+      <p class="muted">Run the tests to see each case in full.</p>
+    </div>
+    <p v-else-if="state.kind === 'idle'" class="muted">Run the tests to check your code. Every run of your own code is scored and saved.</p>
     <p v-else-if="state.kind === 'preparing'" role="status">Starting the runner…</p>
     <p v-else-if="state.kind === 'compiling' && state.coldStart" role="status" data-testid="loading-csharp">
       Preparing C#…
@@ -187,6 +211,24 @@ const show = (v: unknown) => JSON.stringify(v)
 </template>
 
 <style scoped>
+.last-run .summary {
+  margin: 0 0 0.4rem;
+}
+.changed {
+  margin: 0 0 0.4rem;
+  padding: 0.2rem 0.5rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
 .results h2 {
   font-size: 1.1rem;
   margin: 0 0 0.5rem;
