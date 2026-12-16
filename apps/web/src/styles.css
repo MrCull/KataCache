@@ -170,6 +170,9 @@ main {
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
+.site-footer a {
+  color: inherit;
+}
 main:focus {
   outline: none;
 }
@@ -251,8 +254,7 @@ textarea {
   .site-header {
     gap: 0.75rem;
   }
-  .site-header nav a.continue,
-  .site-header nav a.diagnostics {
+  .site-header nav a.continue {
     display: none;
   }
   /* The mark alone, with the name kept for screen readers. */

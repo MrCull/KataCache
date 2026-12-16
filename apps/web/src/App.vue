@@ -28,7 +28,6 @@ onMounted(() => {
         Continue: {{ lastOpened.title }}
       </RouterLink>
       <RouterLink to="/progress">Progress</RouterLink>
-      <RouterLink to="/diagnostics" class="diagnostics">Diagnostics</RouterLink>
     </nav>
     <div class="header-tools">
       <StreakBadge />
@@ -43,5 +42,9 @@ onMounted(() => {
   <p v-if="persistence === 'refused' && route.name !== 'progress'" class="storage-warning" data-testid="storage-warning">
     This browser may clear your saved work. <RouterLink to="/progress">Back it up</RouterLink>
   </p>
-  <footer class="site-footer" data-testid="build-version" :title="`Build ${siteConfig.build}, built ${siteConfig.builtAt}`">{{ version }}</footer>
+  <!-- Diagnostics help when something breaks; they aren't a learner's next step, so they live down here, not in the main nav. -->
+  <footer class="site-footer">
+    <span data-testid="build-version" :title="`Build ${siteConfig.build}, built ${siteConfig.builtAt}`">{{ version }}</span>
+    · <RouterLink to="/diagnostics" data-testid="diagnostics-link">Diagnostics</RouterLink>
+  </footer>
 </template>

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, shallowRef } from 'vue'
+import { loadIndex, type IndexEntry } from '../content/catalogue.ts'
+import { LANGUAGE_NAMES } from '../content/languages.ts'
+import { yourWork, type WorkItem } from '../workspace/yourWork.ts'
+import ChallengeIcon from '../components/ChallengeIcon.vue'
 import { siteConfig } from '../config.ts'
 import { buildBackup, isEmptyPlan, parseBackup, planImport, type MergePlan } from '../storage/backup.ts'
 import { allRecords, importRecords, persistence, requestPersistence, storageAvailable } from '../storage/db.ts'
@@ -10,11 +14,20 @@ const solved = ref<number | null>(null)
 const saving = ref(true)
 const message = ref<{ ok: boolean; text: string } | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+/** The catalogue, for titles and links. Without it the page still offers backups. */
+let catalogue: Promise<IndexEntry[]> | null = null
+const work = shallowRef<{ inProgress: WorkItem[]; solved: WorkItem[] } | null>(null)
 
 async function count() {
   const records = await allRecords()
   saving.value = storageAvailable
   solved.value = new Set(records.progress.filter((p) => p.best === 100).map((p) => p.challengeId)).size
+  catalogue ??= loadIndex().then((index) => index.challenges)
+  try {
+    work.value = yourWork(await catalogue, records.progress, records.drafts)
+  } catch {
+    work.value = null
+  }
   await refreshStreak()
 }
 
@@ -70,11 +83,33 @@ async function importProgress(event: Event) {
     <template v-if="solved !== null">
       You've solved {{ solved }} challenge{{ solved === 1 ? '' : 's' }}<template v-if="dayStreak">, and you're on a {{ dayStreak }}-day streak</template>.
     </template>
-    Your code and progress are saved in this browser only, on this device.
   </p>
 
-  <section class="card" aria-labelledby="keep-heading">
-    <h2 id="keep-heading">Keeping your work</h2>
+  <!-- What you've done comes first, with a way back into each challenge (docs/decisions/2026-12-16-catalogue-and-progress-hierarchy.md). -->
+  <template v-if="work">
+    <section
+v-for="list in [
+      { id: 'in-progress', title: 'In progress', items: work.inProgress },
+      { id: 'solved', title: 'Solved', items: work.solved },
+    ].filter((l) => l.items.length)" :key="list.id" class="work" :aria-labelledby="`${list.id}-heading`" :data-testid="list.id">
+      <h2 :id="`${list.id}-heading`">{{ list.title }} <span class="n">{{ list.items.length }}</span></h2>
+      <ul>
+        <li v-for="i in list.items" :key="`${i.entry.id}/${i.language}`">
+          <ChallengeIcon :icon="i.entry.icon" :topic="i.entry.topics[0]" />
+          <RouterLink :to="`/solve/${i.entry.id}/${i.language}`" class="name">{{ i.entry.title }}</RouterLink>
+          <span class="lang">{{ LANGUAGE_NAMES[i.language] }}</span>
+          <span class="state" :class="{ 'status-ok': i.best === 100 }">{{ i.best === 100 ? 'Solved' : `Best ${i.best}` }}</span>
+        </li>
+      </ul>
+    </section>
+    <p v-if="!work.inProgress.length && !work.solved.length" class="empty" data-testid="no-work">
+      Nothing yet. <RouterLink to="/challenges">Pick a challenge</RouterLink> and run your code: it shows up here.
+    </p>
+  </template>
+
+  <section class="backup" aria-labelledby="keep-heading">
+    <h2 id="keep-heading">Backup &amp; restore</h2>
+    <p class="muted">Your code and progress are saved in this browser only, on this device.</p>
     <p v-if="!saving" class="status-bad" role="alert" data-testid="storage-status">
       This browser isn't letting the site save, so your work lasts only until you close the tab. Export it before you go.
     </p>
@@ -82,10 +117,10 @@ async function importProgress(event: Event) {
     <p v-else-if="persistence === 'refused'" class="status-bad" data-testid="storage-status">
       This browser may clear your work, for example Safari after 7 days without a visit, or when space runs low. Export a backup now and then.
     </p>
-    <p v-else data-testid="storage-status">Clearing this site's data in your browser deletes your work, so export a backup now and then.</p>
-    <p>A backup is a small file. Import it here, or in another browser or on another device, to get your work back.</p>
+    <p v-else class="muted" data-testid="storage-status">Clearing this site's data in your browser deletes your work, so export a backup now and then.</p>
+    <p class="muted">A backup is a small file. Import it here, or in another browser or on another device, to get your work back.</p>
     <div class="actions">
-      <button type="button" class="primary" data-testid="export-progress" @click="exportProgress">Export progress</button>
+      <button type="button" data-testid="export-progress" @click="exportProgress">Export progress</button>
       <button type="button" data-testid="import-progress" @click="fileInput?.click()">Import progress…</button>
       <input ref="fileInput" type="file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" data-testid="import-file" @change="importProgress" />
     </div>
@@ -94,22 +129,95 @@ async function importProgress(event: Event) {
 </template>
 
 <style scoped>
-.card {
+.work,
+.backup {
   max-width: 44rem;
+}
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  margin: 1.5rem 0 0.6rem;
+}
+.n {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.work ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.work li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto 5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+.work li + li {
+  border-top: 1px solid var(--border);
+}
+.work :deep(.challenge-icon) {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px;
+}
+.name {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.name:hover {
+  text-decoration: underline;
+}
+.lang,
+.muted {
+  color: var(--muted);
+}
+.lang {
+  font-size: 0.85rem;
+}
+.state {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: right;
+}
+/* Backups matter, but they aren't what this page is for: smaller and quieter. */
+.backup {
+  margin-top: 2.5rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.92rem;
+}
+.backup h2 {
+  font-size: 0.95rem;
+}
+.backup p {
+  margin: 0.4rem 0;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-.primary {
-  background: var(--accent);
-  color: var(--bg);
-  border-color: var(--accent);
+  margin-top: 0.75rem;
 }
 /* Reserve the line so a message never pushes anything around. */
 .message {
   min-height: 3em;
   margin-bottom: 0;
+}
+@media (max-width: 40rem) {
+  .work li {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+  }
+  .lang {
+    display: none;
+  }
 }
 </style>

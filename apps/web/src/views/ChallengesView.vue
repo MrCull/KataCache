@@ -49,6 +49,8 @@ const groupsEl = ref<HTMLElement>()
 // Search and difficulty live in the URL so Back and shared links restore them.
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
 const difficulty = computed(() => (typeof route.query.difficulty === 'string' ? route.query.difficulty : ''))
+/** The catalogue lists the language being practised; challenges in other languages only on request. */
+const allLanguages = computed(() => route.query.all === '1')
 
 function setQuery(key: string, value: string) {
   void router.replace({ query: { ...route.query, [key]: value || undefined } })
@@ -70,7 +72,9 @@ function onScroll() {
 addEventListener('scroll', onScroll, { passive: true })
 onBeforeUnmount(() => removeEventListener('scroll', onScroll))
 
-const results = computed(() => search(entries.value, q.value).filter((e) => !difficulty.value || e.difficulty === difficulty.value))
+/** The challenges on offer: in the language being practised, unless every language is asked for. */
+const listed = computed(() => (allLanguages.value ? entries.value : eligible.value))
+const results = computed(() => search(listed.value, q.value).filter((e) => !difficulty.value || e.difficulty === difficulty.value))
 /** In difficulty order, then by title, as the content build sorts them. */
 const groups = computed(() =>
   DIFFICULTIES.map((d) => ({ difficulty: d, entries: results.value.filter((e) => e.difficulty === d) })).filter((g) => g.entries.length),
@@ -222,20 +226,43 @@ onMounted(async () => {
         />
       </label>
       <SegmentedControl :model-value="difficulty" :options="DIFFICULTY_OPTIONS" label="Difficulty" @update:model-value="setQuery('difficulty', $event)" />
+      <label class="all-languages">
+        <input type="checkbox" :checked="allLanguages" data-testid="all-languages" @change="setQuery('all', ($event.target as HTMLInputElement).checked ? '1' : '')" />
+        Show all languages
+      </label>
       <SegmentedControl :model-value="view" :options="VIEWS" label="View" class="view-switch" @update:model-value="setView" />
     </div>
 
     <p v-if="loading" role="status">Loading challenges…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <template v-else>
-      <p role="status" class="count">{{ results.length }} of {{ entries.length }} challenges</p>
+      <p role="status" class="count" data-testid="catalogue-count">
+        {{ results.length }} of {{ listed.length }} challenges<template v-if="!allLanguages"> in {{ LANGUAGE_NAMES[practising] }}</template>
+      </p>
       <div v-if="results.length === 0" class="empty">
         <p>No challenges match these filters.</p>
         <button type="button" @click="router.replace({ query: {} })">Clear filters</button>
       </div>
       <div v-else ref="groupsEl" class="groups" data-testid="catalogue" @pointermove="spotlight">
         <section v-for="g in groups" :key="g.difficulty" class="group" :aria-labelledby="`group-${g.difficulty}`">
-          <h2 :id="`group-${g.difficulty}`">{{ DIFFICULTY_LABELS[g.difficulty][1] }} <span class="n">{{ g.entries.length }}</span></h2>
+          <h2 :id="`group-${g.difficulty}`">
+            <!-- The group says the difficulty once, so its rows don't repeat it. -->
+            <span class="level" :data-d="g.difficulty" aria-hidden="true">
+              <svg viewBox="0 0 14 12">
+                <rect
+                  v-for="i in 3"
+                  :key="i"
+                  :x="(i - 1) * 5"
+                  :y="8 - (i - 1) * 4"
+                  width="3.2"
+                  :height="4 + (i - 1) * 4"
+                  rx="1"
+                  :class="{ on: i <= { 'warm-up': 1, easy: 1, medium: 2, hard: 3 }[g.difficulty] }"
+                />
+              </svg>
+            </span>
+            {{ DIFFICULTY_LABELS[g.difficulty][1] }} <span class="n">{{ g.entries.length }}</span>
+          </h2>
           <ul class="list">
             <li v-for="e in g.entries" :key="e.id" :data-flip="e.id" class="item">
               <div class="row" :data-testid="`challenge-${e.id}`">
@@ -249,27 +276,13 @@ onMounted(async () => {
                   <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
                   <span v-for="t in e.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="t" class="tag">{{ t.replaceAll('-', ' ') }}</span>
                 </span>
-                <span class="level" :data-d="e.difficulty">
-                  <svg viewBox="0 0 14 12" aria-hidden="true">
-                    <rect
-                      v-for="i in 3"
-                      :key="i"
-                      :x="(i - 1) * 5"
-                      :y="8 - (i - 1) * 4"
-                      width="3.2"
-                      :height="4 + (i - 1) * 4"
-                      rx="1"
-                      :class="{ on: i <= { 'warm-up': 1, easy: 1, medium: 2, hard: 3 }[e.difficulty] }"
-                    />
-                  </svg>
-                  {{ DIFFICULTY_LABELS[e.difficulty][0] }}
-                </span>
                 <span class="state" :data-s="status(e).kind" :data-testid="`status-${e.id}`">
                   <template v-if="status(e).kind === 'solved'">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Solved
                   </template>
                   <template v-else-if="status(e).kind === 'tried'">Best {{ status(e).best }}</template>
-                  <template v-else><i class="dot" aria-hidden="true"></i>Not started</template>
+                  <!-- Not started is the usual case: said to screen readers, quiet on screen, so Solved and Best stand out. -->
+                  <span v-else class="visually-hidden">Not started</span>
                 </span>
               </div>
             </li>
@@ -422,6 +435,18 @@ h1 {
   width: 100%;
   font-size: 1rem;
 }
+.all-languages {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.all-languages input {
+  accent-color: var(--text);
+  margin: 0;
+}
 .view-switch {
   margin-left: auto;
 }
@@ -510,8 +535,9 @@ h1 {
   white-space: nowrap;
 }
 .tag.only {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
 }
 .level,
 .state {
@@ -533,14 +559,23 @@ h1 {
   fill: var(--ok);
 }
 .level rect.on {
-  fill: var(--accent-bright);
+  fill: var(--text);
 }
+.group h2 .level {
+  margin-right: 0.1rem;
+}
+/* Only progress shows: Solved in green, a best score in plain text. Orange is kept for the main action. */
 .state[data-s='solved'] {
   color: var(--ok);
   font-weight: 600;
 }
 .state[data-s='tried'] {
-  color: var(--accent);
+  justify-self: start;
+  color: var(--text);
+  font-weight: 600;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-2);
 }
 .state svg {
   width: 1rem;
@@ -550,13 +585,6 @@ h1 {
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
-  margin: 0 0.2rem;
 }
 
 /* The pointer's light: a soft glow inside the card and a brighter edge. */
@@ -572,12 +600,12 @@ h1 {
 }
 .row::before {
   inset: 0;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 90, 54, 0.08), transparent 70%);
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--text) 5%, transparent), transparent 70%);
 }
 .row::after {
   inset: -1px;
   padding: 1px;
-  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 0), rgba(255, 90, 54, 0.75), transparent 70%);
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 0), color-mix(in srgb, var(--text) 45%, transparent), transparent 70%);
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
@@ -588,22 +616,31 @@ h1 {
   opacity: 1;
 }
 
-/* List view: one panel, a row per challenge. */
+/* List view: flat rows divided by hairlines, so the icons carry the colour. */
 [data-layout='list'] .list {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 6px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+}
+[data-layout='list'] .item + .item {
+  border-top: 1px solid var(--border);
 }
 [data-layout='list'] .row {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto 6rem 7.5rem;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto 6.5rem;
   align-items: center;
   gap: 0.9rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: 14px;
+  padding: 0.6rem 0.85rem;
   transition: background-color 0.15s;
+}
+[data-layout='list'] .item:first-child .row {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+[data-layout='list'] .item:last-child .row {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+[data-layout='list'] .item:only-child .row {
+  border-radius: var(--radius);
 }
 [data-layout='list'] .row:hover {
   background: var(--surface-2);
@@ -628,7 +665,7 @@ h1 {
 [data-layout='cards'] .row {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-areas: 'i i' 't t' 'p p' 'l s';
+  grid-template-areas: 'i i' 't t' 'p s';
   grid-template-rows: auto auto 1fr auto;
   align-items: start;
   gap: 0.6rem;
@@ -666,12 +703,10 @@ h1 {
 [data-layout='cards'] .topics {
   align-self: start;
 }
-[data-layout='cards'] .level {
-  grid-area: l;
-}
 [data-layout='cards'] .state {
   grid-area: s;
   justify-self: end;
+  align-self: end;
 }
 .challenge-icon {
   transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -690,8 +725,7 @@ h1 {
   [data-layout='list'] .row {
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   }
-  [data-layout='list'] .topics,
-  [data-layout='list'] .level {
+  [data-layout='list'] .topics {
     display: none;
   }
   [data-layout='cards'] .list {
@@ -704,8 +738,7 @@ h1 {
     grid-template-rows: auto 1fr auto;
     padding: 0.9rem;
   }
-  [data-layout='cards'] .topics,
-  [data-layout='cards'] .level {
+  [data-layout='cards'] .topics {
     display: none;
   }
   [data-layout='cards'] .state {

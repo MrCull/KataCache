@@ -3,7 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it, vi } from 'vitest'
 import { saveDraft } from '../storage/db.ts'
-import { submitForTest } from '../test/harness.ts'
+import { entry, serveCatalogue, submitForTest, testRouter } from '../test/harness.ts'
 import ProgressView from './ProgressView.vue'
 
 /** Picks this file in the hidden file input, as the learner would. */
@@ -25,7 +25,8 @@ describe('progress', () => {
     await saveDraft({ challengeId: 'pair-sum', revision: 1, language: 'javascript', source: 'export function pairSum() {}', editedUtc: new Date().toISOString() })
     let blob: Blob | undefined
     vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: (b: Blob) => ((blob = b), 'blob:backup'), revokeObjectURL() {} }))
-    const here = mount(ProgressView)
+    serveCatalogue([entry('pair-sum', 'Pair sum')])
+    const here = mount(ProgressView, { global: { plugins: [await testRouter('/progress')] } })
     await vi.waitFor(() => expect(summary(here)).toContain("You've solved 1 challenge, and you're on a 1-day streak."))
     await here.get('[data-testid=export-progress]').trigger('click')
     await vi.waitFor(() => expect(blob).toBeDefined())
@@ -38,8 +39,9 @@ describe('progress', () => {
     vi.stubGlobal('indexedDB', new IDBFactory())
     vi.resetModules()
     const { default: FreshProgressView } = await import('./ProgressView.vue')
-    const other = mount(FreshProgressView)
+    const other = mount(FreshProgressView, { global: { plugins: [await testRouter('/progress')] } })
     await vi.waitFor(() => expect(summary(other)).toContain("You've solved 0 challenges."))
+    await vi.waitFor(() => expect(other.find('[data-testid=no-work]').exists()).toBe(true))
 
     await choose(other, new File(['{"format":"other"}'], 'junk.json', { type: 'application/json' }))
     await vi.waitFor(() => expect(message(other)).toContain('damaged'))
@@ -51,11 +53,31 @@ describe('progress', () => {
     await vi.waitFor(() => expect(asked).toContain('Import 1 new solved challenge, 1 saved draft, 1 past submission?'))
     await vi.waitFor(() => expect(message(other)).toBe('Imported 1 new solved challenge, 1 saved draft, 1 past submission.'))
     await vi.waitFor(() => expect(summary(other)).toContain("You've solved 1 challenge, and you're on a 1-day streak."))
+    // The import shows up in the list, with a link back to the challenge.
+    await vi.waitFor(() => expect(other.find('[data-testid=solved] a').exists()).toBe(true))
 
     // Importing the same file again changes nothing.
     await choose(other, file)
     await vi.waitFor(() => expect(message(other)).toContain('Nothing to import'))
     const { getDraft } = await import('../storage/db.ts')
     expect((await getDraft(['pair-sum', 1, 'javascript']))?.source).toBe('export function pairSum() {}')
+  })
+  it('puts challenges in progress and solved first, with links back to them', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    vi.resetModules()
+    const harness = await import('../test/harness.ts')
+    await harness.submitForTest('pair-sum', 'javascript', 100)
+    await harness.submitForTest('edit-distance', 'csharp', 40)
+    harness.serveCatalogue([harness.entry('pair-sum', 'Pair sum'), harness.entry('edit-distance', 'Edit distance')])
+    const { default: View } = await import('./ProgressView.vue')
+    const w = mount(View, { global: { plugins: [await harness.testRouter('/progress')] } })
+    await vi.waitFor(() => expect(w.find('[data-testid=in-progress]').exists()).toBe(true))
+    const row = (id: string) => w.get(`[data-testid=${id}] li`)
+    expect(row('in-progress').text()).toBe('Edit distanceC#Best 40')
+    expect(row('in-progress').get('a').attributes('href')).toBe('/solve/edit-distance/csharp')
+    expect(row('solved').text()).toBe('Pair sumJavaScriptSolved')
+    // Backups come after, in their own smaller section.
+    expect(w.html().indexOf('data-testid="solved"')).toBeLessThan(w.html().indexOf('Backup &amp; restore'))
+    w.unmount()
   })
 })

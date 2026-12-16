@@ -53,10 +53,30 @@ describe('catalogue', () => {
     document.body.replaceChildren()
   })
 
-  it('groups challenges by difficulty', async () => {
-    const { wrapper } = await mountCatalogue()
+  it('groups challenges by difficulty, said once on the group', async () => {
+    const { wrapper } = await mountCatalogue('/challenges?all=1')
     expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Warm-ups 1', 'Easy 1', 'Medium 2'])
     expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
+    expect(wrapper.get('[data-testid=challenge-edit-distance]').text()).not.toContain('Medium')
+  })
+
+  it('lists the language you practise, and every language on request', async () => {
+    await setSetting('preferredLanguage', 'javascript')
+    const { wrapper, router } = await mountCatalogue()
+    expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance'])
+    expect(wrapper.get('[data-testid=catalogue-count]').text()).toBe('3 of 3 challenges in JavaScript')
+
+    await wrapper.get('[data-testid=all-languages]').setValue(true)
+    await flushPromises()
+    expect(router.currentRoute.value.query.all).toBe('1')
+    expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
+    expect(wrapper.get('[data-testid=catalogue-count]').text()).toBe('4 of 4 challenges')
+
+    await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
+    await wrapper.get('[data-testid=all-languages]').setValue(false)
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
+    expect(wrapper.get('[data-testid=catalogue-count]').text()).toBe('4 of 4 challenges in C#')
   })
 
   it('greets a first visit by asking for a language, once', async () => {
@@ -90,8 +110,8 @@ describe('catalogue', () => {
     expect(await getSetting('preferredLanguage')).toBe('typescript')
   })
 
-  it('keeps challenges that lack your language, says so, and opens them in one they offer', async () => {
-    const { wrapper } = await mountCatalogue()
+  it('with every language shown, keeps challenges that lack yours, says so, and opens them in one they offer', async () => {
+    const { wrapper } = await mountCatalogue('/challenges?all=1')
     const lab = wrapper.get('[data-testid=challenge-top-spenders]')
     expect(lab.text()).toContain('C# only')
     expect(href(wrapper, 'top-spenders')).toBe('/solve/top-spenders/csharp')
@@ -101,7 +121,7 @@ describe('catalogue', () => {
     const { wrapper, router } = await mountCatalogue('/challenges?q=two%20sum')
     expect(titles(wrapper)).toEqual(['Pair sum'])
 
-    await router.replace('/challenges?difficulty=medium')
+    await router.replace('/challenges?difficulty=medium&all=1')
     await flushPromises()
     expect(titles(wrapper)).toEqual(['Edit distance', 'Top spenders'])
 
@@ -114,11 +134,11 @@ describe('catalogue', () => {
     expect(wrapper.text()).toContain('No challenges match these filters.')
     await wrapper.get('.empty button').trigger('click')
     await flushPromises()
-    expect(titles(wrapper)).toHaveLength(4)
+    expect(titles(wrapper)).toHaveLength(3) // Clear filters goes back to your language only
   })
 
   it('switches between list and card views and remembers the choice', async () => {
-    const { wrapper } = await mountCatalogue()
+    const { wrapper } = await mountCatalogue('/challenges?all=1')
     const page = () => wrapper.get('.catalogue-page')
     expect(page().attributes('data-layout')).toBe('list')
 
@@ -139,7 +159,7 @@ describe('catalogue', () => {
     await submitForTest('add-up', 'csharp', 100)
     await submitForTest('top-spenders', 'csharp', 100)
     await setSetting('preferredLanguage', 'javascript')
-    const { wrapper } = await mountCatalogue()
+    const { wrapper } = await mountCatalogue('/challenges?all=1')
     expect(wrapper.get('[data-testid=status-pair-sum]').text()).toBe('Solved')
     expect(wrapper.get('[data-testid=status-edit-distance]').text()).toBe('Best 40')
     expect(wrapper.get('[data-testid=status-add-up]').text()).toBe('Not started')
