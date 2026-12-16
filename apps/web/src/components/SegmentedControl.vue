@@ -38,27 +38,29 @@ function onKey(event: KeyboardEvent, at: number) {
 .segmented {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
 }
 button {
-  height: 2rem;
+  height: 2.2rem;
+  flex: auto;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: 9px;
+  border-radius: 6px;
   background: none;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 550;
 }
 button:hover {
   color: var(--text);
+  background: var(--bg);
 }
 button[aria-checked='true'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 3px rgba(20, 20, 40, 0.12);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .icon-only {
   width: 2.2rem;
@@ -67,12 +69,18 @@ button[aria-checked='true'] {
   place-items: center;
 }
 svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.13rem;
+  height: 1.13rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+@media (max-width: 44rem) {
+  button {
+    font-size: clamp(0.73rem, 3.35vw, 0.9rem);
+    padding-inline: 0.2rem;
+  }
 }
 </style>

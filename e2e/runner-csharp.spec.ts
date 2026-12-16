@@ -67,6 +67,7 @@ test.describe('C# in the browser runner', () => {
   function request(id: string, source: string, runId: string) {
     const challenge = challenges.find((c) => c.meta.id === id)!
     const wrapped = csharpSolution(source)
+    const efCore = csharpNeedsEfCore(challenge.meta)
     return {
       challenge,
       message: {
@@ -77,8 +78,8 @@ test.describe('C# in the browser runner', () => {
         source: wrapped.text,
         ...runShape(challenge.meta),
         cases: challenge.cases.map((c) => ({ caseId: c.id, args: c.args })),
-        limits: { executionMs: 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
-        csharp: { harness: csharpHarness(challenge.meta), lineOffset: wrapped.lineOffset, ...(csharpNeedsEfCore(challenge.meta) ? { efCore: true } : {}) },
+        limits: { executionMs: efCore ? 15_000 : 5_000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },
+        csharp: { harness: csharpHarness(challenge.meta), lineOffset: wrapped.lineOffset, ...(efCore ? { efCore: true } : {}) },
       },
     }
   }
@@ -189,6 +190,11 @@ test.describe('C# in the browser runner', () => {
         csharp: { harness, lineOffset: wrapped.lineOffset, efCore: true },
       })
       expect(events.at(-1)!.kind, JSON.stringify(events.at(-1))).toBe('runComplete')
+      const stages = events.filter((event) => event.kind === 'runStage').map((event) => event.stage)
+      // Only a cold query run needs the runtime and both sets of libraries.
+      expect(stages).toEqual(runId === 'ef-good'
+        ? ['runtime', 'references', 'ef-core', 'compiling', 'testing']
+        : ['compiling', 'testing'])
       return events.find((e) => e.kind === 'caseResult')!
     }
 

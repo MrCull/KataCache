@@ -5,6 +5,7 @@ import { theme } from '../theme.ts'
 
 const props = defineProps<{
   modelUri: string
+  wrapLines: boolean
   language: 'csharp' | 'javascript' | 'typescript'
   value: string
   declarations: string
@@ -36,6 +37,7 @@ onMounted(async () => {
     analysis.value = 'off'
     return
   }
+  if (!container.value) return
   const { monaco, themeFor, setHelperDeclarations, setBannedNamespaces } = api
   setHelperDeclarations(props.declarations)
   setBannedNamespaces(props.bannedNamespaces)
@@ -48,7 +50,14 @@ onMounted(async () => {
     fontFamily: "'Geist Mono Variable', ui-monospace, Menlo, Consolas, monospace",
     automaticLayout: true,
     minimap: { enabled: false },
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 22,
+    padding: { top: 10, bottom: 10 },
+    lineNumbersMinChars: 3,
+    scrollBeyondLastColumn: 3,
+    overviewRulerBorder: false,
+    wordWrap: props.wrapLines ? 'on' : 'off',
+    wrappingIndent: 'indent',
     tabSize: props.language === 'csharp' ? 4 : 2,
     // C# suggestions come from Roslyn; words from the file would only add noise.
     wordBasedSuggestions: props.language === 'csharp' ? 'off' : 'currentDocument',
@@ -81,6 +90,8 @@ watch(
     }
   },
 )
+
+watch(() => props.wrapLines, (wrap) => editor.value?.updateOptions({ wordWrap: wrap ? 'on' : 'off' }))
 
 // The editor follows the site theme.
 watch(theme, (next) => api?.monaco.editor.setTheme(api.themeFor(next)))
@@ -127,8 +138,6 @@ defineExpose({
   position: relative;
   height: 100%;
   min-height: 18rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   overflow: hidden;
 }
 .editor-surface {

@@ -25,7 +25,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 3c.5 3-2.5 4.5-2.5 8a2.5 2.5 0 0 0 5 0c0-1-.5-2-1-2.5 2 .5 4.5 3 4.5 6.5A6 6 0 0 1 6 15c0-5 6-7 6-12Z" />
     </svg>
-    <span aria-hidden="true">{{ dayStreak }}</span>
+    <span aria-hidden="true">{{ dayStreak }}<span class="days"> day{{ dayStreak === 1 ? '' : 's' }}</span></span>
   </span>
 </template>
 
@@ -33,24 +33,24 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 .streak {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  height: 2.25rem;
-  padding: 0 0.75rem 0 0.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  gap: 0.35rem;
   color: var(--muted);
-  font-weight: 650;
+  font-weight: 560;
+  font-size: 0.92rem;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.streak.live {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent-bright) 40%, var(--border));
-}
 svg {
-  width: 1rem;
-  height: 1rem;
-  fill: currentColor;
-  opacity: 0.9;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: #f78d3e;
+}
+.live {
+  color: var(--text);
+}
+@media (max-width: 44rem) {
+  .days {
+    display: none;
+  }
 }
 </style>

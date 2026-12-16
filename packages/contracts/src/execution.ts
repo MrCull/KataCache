@@ -62,6 +62,14 @@ export type CaseResultMessage = {
   durationMs: number
 }
 
+/** Informational only. Only case results are used to grade a run. */
+export type RunStageMessage = {
+  kind: 'runStage'
+  protocolVersion: number
+  runId: string
+  stage: 'runtime' | 'references' | 'ef-core' | 'compiling' | 'testing'
+}
+
 export type RunEndMessage =
   | { kind: 'runComplete'; protocolVersion: number; runId: string }
   | { kind: 'cancelled'; protocolVersion: number; runId: string }
@@ -161,10 +169,16 @@ const OUTCOMES: CaseOutcomeKind[] = ['returned', 'threw', 'timeout', 'memory', '
 const FAILURES: RunFailure[] = ['busy', 'invalid-request', 'infrastructure', 'watchdog']
 
 /** Validates messages coming back from the runner (or its worker). */
-export function parseExecutionEvent(value: unknown): CaseResultMessage | RunEndMessage | null {
+export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStageMessage | RunEndMessage | null {
   if (!isRec(value) || value.protocolVersion !== PROTOCOL_VERSION || !isId(value.runId)) return null
   const base = { protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   switch (value.kind) {
+    case 'runStage': {
+      if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'stage'])) return null
+      const stage = value.stage
+      if (stage !== 'runtime' && stage !== 'references' && stage !== 'ef-core' && stage !== 'compiling' && stage !== 'testing') return null
+      return { kind: 'runStage', ...base, stage }
+    }
     case 'runComplete':
     case 'cancelled':
       return hasOnly(value, ['kind', 'protocolVersion', 'runId']) ? { kind: value.kind, ...base } : null

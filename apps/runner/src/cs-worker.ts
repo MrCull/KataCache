@@ -6,7 +6,7 @@
  * terminates it on Stop, a timeout or a failure, which is the only way to stop
  * a .NET call that never returns.
  */
-import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage } from '@practice/contracts'
+import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type RunStageMessage } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -20,13 +20,16 @@ type Exports = {
 
 const base = new URL('/dotnet/', self.location.origin)
 
-let runtime: Promise<Exports> | null = null
-let efCore: Promise<void> | null = null
+let runtime: Exports | null = null
+let hasEfCore = false
 
-async function addReferences(exports: Exports, list: string) {
+async function references(list: string) {
   const names = (await (await fetch(new URL(`refs/${list}`, base))).json()) as string[]
-  const images = await Promise.all(names.map(async (n) => new Uint8Array(await (await fetch(new URL(`refs/${n}`, base))).arrayBuffer())))
-  for (const image of images) exports.CSharpRunner.AddReference(image)
+  return Promise.all(names.map(async (name) => {
+    const response = await fetch(new URL(`refs/${name}`, base))
+    if (!response.ok) throw new Error(`Failed to load ${name}`)
+    return new Uint8Array(await response.arrayBuffer())
+  }))
 }
 
 async function loadRuntime(): Promise<Exports> {
@@ -34,29 +37,49 @@ async function loadRuntime(): Promise<Exports> {
     dotnet: { create(): Promise<{ getAssemblyExports(name: string): Promise<Exports> }> }
   }
   const runtime = await dotnet.create()
-  const exports = await runtime.getAssemblyExports('CSharpRunner.dll')
-  await addReferences(exports, 'refs.json')
-  return exports
+  return runtime.getAssemblyExports('CSharpRunner.dll')
 }
 
 self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
   // The frame validated this request before handing it over.
   const request = event.data
-  const post = (m: CaseResultMessage | RunEndMessage) => self.postMessage(m)
+  const post = (m: CaseResultMessage | RunStageMessage | RunEndMessage) => self.postMessage(m)
   const fail = () => post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
+  const start = performance.now()
+  const log = (what: string) => console.info(`[cs-worker] ${what} at ${Math.round(performance.now() - start)} ms`)
+  const stage = (stage: RunStageMessage['stage']) => {
+    log(stage)
+    post({ kind: 'runStage', protocolVersion: PROTOCOL_VERSION, runId: request.runId, stage })
+  }
+  log(runtime ? 'reusing the loaded .NET' : 'loading .NET and references')
   let exports: Exports
-  const t0 = performance.now()
-  const stage = (what: string) => console.info(`[cs-worker] ${what} at ${Math.round(performance.now() - t0)} ms`)
-  stage(runtime ? 'reusing the loaded .NET' : 'loading .NET and references')
   try {
-    exports = await (runtime ??= loadRuntime())
-    // EF Core's assemblies are in the runtime already; only query labs need their references to compile against.
-    if (request.csharp!.efCore) await (efCore ??= addReferences(exports, 'efcore.json'))
+    // Only one run at a time per worker. Overlap independent downloads, then
+    // register the base libraries before EF. The frame drops a failed worker.
+    const needsEf = request.csharp!.efCore && !hasEfCore
+    if (!runtime) stage('runtime')
+    else if (needsEf) stage('ef-core')
+    const [loaded, libraries, efLibraries] = await Promise.all([
+      runtime ?? loadRuntime().then((loaded) => {
+        stage('references')
+        return loaded
+      }),
+      runtime ? [] : references('refs.json'),
+      needsEf ? references('efcore.json') : [],
+    ])
+    runtime = loaded
+    exports = loaded
+    for (const image of libraries) exports.CSharpRunner.AddReference(image)
+    if (needsEf) {
+      if (libraries.length) stage('ef-core')
+      for (const image of efLibraries) exports.CSharpRunner.AddReference(image)
+      hasEfCore = true
+    }
   } catch (e) {
     console.info(`[cs-worker] load failed: ${String(e)}`)
     return fail()
   }
-  stage('loaded; compiling')
+  stage('compiling')
 
   let compiled: { ok: boolean; diagnostics: { line: number; column: number; message: string; inLearner: boolean }[] }
   try {
@@ -77,7 +100,7 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
     return
   }
 
-  stage('compiled; running cases')
+  stage('testing')
   // The suite deadline starts after loading and compiling: downloads don't count.
   const deadline = Date.now() + request.limits.executionMs
   for (const testCase of request.cases) {

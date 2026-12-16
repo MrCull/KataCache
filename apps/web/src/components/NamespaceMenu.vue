@@ -49,6 +49,8 @@ summary {
   border-radius: var(--radius);
   padding: 0.25rem 0.6rem;
   list-style: none;
+  font-size: 0.87rem;
+  color: var(--muted);
 }
 summary::after {
   content: ' ▾';
@@ -58,7 +60,8 @@ ul {
   z-index: 5;
   top: calc(100% + 0.25rem);
   right: 0;
-  max-height: 60vh;
+  max-height: min(40vh, 18rem);
+  box-shadow: var(--shadow);
   overflow-y: auto;
   margin: 0;
   padding: 0.25rem;

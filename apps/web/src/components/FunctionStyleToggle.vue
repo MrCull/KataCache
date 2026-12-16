@@ -35,6 +35,10 @@ const current = computed(() => detectStyle(props.source, props.language, props.e
 }
 .styles button {
   border-radius: 0;
+  border-color: var(--border);
+  font-size: 0.82rem;
+  padding: 0.32rem 0.62rem;
+  color: var(--muted);
 }
 .styles button:first-child {
   border-radius: var(--radius) 0 0 var(--radius);
@@ -47,7 +51,8 @@ const current = computed(() => detectStyle(props.source, props.language, props.e
 }
 .styles button[aria-pressed='true'] {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
   font-weight: 600;
   position: relative;
 }

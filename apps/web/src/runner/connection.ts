@@ -6,10 +6,15 @@ import {
   type ExecuteRequest,
   type Pong,
   type RunEndMessage,
+  type RunStageMessage,
   type RunnerToApp,
 } from '@practice/contracts'
 
-type RunListener = { onCase: (m: CaseResultMessage) => void; resolve: (end: RunEndMessage) => void }
+type RunListener = {
+  onCase: (m: CaseResultMessage) => void
+  onStage: ((stage: RunStageMessage['stage']) => void) | undefined
+  resolve: (end: RunEndMessage) => void
+}
 
 export type RunnerStatus =
   | { state: 'connecting' }
@@ -113,7 +118,8 @@ export class RunnerConnection {
     if (!exec) return
     const listener = this.runs.get(exec.runId)
     if (!listener) return
-    if (exec.kind === 'caseResult') listener.onCase(exec)
+    if (exec.kind === 'runStage') listener.onStage?.(exec.stage)
+    else if (exec.kind === 'caseResult') listener.onCase(exec)
     else {
       this.runs.delete(exec.runId)
       listener.resolve(exec)
@@ -125,13 +131,13 @@ export class RunnerConnection {
   }
 
   /** Starts a run. Resolves with the run's terminal message. */
-  execute(request: Omit<ExecuteRequest, 'kind' | 'protocolVersion'>, onCase: (m: CaseResultMessage) => void) {
+  execute(request: Omit<ExecuteRequest, 'kind' | 'protocolVersion'>, onCase: (m: CaseResultMessage) => void, onStage?: RunListener['onStage']) {
     return new Promise<RunEndMessage>((resolve) => {
       if (!this.port) {
         resolve({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
         return
       }
-      this.runs.set(request.runId, { onCase, resolve })
+      this.runs.set(request.runId, { onCase, onStage, resolve })
       this.port.postMessage({ kind: 'execute', protocolVersion: PROTOCOL_VERSION, ...request } satisfies ExecuteRequest)
     })
   }

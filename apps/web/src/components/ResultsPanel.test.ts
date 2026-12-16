@@ -16,7 +16,7 @@ const verdict = (caseId: string, passed: boolean): CaseVerdict => ({
 })
 
 describe('results', () => {
-  it('lists the examples apart from the other tests, scores every run and opens the first failure', () => {
+  it('lists examples first, opens the first failure and can hide passing cases', async () => {
     // The pack lists a hidden case first: the examples still come first.
     const cases = [verdict('duplicates', false), verdict('basic', true), verdict('tie', false)]
     const w = mount(ResultsPanel, {
@@ -36,14 +36,24 @@ describe('results', () => {
     expect(w.findAll('h3').map((h) => h.text())).toEqual(['Examples', 'More tests'])
     expect(w.findAll('li').map((li) => li.attributes('data-testid'))).toEqual(['case-basic', 'case-tie', 'case-duplicates'])
     expect(w.findAll('details').map((d) => d.attributes('open') !== undefined)).toEqual([false, true, false])
+    await w.get('input[type=checkbox]').setValue(true)
+    expect(w.findAll('li').map((li) => li.attributes('data-testid'))).toEqual(['case-tie', 'case-duplicates'])
+    await w.setProps({ state: { kind: 'cancelled' } })
+    expect(w.find('input[type=checkbox]').exists()).toBe(false)
   })
 
   const props = { parameters: [], stale: false, source: '', banned: [], examples: ['basic'] }
 
-  it('says C# is being prepared on its first run, and only then, without promising how long', () => {
-    const status = (coldStart: boolean) => mount(ResultsPanel, { props: { ...props, state: { kind: 'compiling', coldStart } } }).get('[role=status]').text()
-    expect(status(true)).toBe('Preparing C#…')
-    expect(status(false)).toBe('Checking your code…')
+  it('reports runtime milestones, elapsed time and the actual test count', async () => {
+    const w = mount(ResultsPanel, { props: { ...props, csharp: true, state: { kind: 'compiling', stage: 'runtime' }, elapsed: 4 } })
+    expect(w.get('[role=status]').text()).toBe('Loading C# runtime…')
+    expect(w.text()).toContain('4s')
+    await w.setProps({ state: { kind: 'compiling', stage: 'compiling' } })
+    expect(w.get('[role=status]').text()).toBe('Compiling C#…')
+    await w.setProps({ state: { kind: 'running', done: 1, total: 10 } })
+    expect(w.get('[role=status]').text()).toBe('Running tests… 1 of 10')
+    await w.setProps({ state: { kind: 'cancelled' } })
+    expect(w.find('.timer').exists()).toBe(false)
   })
 
   it('leads a failed query lab case with why and the two results, then the SQL, with the dataset closed', async () => {

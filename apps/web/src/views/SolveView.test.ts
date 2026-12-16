@@ -52,6 +52,21 @@ describe('solve page', () => {
     ])
   })
 
+  it('saves a pending edit under the original language when switching immediately', async () => {
+    phone()
+    const w = await solve('pair-sum', 'javascript')
+    const editor = () => w.get('[data-testid=plain-editor]').element as HTMLTextAreaElement
+    const code = 'export function pairSum() { return [7, 8] }'
+    await w.get('[data-testid=plain-editor]').setValue(code)
+    await w.setProps({ language: 'typescript' })
+    await vi.waitFor(() => expect(editor().value).toContain('numbers: number[]'))
+    await w.setProps({ language: 'javascript' })
+    await vi.waitFor(() => expect(editor().value).toBe(code))
+    w.unmount()
+    const { deleteDraft } = await import('../storage/db.ts')
+    await deleteDraft(['pair-sum', content[0]!.pack.meta.revision, 'javascript'])
+  })
+
   it('on a phone, Add using writes the using into the plain editor', async () => {
     phone()
     const w = await solve('pair-sum', 'csharp')

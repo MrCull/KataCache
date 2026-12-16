@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
+import { runStatus } from '../workspace/runStatus.ts'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
 import CallTable from './CallTable.vue'
@@ -14,6 +15,9 @@ import QueryCompare from './query/QueryCompare.vue'
  */
 const props = defineProps<{
   state: RunState
+  testCount?: number
+  elapsed?: number
+  unchanged?: boolean
   parameters: Parameter[]
   query?: QueryEntry | undefined
   classEntry?: ClassEntry | undefined
@@ -54,6 +58,13 @@ const VERDICT_TEXT: Record<CaseVerdict['verdict'], string> = {
   'not-run': 'Not run',
 }
 
+const busyText = computed(() => {
+  const state = props.state
+  if (state.kind === 'running') return `Running tests… ${state.done} of ${state.total}`
+  if (state.kind === 'preparing' || state.kind === 'compiling') return runStatus(state)?.text
+  return null
+})
+
 const groups = computed(() => {
   if (props.state.kind !== 'complete') return []
   const cases = props.state.result.cases
@@ -69,6 +80,15 @@ const show = (v: unknown) => JSON.stringify(v)
 /** Query labs: the case View SQL opens, the first failure or else the first case. */
 const sqlCase = computed(() => (props.query ? (firstFailure.value ?? groups.value[0]?.cases[0]?.caseId ?? null) : null))
 const root = ref<HTMLElement | null>(null)
+const failuresOnly = ref(false)
+const visibleGroups = computed(() => {
+  if (!failuresOnly.value) return groups.value
+  return groups.value
+    .map((g) => ({ ...g, cases: g.cases.filter((c) => c.verdict !== 'passed') }))
+    .filter((g) => g.cases.length)
+})
+watch(() => props.state, () => { failuresOnly.value = false })
+
 /** The nearest ancestor that scrolls on its own, if any. */
 function scrollBox(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
@@ -89,15 +109,28 @@ async function viewSql(caseId: string) {
   const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
   // Wide screens: scroll Results in their own box, so the page and the editor stay put.
   const box = scrollBox(target)
-  if (box) box.scrollTo({ top: box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior })
-  else target.scrollIntoView({ block: 'start', behavior })
+  if (box) {
+    const header = root.value?.querySelector('header')?.offsetHeight ?? 0
+    box.scrollTo({ top: box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - header - 8, behavior })
+  } else target.scrollIntoView({ block: 'start', behavior })
   target.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
 }
 </script>
 
 <template>
   <section ref="root" class="results" aria-labelledby="results-heading">
-    <h2 id="results-heading">Results</h2>
+    <header>
+      <h2 id="results-heading">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7" /></svg>
+        Test results
+      </h2>
+      <span v-if="unchanged" id="run-hint" class="muted" data-testid="run-hint">Change your code to run again</span>
+      <span v-else-if="testCount && state.kind !== 'complete'" class="muted">{{ testCount }} test cases</span>
+      <label v-if="state.kind === 'complete' && firstFailure && state.result.passed" class="failure-filter">
+        <input v-model="failuresOnly" type="checkbox" /> Failures only
+      </label>
+      <slot name="tools" />
+    </header>
     <p v-if="stale && state.kind !== 'idle'" class="stale" data-testid="stale-results">
       These results are for an earlier edit.
     </p>
@@ -119,15 +152,31 @@ async function viewSql(caseId: string) {
       <slot name="resume" />
       <p class="muted">Run the tests to see each case in full.</p>
     </div>
-    <p v-else-if="state.kind === 'idle'" class="muted">Run the tests to check your code. Every run of your own code is scored and saved.</p>
-    <p v-else-if="state.kind === 'preparing'" role="status">Starting the runner…</p>
-    <p v-else-if="state.kind === 'compiling' && state.coldStart" role="status" data-testid="loading-csharp">
-      Preparing C#…
-    </p>
-    <p v-else-if="state.kind === 'compiling'" role="status">Checking your code…</p>
-    <p v-else-if="state.kind === 'running'" role="status">
-      Running tests… {{ state.done }} of {{ state.total }}
-    </p>
+    <div v-else-if="state.kind === 'idle'" class="placeholder">
+      <svg class="ready" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M16 10H10a4 4 0 0 0-4 4v22a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V14a4 4 0 0 0-4-4h-6" />
+        <rect x="16" y="6" width="16" height="8" rx="3" />
+        <path d="m17 27 5 5 10-11" />
+      </svg>
+      <strong>Ready to test your code</strong>
+      <p class="muted">Run tests to compare your output with the expected results.</p>
+    </div>
+    <div v-else-if="busyText" class="placeholder">
+      <div class="stage">
+        <span class="spinner" aria-hidden="true"></span>
+        <strong role="status" :data-testid="state.kind === 'compiling' && state.stage ? 'loading-csharp' : 'run-stage'">{{ busyText }}</strong>
+        <span class="timer" aria-hidden="true">{{ elapsed ?? 0 }}s</span>
+      </div>
+      <div class="meter" aria-hidden="true">
+        <span v-if="state.kind === 'running' && state.done" :style="{ width: (100 * state.done / state.total) + '%' }"></span>
+        <span v-else class="indeterminate"></span>
+      </div>
+      <p v-if="state.kind === 'running' && query && !state.done" class="muted">Running your query against the first SQLite dataset.</p>
+      <p v-else-if="csharp && state.kind === 'compiling' && state.stage !== 'compiling'" class="muted">
+        The first run loads .NET{{ query ? ' and EF Core' : '' }} in your browser. Later runs reuse it.
+      </p>
+      <p v-else-if="(elapsed ?? 0) >= 5" class="muted">You can stop this run and keep your code.</p>
+    </div>
     <p v-else-if="state.kind === 'cancelled'" role="status" data-testid="run-cancelled">
       Stopped. Your code is unchanged and nothing was scored.
     </p>
@@ -163,7 +212,7 @@ async function viewSql(caseId: string) {
       </p>
       <p v-if="state.unscored" class="muted" data-testid="starter-unscored">This is the starter code, so this run wasn't scored. Write your solution and run again.</p>
       <slot name="solved" />
-      <template v-for="g in groups" :key="g.label">
+      <template v-for="g in visibleGroups" :key="g.label">
       <h3 class="group">{{ g.label }}</h3>
       <ol class="cases">
         <li v-for="c in g.cases" :key="c.caseId" :data-testid="`case-${c.caseId}`" :data-case="c.caseId" class="case">
@@ -212,10 +261,10 @@ async function viewSql(caseId: string) {
                 <dd><code>{{ show(c.args[j]) }}</code></dd>
               </template>
               <dt>Expected</dt>
-              <dd><code data-testid="expected">{{ show(c.expected) }}</code></dd>
+              <dd class="expected"><code data-testid="expected">{{ show(c.expected) }}</code></dd>
               <template v-if="c.actual !== undefined">
                 <dt>Your result</dt>
-                <dd><code data-testid="actual">{{ show(c.actual) }}</code></dd>
+                <dd :class="{ mismatch: c.verdict !== 'passed' }"><code data-testid="actual">{{ show(c.actual) }}</code></dd>
               </template>
               <template v-if="c.detail">
                 <dt>Details</dt>
@@ -235,6 +284,135 @@ async function viewSql(caseId: string) {
 </template>
 
 <style scoped>
+.results {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 0 var(--panel-pad) 1rem;
+}
+header, h2, .stage {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--surface);
+  flex-wrap: wrap;
+  padding: 0.45rem var(--panel-pad);
+  min-height: 3rem;
+  margin: 0 calc(-1 * var(--panel-pad)) 0.65rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+.failure-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+.failure-filter input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.more {
+  scroll-margin-top: calc(var(--nav-height) + 1rem);
+}
+h2 {
+  font-size: 1rem;
+  font-weight: 630;
+  margin: 0 auto 0 0;
+  white-space: nowrap;
+}
+h2 .glyph {
+  color: var(--accent);
+}
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  align-items: center;
+  text-align: center;
+  padding: 0.5rem 0;
+  gap: 0.4rem;
+}
+.placeholder strong {
+  font-weight: 610;
+  font-size: 1.05rem;
+}
+.placeholder p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.ready {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.35rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.55rem;
+  border-radius: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.spinner {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+.timer {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.meter {
+  margin: 0.65rem 0;
+  width: min(24rem, 92%);
+  height: 0.36rem;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent-bright);
+  border-radius: inherit;
+}
+.indeterminate {
+  width: 35%;
+  animation: sweep 1.35s ease-in-out alternate infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes sweep {
+  to { transform: translateX(186%); }
+}
+.summary {
+  margin: 0;
+}
+.summary + .muted {
+  font-size: 0.9rem;
+  margin: 0.35rem 0 0;
+}
+.expected {
+  color: var(--ok);
+}
+.mismatch {
+  color: var(--bad);
+}
+
 .last-run .summary {
   margin: 0 0 0.4rem;
 }
@@ -247,15 +425,16 @@ async function viewSql(caseId: string) {
 .ticks {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
+  gap: 0.38rem;
   list-style: none;
   margin: 0 0 0.5rem;
   padding: 0;
   font-size: 0.85rem;
 }
-.results h2 {
-  font-size: 1.1rem;
-  margin: 0 0 0.5rem;
+.ticks li {
+  padding: 0.25rem 0.52rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 7%, var(--surface));
 }
 .muted {
   color: var(--muted);
@@ -264,6 +443,7 @@ async function viewSql(caseId: string) {
   background: var(--surface);
   border-left: 4px solid var(--accent);
   padding: 0.25rem 0.5rem;
+  margin-top: 0;
 }
 .group {
   font-size: 0.85rem;
@@ -278,16 +458,33 @@ async function viewSql(caseId: string) {
 }
 .cases li {
   border-top: 1px solid var(--border);
-  padding: 0.35rem 0;
+  padding: 0.55rem 0;
 }
 summary {
   cursor: pointer;
+  font-weight: 550;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+summary::marker {
+  color: var(--muted);
+}
+summary:hover {
+  color: var(--accent);
+}
+summary code {
+  font-size: 0.9rem;
+  font-weight: 450;
 }
 dl {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: 0.25rem 0.75rem;
   margin: 0.5rem 0 0.25rem 1.25rem;
+  background: var(--bg);
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  font-size: 0.93rem;
 }
 dt {
   color: var(--muted);
@@ -299,12 +496,14 @@ dd {
 .query {
   display: grid;
   gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0.5rem 0 0.25rem 1.25rem;
   min-width: 0;
 }
 .why {
   margin: 0;
   font-family: inherit;
+  overflow-wrap: anywhere;
 }
 .case {
   position: relative;
@@ -315,7 +514,7 @@ dd {
 }
 .case-sql {
   position: absolute;
-  top: 0.35rem;
+  top: 0.55rem;
   right: 0;
   font-size: 0.85rem;
 }
@@ -352,5 +551,41 @@ pre {
   padding: 0;
   color: var(--accent);
   text-decoration: underline;
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  header {
+    padding-block: 0.2rem;
+    margin-bottom: 0.4rem;
+    min-height: 2.4rem;
+  }
+  .group {
+    margin: 0.4rem 0 0.15rem;
+  }
+  .cases li {
+    padding-block: 0.36rem;
+  }
+  .case-sql {
+    top: 0.36rem;
+  }
+  .query {
+    margin-top: 0.25rem;
+    gap: 0.3rem;
+  }
+  dl {
+    gap: 0.1rem 0.75rem;
+    margin: 0.25rem 0;
+    padding-block: 0.4rem;
+  }
+}
+@media (max-width: 900px) {
+  .placeholder {
+    min-height: 9rem;
+  }
+  .query, dl {
+    margin-inline-start: 0;
+  }
+  dl {
+    padding: 0.55rem;
+  }
 }
 </style>

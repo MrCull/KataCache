@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Language } from '@practice/judge'
 import type { Completion } from '../storage/db.ts'
-import type { IndexEntry } from '../content/catalogue.ts'
+import type { IndexEntry, TopicMatch } from '../content/catalogue.ts'
 import { formatDuration } from '../workspace/activity.ts'
 import HelpTags from './HelpTags.vue'
 import NextActions from './NextActions.vue'
@@ -11,6 +11,7 @@ defineProps<{
   languageName: string
   language: string
   next: IndexEntry | null
+  related?: TopicMatch | null | undefined
   /** The guided path this challenge is a step of: Continue goes to its next unsolved step instead of the catalogue's next. */
   path?: { title: string; next: IndexEntry | null } | null
   challengeId: string
@@ -52,6 +53,7 @@ defineEmits<{ compare: [] }>()
       :language="language"
       :language-name="languageName"
       :next="next"
+      :related="related"
       :path="path"
       :challenge-id="challengeId"
       :other-languages="otherLanguages"

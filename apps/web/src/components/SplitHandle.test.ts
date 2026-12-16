@@ -29,6 +29,23 @@ describe('SplitHandle', () => {
     expect(w.emitted('commit')).toHaveLength(3)
   })
 
+  it('uses horizontal movement and left/right keys for a vertical divider', async () => {
+    const [left, right] = [pane(300), pane(300)] as const
+    left.getBoundingClientRect = () => ({ width: 400 }) as DOMRect
+    right.getBoundingClientRect = () => ({ width: 600 }) as DOMRect
+    const w = handle(0.4, [left, right])
+    await w.setProps({ vertical: true })
+    expect(w.attributes('aria-orientation')).toBe('vertical')
+    await w.trigger('keydown', { key: 'ArrowUp' })
+    await w.trigger('keydown', { key: 'ArrowRight' })
+    const el = w.element as HTMLElement
+    el.setPointerCapture = () => {}
+    await w.trigger('pointerdown', { button: 0, clientX: 400, pointerId: 1 })
+    await w.trigger('pointermove', { clientX: 500, pointerId: 1 })
+    await w.trigger('pointerup', { pointerId: 1 })
+    expect(w.emitted('update:modelValue')).toEqual([[0.45], [0.5]])
+  })
+
   it('shares the height out by where the pointer is dragged', async () => {
     const w = handle(0.6)
     const el = w.element as HTMLElement

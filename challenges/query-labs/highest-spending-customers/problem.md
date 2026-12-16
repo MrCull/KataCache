@@ -6,7 +6,7 @@ Return an EF Core query for the three customers who have paid the most. Each row
 - Leave out customers with no paid orders. A customer whose paid orders add up to 0 is still included.
 - Sort by `TotalPence`, highest first, then by `CustomerId`, lowest first. Return at most three rows.
 
-The model is a small shop stored in SQLite, with `Customers` and their `Orders`. **The data** below shows its tables, how they join, and each example's rows. `Status` is an `OrderStatus` enum stored as text, and `TotalPence` is a `long`.
+The model is a small shop stored in SQLite, with `Customers` and their `Orders`. The **Data** tab shows its tables, how they join, and each example's rows. `Status` is an `OrderStatus` enum stored as text, and `TotalPence` is a `long`.
 
 Return the query itself, not a list. The checker runs it once against a fresh database for each test and records the SQL it sends. It must run as exactly one `SELECT`, so the grouping, sorting and limit all happen in the database. Loading orders into memory first (for example with `ToList()`) fails, even if the rows are right. The database is read-only while your query runs.
 

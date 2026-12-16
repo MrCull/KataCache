@@ -57,6 +57,8 @@ describe('report a problem', () => {
     const w = mount(ReportProblem, { props: { meta, language: 'csharp', failing, source }, attachTo: document.body })
     await w.get('[data-testid=report-problem]').trigger('click')
     await w.get('[data-testid=report-include-code]').setValue(true)
+    // Exercise the click handler without making the test navigate to GitHub.
+    w.get('[data-testid=report-open]').element.addEventListener('click', (event) => event.preventDefault())
     await w.get('[data-testid=report-open]').trigger('click')
     expect(vi.mocked(track).mock.calls).toEqual([
       ['report_problem_open', { challenge_id: 'pair-sum', language: 'csharp' }],

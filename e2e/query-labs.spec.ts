@@ -21,13 +21,21 @@ test.describe('EF Core query labs', () => {
     test.setTimeout(3 * 60_000)
     await page.goto('/solve/highest-spending-customers/csharp')
     await expect.poll(() => editorText(page)).toContain('public IQueryable<CustomerSpend> HighestSpenders(\n    ShopContext db)')
+    await page.setViewportSize({ width: 1363, height: 936 })
+    await page.getByRole('tab', { name: 'Data', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'The data' })).toBeInViewport()
     await setCode(page, reference)
     // EF Core's types resolve in live analysis: no errors once it has answered.
     await expect(page.locator('.code-editor[data-analysis="ready"]')).toHaveCount(1, { timeout: 60_000 })
     await expect(page.getByTestId('code-editor').locator('.squiggly-error')).toHaveCount(0)
 
+    const editor = page.getByTestId('code-editor')
+    const top = (await editor.boundingBox())!.y
     await page.getByTestId('run-tests').click()
     await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 90_000 })
+    expect((await editor.boundingBox())!.y).toBe(top)
+    const toolbar = page.getByRole('toolbar', { name: 'Run controls' })
+    expect(await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     // View SQL in the summary opens the first case at its SQL; a pass shows one table that matches.
     await page.getByTestId('view-sql').click()
     const firstCase = page.locator('.cases > li').first()

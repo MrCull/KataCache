@@ -43,7 +43,7 @@ function onKey(event: KeyboardEvent, at: number) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.55rem;
 }
 button {
   display: inline-flex;
@@ -51,21 +51,18 @@ button {
   gap: 0.5rem;
   height: 2.5rem;
   padding: 0 0.9rem 0 0.55rem;
-  border-radius: 12px;
-  border-color: var(--border);
-  color: var(--muted);
+  border-radius: 9px;
+  border-color: var(--border-strong);
+  color: var(--text);
   font-weight: 600;
 }
-button:hover {
-  color: var(--text);
+button:hover:not(:disabled) {
+  border-color: var(--accent);
 }
 button[aria-checked='true'] {
-  color: var(--text);
-  border-color: var(--text);
-  box-shadow: 0 0 0 1px var(--text);
-}
-button:not([aria-checked='true']) .language-badge {
-  filter: saturate(0.25);
-  opacity: 0.7;
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  box-shadow: 0 0 0 1px var(--accent);
 }
 </style>

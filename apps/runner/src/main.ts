@@ -10,6 +10,7 @@ import {
   type ExecuteRequest,
   type RunEndMessage,
   type RunFailure,
+  type RunStageMessage,
   type RunnerToApp,
 } from '@practice/contracts'
 
@@ -50,7 +51,7 @@ function release(run: ActiveRun, normal: boolean) {
   run.worker.terminate()
 }
 
-function send(message: RunnerToApp | CaseResultMessage | RunEndMessage) {
+function send(message: RunnerToApp | CaseResultMessage | RunStageMessage | RunEndMessage) {
   port?.postMessage(message)
 }
 
@@ -104,7 +105,9 @@ function startRun(request: ExecuteRequest) {
     const message = parseExecutionEvent(event.data)
     // The worker is ours, but it hosts untrusted code: validate everything.
     if (!message || message.runId !== run.runId) return end(run.runId, 'runFailed', 'infrastructure')
-    if (message.kind === 'caseResult') {
+    if (message.kind === 'runStage') {
+      if (run.language === 'csharp' && !run.seen.size) send(message)
+    } else if (message.kind === 'caseResult') {
       if (!run.expected.has(message.caseId) || run.seen.has(message.caseId)) return end(run.runId, 'runFailed', 'infrastructure')
       run.seen.add(message.caseId)
       send(message)

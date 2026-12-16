@@ -12,3 +12,5 @@ Also decided:
 - Text doesn't grow on big screens. Browser zoom already does that, and auto-scaling would fight it.
 - Phones and tablets don't change.
 - Not yet: putting In progress and Solved side by side on Progress, and moving Results into a third column beside the editor on very wide screens.
+
+Amended on 16 December 2026 by [Browsing and solving challenges](2026-12-16-practice-workspace.md).

@@ -22,14 +22,23 @@ watch(() => route.path, () => void refreshResume(), { immediate: true })
 
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <RouterLink to="/challenges" class="brand"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-name">{{ siteConfig.displayName }}</span></RouterLink>
+  <header class="site-header" :class="{ solving: route.name === 'solve' }">
+    <RouterLink to="/challenges" class="brand"><img :src="'/favicon.svg'" width="35" height="35" alt=""><span class="brand-name">{{ siteConfig.displayName }}</span></RouterLink>
     <nav aria-label="Main">
-      <RouterLink to="/challenges">Challenges</RouterLink>
-      <RouterLink v-if="continueTo" :to="`/solve/${continueTo.id}/${continueTo.language}`" class="continue" data-testid="continue">
+      <RouterLink to="/challenges">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        Challenges
+      </RouterLink>
+      <RouterLink to="/progress">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V3m0 17h17M9 15v-4m5 4V5m5 10V8" /></svg>
+        Progress
+      </RouterLink>
+      <RouterLink v-if="continueTo && route.path !== `/solve/${continueTo.id}/${continueTo.language}`" :to="`/solve/${continueTo.id}/${continueTo.language}`" class="continue" data-testid="continue">
         Continue: {{ continueTo.title }}
       </RouterLink>
-      <RouterLink to="/progress">Progress</RouterLink>
     </nav>
     <div class="header-tools">
       <StreakBadge />

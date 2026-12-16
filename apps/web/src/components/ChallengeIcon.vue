@@ -28,21 +28,22 @@ const Shapes = () => shapes.value
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.8rem;
+  height: 2.8rem;
   border-radius: 12px;
-  color: #fff;
-  background: linear-gradient(160deg, hsl(var(--h) 85% 62%), hsl(calc(var(--h) + 18) 80% 46%));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 10px -4px hsl(var(--h) 70% 40% / 0.6);
+  color: hsl(var(--h) 74% 36%);
+  background: hsl(var(--h) 84% 94%);
+}
+:where([data-theme='dark']) .challenge-icon {
+  color: hsl(var(--h) 82% 73%);
+  background: hsl(var(--h) 70% 55% / 0.16);
 }
 svg {
   width: 55%;
   height: 55%;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

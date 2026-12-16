@@ -1,10 +1,11 @@
-import type { CaseResultMessage, ExecuteRequest, RunEndMessage, WireCodec } from '@practice/contracts'
+import type { CaseResultMessage, ExecuteRequest, RunEndMessage, RunStageMessage, WireCodec } from '@practice/contracts'
 import { siteConfig } from '../config.ts'
 import { RunnerConnection, type RunnerStatus } from './connection.ts'
 
 /** Per-suite limits (from the brief). Timers start here, in the trusted parent. */
 export const LIMITS = {
   executionMs: 5_000,
+  efExecutionMs: 15_000,
   coldLoadMs: 30_000,
   cancelAckMs: 2_000,
   outputBytes: 64 * 1024,
@@ -84,16 +85,10 @@ export function startRun(
     csharp?: NonNullable<ExecuteRequest['csharp']>
   },
   onCase: (m: CaseResultMessage) => void,
+  onStage?: (stage: RunStageMessage['stage']) => void,
 ): RunHandle {
   let stopping = false
   let ackTimer: number | undefined
-  const done = connection.execute(
-    {
-      ...request,
-      limits: { executionMs: LIMITS.executionMs, outputBytes: LIMITS.outputBytes, memoryBytes: LIMITS.memoryBytes },
-    },
-    onCase,
-  )
   const stop = () => {
     if (stopping) return
     stopping = true
@@ -103,10 +98,37 @@ export function startRun(
       discard(connection)
     }, LIMITS.cancelAckMs)
   }
-  const watchdog = window.setTimeout(stop, LIMITS.executionMs + LIMITS.coldLoadMs)
-  void done.then(() => {
+  // Distinguish a deadline from Stop, even if the worker acknowledges cancellation.
+  let timedOut = false
+  const timeout = () => {
+    if (stopping) return
+    timedOut = true
+    stop()
+  }
+  const executionMs = request.csharp?.efCore ? LIMITS.efExecutionMs : LIMITS.executionMs
+  const watchdog = window.setTimeout(timeout, executionMs + LIMITS.coldLoadMs)
+  let suiteTimer: number | undefined
+  const execution = connection.execute(
+    {
+      ...request,
+      limits: { executionMs, outputBytes: LIMITS.outputBytes, memoryBytes: LIMITS.memoryBytes },
+    },
+    onCase,
+    (stage) => {
+      // C# reports when compilation finishes. A stuck first case cannot stop
+      // the parent's clock, and repeat events cannot extend either deadline.
+      if (stage === 'testing' && suiteTimer === undefined) suiteTimer = window.setTimeout(timeout, executionMs)
+      onStage?.(stage)
+    },
+  )
+  const done = execution.then((end): RunEndMessage => {
     clearTimeout(watchdog)
+    clearTimeout(suiteTimer)
     clearTimeout(ackTimer)
+    if (timedOut && end.kind === 'cancelled') {
+      return { kind: 'runFailed', protocolVersion: end.protocolVersion, runId: end.runId, reason: 'watchdog' }
+    }
+    return end
   })
   return { done, stop }
 }
