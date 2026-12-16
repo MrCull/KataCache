@@ -36,4 +36,19 @@ describe('results', () => {
     expect(w.findAll('li').map((li) => li.attributes('data-testid'))).toEqual(['case-basic', 'case-tie', 'case-duplicates'])
     expect(w.findAll('details').map((d) => d.attributes('open') !== undefined)).toEqual([false, true, false])
   })
+
+  const props = { parameters: [], stale: false, source: '', banned: [], examples: ['basic'] }
+
+  it('says C# is loading on its first run, and only then', () => {
+    const status = (coldStart: boolean) => mount(ResultsPanel, { props: { ...props, state: { kind: 'compiling', coldStart } } }).get('[role=status]').text()
+    expect(status(true)).toBe('Loading C# for the first run… This takes a few seconds.')
+    expect(status(false)).toBe('Checking your code…')
+  })
+
+  it('shows the untouched starter results without a score', () => {
+    const cases = [verdict('basic', false)]
+    const w = mount(ResultsPanel, { props: { ...props, state: { kind: 'complete', result: { passed: 0, total: 1, score: 0, cases }, unscored: true } } })
+    expect(w.get('[data-testid=run-summary]').text().replace(/\s+/g, ' ')).toBe('✗ Passed 0 of 1 tests')
+    expect(w.get('[data-testid=starter-unscored]').text()).toBe("This is the starter code, so this run wasn't scored. Write your solution and run again.")
+  })
 })

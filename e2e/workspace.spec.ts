@@ -56,6 +56,20 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved')
 })
 
+test('running the untouched C# starter loads C#, shows real results, scores nothing and leaves Run on', async ({ page }) => {
+  test.skip(!existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'Runner built without .NET.')
+  await page.goto('/solve/pair-sum/csharp')
+  await expect.poll(() => editorText(page)).toContain('return [];')
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('loading-csharp')).toHaveText('Loading C# for the first run… This takes a few seconds.')
+  await expect(page.getByTestId('run-summary')).toContainText('of 10 tests', { timeout: 60_000 })
+  await expect(page.getByTestId('run-summary')).not.toContainText('Score')
+  await expect(page.getByTestId('starter-unscored')).toBeVisible()
+  await expect(page.getByTestId('best-score')).toHaveCount(0)
+  await expect(page.getByTestId('run-tests')).toBeEnabled()
+  await expect(page.getByTestId('run-hint')).toHaveCount(0)
+})
+
 test('the editor stays put while the save status changes', async ({ page }) => {
   // The status flips between "Saving…" and "Saved on this device" as you type.
   // It must not change the toolbar's height and push the editor up or down.

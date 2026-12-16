@@ -1,7 +1,7 @@
 import type { ChallengeMeta, Language } from './challenge.ts'
 import { classStarter } from './classes.ts'
 import { queryModel } from './query.ts'
-import { csType, parseType, tsType, type ValueType } from './types.ts'
+import { csType, parseType, placeholderValue, tsType, type ValueType } from './types.ts'
 
 
 export function pascal(name: string): string {
@@ -44,23 +44,39 @@ export function supportsStyle(language: Language, style: unknown): style is Func
 
 const t = (text: string) => parseType(text) as ValueType
 export const TODO = '// Your code here'
+/** The arrow body for C# code that has none yet: it compiles, but has no value to return. */
 export const CS_TODO = `throw new NotImplementedException(); ${TODO}`
 
-/** Starter code for one language in one style, generated from the signature. */
+/**
+ * C# starter for a method: the block style returns `result` after the TODO,
+ * and the expression-bodied style is `result` with the TODO after it.
+ */
+function csStarter(header: string, result: string, style: FunctionStyle): string {
+  return style === 'arrow' ? `${header} =>\n    ${result}; ${TODO}\n` : `${header}\n{\n    ${TODO}\n    return ${result};\n}\n`
+}
+
+/**
+ * Starter code for one language in one style, generated from the signature.
+ * Every starter compiles and runs as written, returning a placeholder, so the
+ * first run shows which tests fail rather than a compile error.
+ */
 export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
   if (meta.entry.kind === 'query') {
     // Query labs are C# only (validateMeta enforces it), so every language gets the C# starter.
-    // LINQ's IQueryable operators live in System.Linq.
+    // LINQ's IQueryable operators live in System.Linq. The placeholder is a real EF Core query,
+    // one row per row of the model's first table, so the first run shows its SQL and rows.
     const { name, model, returns } = meta.entry
-    const header = `using System;\nusing System.Linq;\n\npublic IQueryable<${returns}> ${pascal(name)}(${queryModel(model).context} db)`
-    return style === 'arrow' ? `${header} =>\n    ${CS_TODO}\n` : `${header}\n{\n    ${TODO}\n}\n`
+    const { context, schema } = queryModel(model)
+    const header = `using System;\nusing System.Linq;\n\npublic IQueryable<${returns}> ${pascal(name)}(${context} db)`
+    return csStarter(header, `db.${schema.tables[0]!.set}.Select(row => new ${returns}())`, style)
   }
   // A class has no function style: it's the same starter either way.
   if (meta.entry.kind === 'class') return classStarter(meta.entry, language)
   const { name, parameters, returns } = meta.entry
+  const result = placeholderValue(t(returns), language)
   if (language === 'csharp') {
     const header = `using System;\n\npublic ${csType(t(returns))} ${pascal(name)}(${parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')})`
-    return style === 'arrow' ? `${header} =>\n    ${CS_TODO}\n` : `${header}\n{\n    ${TODO}\n}\n`
+    return csStarter(header, result, style)
   }
   const params =
     language === 'typescript'
@@ -77,10 +93,16 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
           '',
         ].join('\n')
       : ''
-  const body = `{\n  ${TODO}\n}\n`
+  const body = `{\n  ${TODO}\n  return ${result}\n}\n`
   return style === 'arrow'
     ? `${jsdoc}export const ${name} = (${params})${ret} => ${body}`
     : `${jsdoc}export function ${name}(${params})${ret} ${body}`
+}
+
+/** True when `source` is a starter for this language, in any style, untouched (or empty). */
+export function isStarter(meta: ChallengeMeta, language: Language, source: string): boolean {
+  const code = source.trim()
+  return code === '' || FUNCTION_STYLES[language].some(({ style }) => code === starterFor(meta, language, style).trim())
 }
 
 /** Starter code in each language's default style, generated from the signature, so authors write none by default. */

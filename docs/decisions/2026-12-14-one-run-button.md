@@ -9,3 +9,5 @@ The owner found Run examples and Submit confusing, and expected learners would t
 - **Shortcuts:** Ctrl/⌘+Enter runs the tests, and so does Ctrl/⌘+Shift+Enter, the old Submit shortcut.
 - **Phone:** the fixed bottom bar holds Run tests, wide, and Stop.
 - Challenge files keep the `"example"` and `"submit"` case groups. Only the app's wording changed.
+
+Amended on 15 December 2026: a run of the untouched starter isn't scored and leaves Run on. See [the first run of the starter](2026-12-15-first-run-of-the-starter.md).

@@ -125,6 +125,7 @@ describe('class starters and runner shape', () => {
 
   get(key: number): number {
     // Your code here
+    return 0
   }
 
   put(key: number, value: number): void {
@@ -150,6 +151,7 @@ public class LruCache
     public int Get(int key)
     {
         // Your code here
+        return 0;
     }
 
     public void Put(int key, int value)
