@@ -67,7 +67,8 @@ export function useRun() {
     compile: Compiler
     /** Effort since the last record, saved with the attempt. */
     effort: Effort
-    onRecorded?: (best: number) => void
+    /** `scoredRun`: the run reached the tests (it wasn't a compile error). */
+    onRecorded?: (best: number, scoredRun: boolean) => void
     /** False for the untouched starter: show its results, but save no attempt and don't block running it again. */
     scored?: boolean
   }) {
@@ -196,7 +197,7 @@ export function useRun() {
   }
 
   async function record(
-    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; effort: Effort; onRecorded?: (best: number) => void },
+    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; effort: Effort; onRecorded?: (best: number, scoredRun: boolean) => void },
     summary: Pick<Attempt, 'outcome' | 'score' | 'passed' | 'total' | 'cases'>,
   ): Promise<Recorded | undefined> {
     const attempt: Attempt = {
@@ -212,7 +213,7 @@ export function useRun() {
     }
     try {
       const { progress, completion } = await recordSubmission(attempt, opts.effort)
-      opts.onRecorded?.(progress.best)
+      opts.onRecorded?.(progress.best, summary.outcome === 'scored')
       return { best: progress.best, completion }
     } catch {
       return undefined

@@ -2,7 +2,7 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import { loadIndex, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
-import { yourWork, type WorkItem } from '../workspace/yourWork.ts'
+import { workLabel, yourWork, type YourWork } from '../workspace/yourWork.ts'
 import ChallengeIcon from '../components/ChallengeIcon.vue'
 import { siteConfig } from '../config.ts'
 import { buildBackup, isEmptyPlan, parseBackup, planImport, type MergePlan } from '../storage/backup.ts'
@@ -17,7 +17,7 @@ const message = ref<{ ok: boolean; text: string } | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 /** The catalogue, for titles and links. Without it the page still offers backups. */
 let catalogue: Promise<IndexEntry[]> | null = null
-const work = shallowRef<{ inProgress: WorkItem[]; solved: WorkItem[] } | null>(null)
+const work = shallowRef<YourWork | null>(null)
 
 async function count() {
   const records = await allRecords()
@@ -25,7 +25,7 @@ async function count() {
   solved.value = new Set(records.progress.filter((p) => p.best === 100).map((p) => p.challengeId)).size
   catalogue ??= loadIndex().then((index) => index.challenges)
   try {
-    work.value = yourWork(await catalogue, records.progress, records.drafts)
+    work.value = yourWork(await catalogue, records.progress, records.drafts, records.attempts)
   } catch {
     work.value = null
   }
@@ -99,14 +99,14 @@ v-for="list in [
           <ChallengeIcon :icon="i.entry.icon" :topic="i.entry.topics[0]" />
           <RouterLink :to="`/solve/${i.entry.id}/${i.language}`" class="name">{{ i.entry.title }}</RouterLink>
           <span class="lang">{{ LANGUAGE_NAMES[i.language] }}</span>
-          <span class="state" :class="{ 'status-ok': i.best === 100 }">{{ i.best === 100 ? 'Solved' : `Best ${i.best}` }}</span>
+          <span class="state" :class="{ 'status-ok': i.best === 100 && !i.changed, muted: i.state !== 'scored' }" data-testid="work-state">{{ workLabel(i) }}</span>
         </li>
       </ul>
     </section>
     <!-- With nothing run yet, the next step is the challenge you opened last, if there is one. -->
     <div v-if="!work.inProgress.length && !work.solved.length" class="empty" data-testid="no-work">
       <template v-if="lastOpened">
-        <p>Nothing run yet. Run your code on a challenge and it shows up here.</p>
+        <p>Nothing saved yet. Edit or run your code on a challenge and it shows up here.</p>
         <p class="next">
           <RouterLink :to="`/solve/${lastOpened.id}/${lastOpened.language}`" class="button primary" data-testid="no-work-continue">
             Continue: {{ lastOpened.title }} →
@@ -167,7 +167,7 @@ h2 {
 }
 .work li {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto 5rem;
+  grid-template-columns: 2rem minmax(0, 1fr) auto 9.5rem;
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;

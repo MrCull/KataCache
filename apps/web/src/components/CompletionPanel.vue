@@ -2,10 +2,9 @@
 import type { Language } from '@practice/judge'
 import type { Completion } from '../storage/db.ts'
 import type { IndexEntry } from '../content/catalogue.ts'
-import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { formatDuration } from '../workspace/activity.ts'
 import HelpTags from './HelpTags.vue'
-import { catalogueLink } from '../shell/catalogueLink.ts'
+import NextActions from './NextActions.vue'
 
 defineProps<{
   completion: Completion
@@ -49,26 +48,15 @@ defineEmits<{ compare: [] }>()
     <p class="muted">
       {{ completion.repeat ? 'These are your stats from when you first solved it. Reset the code to time a fresh solve.' : 'Time counts editing and running, not pauses over 5 minutes.' }}
     </p>
-    <p class="actions">
-      <RouterLink v-if="path?.next" :to="`/solve/${path.next.id}/${language}`" class="button primary" data-testid="next-challenge">
-        Continue {{ path.title }}: {{ path.next.title }} →
-      </RouterLink>
-      <template v-else-if="path">
-        <span data-testid="path-finished">You've finished every step of {{ path.title }}.</span>
-        <RouterLink :to="catalogueLink" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
-      </template>
-      <RouterLink v-else-if="next" :to="`/solve/${next.id}/${language}`" class="button primary" data-testid="next-challenge">
-        Next challenge: {{ next.title }} →
-      </RouterLink>
-      <template v-else>
-        <span>That was the last challenge in {{ languageName }}.</span>
-        <RouterLink :to="catalogueLink" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
-      </template>
-      <RouterLink v-for="l in otherLanguages" :key="l" :to="`/solve/${challengeId}/${l}`" class="button" :data-testid="`try-${l}`">
-        Try it in {{ LANGUAGE_NAMES[l] }}
-      </RouterLink>
-      <button type="button" class="button" data-testid="compare-reference" @click="$emit('compare')">Compare with the reference</button>
-    </p>
+    <NextActions
+      :language="language"
+      :language-name="languageName"
+      :next="next"
+      :path="path"
+      :challenge-id="challengeId"
+      :other-languages="otherLanguages"
+      @compare="$emit('compare')"
+    />
   </section>
 </template>
 
@@ -111,31 +99,5 @@ dd {
 .muted {
   color: var(--muted);
   font-size: 0.85rem;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  margin-bottom: 0;
-}
-.button {
-  display: inline-block;
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--text);
-  background: var(--surface);
-  cursor: pointer;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 0.4rem 0.9rem;
-  text-decoration: none;
-}
-.primary {
-  background: var(--accent);
-  color: var(--bg);
-  border-color: var(--accent);
-  font-weight: 600;
 }
 </style>

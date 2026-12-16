@@ -7,6 +7,7 @@ import ProblemPane from '../components/ProblemPane.vue'
 import NamespaceMenu from '../components/NamespaceMenu.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
 import CompletionPanel from '../components/CompletionPanel.vue'
+import NextActions from '../components/NextActions.vue'
 import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
 import ReportProblem from '../components/ReportProblem.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
@@ -16,13 +17,14 @@ import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
 import { pathFor, pathProgress, type PathProgress } from '../content/paths.ts'
-import { allProgress, clearActivity, deleteDraft, getDraft, getProgress, getSetting, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
+import { allProgress, attemptsFor, clearActivity, deleteDraft, getDraft, getProgress, getSetting, recordHelp, requestPersistence, setSetting, type Attempt, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
 import { useRun } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
-import { rememberOpened } from '../shell/lastOpened.ts'
+import { refreshResume, rememberOpened } from '../shell/lastOpened.ts'
+import { scoredBest } from '../workspace/yourWork.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
@@ -43,7 +45,10 @@ type Load =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; entry: IndexEntry; pack: ChallengePack }
 const load = shallowRef<Load>({ kind: 'loading' })
+/** Best score of a run that reached the tests: compile errors don't count (docs/decisions/2026-12-16-resume-state.md). */
 const best = ref<number | null>(null)
+/** The newest saved run of this challenge and language, as it was when the page opened. */
+const lastAttempt = shallowRef<Attempt | null>(null)
 /** Narrow screens show one pane at a time. */
 const pane = ref<'problem' | 'code'>('problem')
 const problemRef = ref<InstanceType<typeof ProblemPane> | null>(null)
@@ -78,7 +83,9 @@ const runnable = computed(
 )
 const banned = computed(() => pack.value?.meta.bannedNamespaces ?? [])
 const draftKey = computed<DraftKey | null>(() => (pack.value ? [pack.value.meta.id, pack.value.meta.revision, language.value] : null))
-const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDraft } = useDraft(draftKey, clock)
+/** The untouched starter isn't saved as a draft, so Progress lists only real work. An emptied editor is kept. */
+const untouched = (code: string) => pack.value !== null && code.trim() !== '' && isStarter(pack.value.meta, language.value, code)
+const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDraft } = useDraft(draftKey, clock, untouched)
 /** The case a problem report names: the first one that didn't pass in the visible results. */
 const failing = computed(() => (state.value.kind === 'complete' ? firstFailing(state.value.result.cases) : null))
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
@@ -86,13 +93,17 @@ const status = computed(() => runStatus(state.value))
 const exampleIds = computed(() => pack.value?.cases.filter((c) => c.group === 'example').map((c) => c.id) ?? [])
 /** This exact code has already been tested and saved: running it again would only repeat the attempt. */
 const unchanged = computed(() => savedSource.value === source.value)
+/** Before this visit's first run, Results summarise the last saved one. */
+const lastRun = computed(() => (lastAttempt.value ? { attempt: lastAttempt.value, best: best.value, changed: lastAttempt.value.source !== source.value } : null))
 const modelUri = computed(() =>
   pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${EXTENSIONS[language.value] ?? 'js'}` : '',
 )
 
 async function open() {
   await flush() // e.g. Next challenge straight after typing
+  void refreshResume()
   clear()
+  lastAttempt.value = null
   load.value = { kind: 'loading' }
   try {
     const entry = await findEntry(props.id)
@@ -105,9 +116,12 @@ async function open() {
     if (runnable.value || (LANGUAGES as readonly string[]).includes(props.language)) {
       const key: [string, number, Language] = [loaded.meta.id, loaded.meta.revision, props.language as Language]
       const lang = props.language as Language
-      const [draft, progress, style] = await Promise.all([getDraft(key), getProgress(key), preferredStyle(lang)])
+      const [draft, progress, attempts, style] = await Promise.all([getDraft(key), getProgress(key), attemptsFor(key), preferredStyle(lang)])
       loadedCode = draft?.source ?? starterFor(loaded.meta, lang, style)
-      best.value = progress?.best ?? null
+      // Older builds saved the starter on any keystroke: that isn't work in progress.
+      if (draft && draft.source.trim() !== '' && isStarter(loaded.meta, lang, draft.source)) void deleteDraft(key).then(refreshResume)
+      best.value = scoredBest(progress, attempts)
+      lastAttempt.value = attempts[0] ?? null
     }
     loadedDraft(loadedCode)
     load.value = { kind: 'ready', entry, pack: loaded }
@@ -126,7 +140,10 @@ async function open() {
 
 watch(() => [props.id, props.language], open, { immediate: true })
 
-onBeforeUnmount(stop)
+onBeforeUnmount(() => {
+  stop()
+  void flush().then(refreshResume)
+})
 
 async function reset() {
   if (!pack.value || !draftKey.value) return
@@ -166,9 +183,10 @@ function go() {
     },
     effort: { activeMs: scored ? clock.take() : 0, runs: 0 },
     scored,
-    onRecorded: (b) => {
-      best.value = b
+    onRecorded: (b, scoredRun) => {
+      if (scoredRun) best.value = b
       void refreshStreak()
+      void refreshResume()
     },
   })
 }
@@ -363,9 +381,21 @@ function switchLanguage(next: Language) {
             :source="source"
             :banned="banned"
             :examples="exampleIds"
+            :last-run="lastRun"
             @reveal="reveal"
             @add-using="addUsing"
           >
+            <template v-if="best === 100" #resume>
+              <NextActions
+                :language="language"
+                :language-name="LANGUAGE_NAMES[language]"
+                :next="next"
+                :path="path ? { title: path.path.title, next: pathNext } : null"
+                :challenge-id="load.pack.meta.id"
+                :other-languages="load.pack.meta.languages.filter((l) => l !== language)"
+                @compare="compare"
+              />
+            </template>
             <template #solved>
               <CompletionPanel
                 v-if="state.kind === 'complete' && state.completion"

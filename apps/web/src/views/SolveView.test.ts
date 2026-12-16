@@ -126,4 +126,43 @@ describe('solve page', () => {
     const cs = await solve('pair-sum', 'csharp', undefined, [path])
     expect(cs.find('[data-testid=path-step]').exists()).toBe(false)
   })
+
+  it('reopening a solved challenge summarises the last run and offers the next steps', async () => {
+    phone()
+    const { recordSubmission, saveDraft } = await import('../storage/db.ts')
+    const solution = 'export function pairSum(numbers, target) { return [0, 1] }\n'
+    const attempt = {
+      attemptId: 'solved', challengeId: 'pair-sum', revision: content[0]!.pack.meta.revision, language: 'javascript' as const, source: solution,
+      packHash: 'h', outcome: 'scored' as const, score: 100, passed: 2, total: 2, submittedUtc: new Date().toISOString(), pinned: false,
+      cases: [{ caseId: 'example-1', verdict: 'passed' }, { caseId: 'example-2', verdict: 'passed' }],
+    }
+    await recordSubmission(attempt)
+    await saveDraft({ challengeId: 'pair-sum', revision: attempt.revision, language: 'javascript', source: solution, editedUtc: attempt.submittedUtc })
+
+    const w = await solve('pair-sum', 'javascript')
+    await vi.waitFor(() => expect(w.find('[data-testid=last-run]').exists()).toBe(true))
+    expect(w.get('[data-testid=last-run-summary]').text()).toBe('✓ Solved · Last run 2/2')
+    expect(w.find('[data-testid=last-run-changed]').exists()).toBe(false)
+    expect(w.get('[data-testid=last-run]').text()).toContain('example-1')
+    expect(w.find('[data-testid=compare-reference]').exists()).toBe(true)
+    expect(w.get('[data-testid=best-score]').text()).toBe('Best: 100')
+
+    await w.get('[data-testid=plain-editor]').setValue('export function pairSum() { return [] }\n')
+    expect(w.get('[data-testid=last-run-changed]').text()).toBe('Code changed since your last run.')
+    w.unmount()
+  })
+
+  it('shows no Best when every run so far stopped at a compile error', async () => {
+    phone()
+    const { recordSubmission } = await import('../storage/db.ts')
+    await recordSubmission({
+      attemptId: 'broken', challengeId: 'pair-sum', revision: content[0]!.pack.meta.revision, language: 'typescript', source: 'nope(',
+      packHash: 'h', outcome: 'compile-error', score: 0, passed: 0, total: 2, cases: [], submittedUtc: new Date().toISOString(), pinned: false,
+    })
+    const w = await solve('pair-sum', 'typescript')
+    await vi.waitFor(() => expect(w.find('[data-testid=last-run]').exists()).toBe(true))
+    expect(w.find('[data-testid=best-score]').exists()).toBe(false)
+    expect(w.get('[data-testid=last-run-summary]').text()).toBe("Your last run didn't compile")
+    expect(w.find('[data-testid=compare-reference]').exists()).toBe(false)
+  })
 })
