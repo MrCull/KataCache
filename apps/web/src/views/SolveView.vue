@@ -10,12 +10,13 @@ import CompletionPanel from '../components/CompletionPanel.vue'
 import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
 import ReportProblem from '../components/ReportProblem.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
+import SplitHandle from '../components/SplitHandle.vue'
 import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
 import { pathFor, pathProgress, type PathProgress } from '../content/paths.ts'
-import { allProgress, clearActivity, deleteDraft, getDraft, getProgress, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
+import { allProgress, clearActivity, deleteDraft, getDraft, getProgress, getSetting, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
 import { useRun } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
@@ -25,6 +26,7 @@ import { rememberOpened } from '../shell/lastOpened.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
+import { runStatus } from '../workspace/runStatus.ts'
 import { runner } from '../runner/session.ts'
 import { track } from '../analytics.ts'
 
@@ -50,6 +52,13 @@ const { state, resultSource, savedSource, run, stop, clear, busy } = useRun()
 /** Active solve time (docs/decisions/2026-12-13-completion-stats.md). */
 const clock = activeClock()
 const next = shallowRef<IndexEntry | null>(null)
+/** Wide screens: the editor's share of the height it splits with Results (docs/decisions/2026-12-16-results-beside-the-code.md). */
+const split = ref(0.6)
+const editorBox = ref<HTMLElement | null>(null)
+const resultsBox = ref<HTMLElement | null>(null)
+void getSetting<number>('editorSplit').then((v) => {
+  if (typeof v === 'number' && v >= 0.15 && v <= 0.85) split.value = v
+}).catch(() => undefined)
 /** The guided path this challenge is a step of, in this language, as it stood when it opened. */
 const path = shallowRef<PathProgress | null>(null)
 const pathStep = computed(() => (path.value ? path.value.steps.findIndex((s) => s.entry.id === props.id) + 1 : 0))
@@ -73,6 +82,7 @@ const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDra
 /** The case a problem report names: the first one that didn't pass in the visible results. */
 const failing = computed(() => (state.value.kind === 'complete' ? firstFailing(state.value.result.cases) : null))
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
+const status = computed(() => runStatus(state.value))
 const exampleIds = computed(() => pack.value?.cases.filter((c) => c.group === 'example').map((c) => c.id) ?? [])
 /** This exact code has already been tested and saved: running it again would only repeat the attempt. */
 const unchanged = computed(() => savedSource.value === source.value)
@@ -166,6 +176,11 @@ function go() {
 function addUsing(ns: string) {
   const { offset, text } = usingEdit(source.value, ns)
   editorRef.value?.insertText(offset, text)
+}
+
+/** The verdict beside Run is a shortcut to the details: on a phone they're below the editor. */
+function showResults() {
+  resultsBox.value?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 
 function reveal(line: number, column: number) {
@@ -279,13 +294,19 @@ function switchLanguage(next: Language) {
               Run tests <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
             </button>
             <button type="button" :disabled="!busy()" data-testid="stop" @click="stop">Stop</button>
-            <span v-if="unchanged && !busy()" id="run-hint" class="run-hint" data-testid="run-hint">Change your code to run again</span>
+            <span v-if="status || (unchanged && !busy())" class="run-status-line">
+              <button
+                v-if="status"
+                type="button"
+                class="run-status"
+                :class="[`tone-${status.tone}`, { stale }]"
+                :title="stale ? 'These results are for an earlier edit' : 'Show the results'"
+                data-testid="run-status"
+                @click="showResults"
+              >{{ status.text }}</button>
+              <span v-if="unchanged && !busy()" id="run-hint" class="run-hint" data-testid="run-hint">Change your code to run again</span>
+            </span>
           </span>
-          <button type="button" :disabled="busy()" @click="reset">Reset</button>
-          <FunctionStyleToggle
-            v-if="load.pack.meta.entry.kind !== 'class'"
-            :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
-          <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
         </div>
         <p v-if="usePlainEditor" class="muted">
           Phone editor: no autocomplete. {{ language === 'typescript' ? 'TypeScript type checks need a desktop browser.' : '' }}
@@ -298,24 +319,40 @@ function switchLanguage(next: Language) {
           @change="onChange"
           @run="go"
         />
-        <CodeEditor
-          v-else
-          :key="modelUri"
-          ref="editorRef"
-          :model-uri="modelUri"
-          :language="editorLanguage"
-          :value="source"
-          :declarations="declarationsFor(load.pack.meta)"
-          :banned-namespaces="banned"
-          :csharp-harness="language === 'csharp' ? csharpHarness(load.pack.meta) : undefined"
-          :csharp-ef-core="csharpNeedsEfCore(load.pack.meta)"
-          class="editor"
-          @change="onChange"
-          @run="go"
+        <div v-else ref="editorBox" class="editor-box" :style="{ flexGrow: split }">
+          <CodeEditor
+            :key="modelUri"
+            ref="editorRef"
+            :model-uri="modelUri"
+            :language="editorLanguage"
+            :value="source"
+            :declarations="declarationsFor(load.pack.meta)"
+            :banned-namespaces="banned"
+            :csharp-harness="language === 'csharp' ? csharpHarness(load.pack.meta) : undefined"
+            :csharp-ef-core="csharpNeedsEfCore(load.pack.meta)"
+            class="editor"
+            @change="onChange"
+            @run="go"
+          />
+        </div>
+        <!-- Below the editor: tools that change the code, and the save status, on one row whose height the buttons set, so the status never moves the code. -->
+        <div class="code-footer">
+          <button type="button" :disabled="busy()" @click="reset">Reset</button>
+          <FunctionStyleToggle
+            v-if="load.pack.meta.entry.kind !== 'class'"
+            :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
+          <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
+          <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">{{ saveText }}</p>
+        </div>
+        <SplitHandle
+          v-if="!usePlainEditor"
+          v-model="split"
+          label="Resize the editor and results"
+          :panes="() => [editorBox, resultsBox]"
+          class="split"
+          @commit="(v) => void setSetting('editorSplit', v)"
         />
-        <!-- Below the editor, on one line of fixed height: the status changes as you type and must never move the code. -->
-        <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">{{ saveText }}</p>
-        <div aria-live="polite" class="results-wrap">
+        <div ref="resultsBox" aria-live="polite" class="results-wrap" :style="{ flexGrow: usePlainEditor ? undefined : 1 - split }">
           <ResultsPanel
             :state="state"
             :parameters="entryParameters(load.pack.meta)"
@@ -415,10 +452,13 @@ function switchLanguage(next: Language) {
   .run-actions kbd {
     display: none;
   }
-  .run-hint {
+  .run-actions .run-status {
+    height: auto;
+  }
+  .run-status-line {
     grid-column: 1 / -1;
     grid-row: 1;
-    text-align: center;
+    justify-content: center;
   }
 }
 .run-hint {
@@ -530,8 +570,76 @@ kbd {
   flex-direction: column;
   gap: 0.5rem;
 }
-.editor {
+.editor-box {
+  display: flex;
+  flex-direction: column;
   height: 26rem;
+}
+.code .editor {
+  flex: 1;
+  min-height: 0;
+}
+/*
+ * Wide screens: the code column fills the window beside the problem, and Results
+ * share its height with the editor across a divider, so a run's outcome is always
+ * in view next to the code (docs/decisions/2026-12-16-results-beside-the-code.md).
+ */
+@media (min-width: 901px) {
+  .code {
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
+    /* The window below the header row, so Results end on screen without scrolling the page. */
+    height: calc(100vh - 9.5rem);
+    min-height: 28rem;
+  }
+  .editor-box {
+    height: auto;
+    flex: 0.6 1 0;
+    min-height: 6rem;
+  }
+  .results-wrap {
+    flex: 0.4 1 0;
+    min-height: 5rem;
+    overflow: auto;
+    padding-right: 0.25rem;
+  }
+}
+@media (max-width: 900px) {
+  .split {
+    display: none;
+  }
+}
+.run-status-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.run-status {
+  height: auto;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.run-status.tone-ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
+}
+.run-status.tone-bad {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--border));
+}
+.run-status.tone-busy,
+.run-status.tone-plain {
+  color: var(--muted);
+}
+.run-status.stale {
+  opacity: 0.6;
 }
 .toolbar {
   display: flex;
@@ -553,8 +661,14 @@ button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
+.code-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
 .save {
-  margin: 0;
+  margin: 0 0 0 auto;
   min-height: 1.5em;
   line-height: 1.5;
   text-align: right;
