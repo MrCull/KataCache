@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practice/judge'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
@@ -8,6 +8,7 @@ import { allActivity, allProgress, getSetting, setSetting, type Activity, type P
 import { dayStreak } from '../shell/streak.ts'
 import HelpTags from '../components/HelpTags.vue'
 import { shortcut } from '../shell/platform.ts'
+import { rememberCatalogue, savedScroll } from '../shell/catalogueLink.ts'
 import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
@@ -50,6 +51,22 @@ function setQuery(key: string, value: string) {
   void router.replace({ query: { ...route.query, [key]: value || undefined } })
 }
 
+// Back to challenges returns here, with the same search, filters and scroll.
+const onCatalogue = () => route.path === '/challenges'
+watch(
+  () => route.fullPath,
+  (path) => {
+    if (onCatalogue()) rememberCatalogue(path)
+  },
+  { immediate: true },
+)
+/** Ignores the scroll to the top when leaving, and while the list is still loading. */
+function onScroll() {
+  if (onCatalogue() && !loading.value) rememberCatalogue(route.fullPath, scrollY)
+}
+addEventListener('scroll', onScroll, { passive: true })
+onBeforeUnmount(() => removeEventListener('scroll', onScroll))
+
 const results = computed(() => search(entries.value, q.value).filter((e) => !difficulty.value || e.difficulty === difficulty.value))
 /** In difficulty order, then by title, as the content build sorts them. */
 const groups = computed(() =>
@@ -76,8 +93,10 @@ function helpUsed(e: IndexEntry): Activity | undefined {
   return activity.value.find((a) => a.challengeId === e.id && a.revision === e.revision && a.language === language)
 }
 
-const solvedCount = computed(() => entries.value.filter((e) => status(e).kind === 'solved').length)
-const triedCount = computed(() => entries.value.filter((e) => status(e).kind === 'tried').length)
+/** The challenges that offer the language being practised: the summary counts only these, so 100% is reachable. */
+const eligible = computed(() => entries.value.filter((e) => e.languages.includes(practising.value)))
+const solvedCount = computed(() => eligible.value.filter((e) => status(e).kind === 'solved').length)
+const triedCount = computed(() => eligible.value.filter((e) => status(e).kind === 'tried').length)
 const RING = 2 * Math.PI * 9
 
 function choose(language: Language) {
@@ -137,6 +156,11 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  const y = savedScroll(route.fullPath)
+  if (y) {
+    await nextTick()
+    scrollTo(0, y)
+  }
 })
 </script>
 
@@ -156,12 +180,12 @@ onMounted(async () => {
       <div v-if="!loading && !error" class="summary" aria-label="Your progress" data-testid="catalogue-summary">
         <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9" class="track" />
-          <circle cx="12" cy="12" r="9" class="fill" :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - solvedCount / Math.max(entries.length, 1))" />
+          <circle cx="12" cy="12" r="9" class="fill" :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - solvedCount / Math.max(eligible.length, 1))" />
         </svg>
         <dl>
           <div>
             <dt>Solved in {{ LANGUAGE_NAMES[practising] }}</dt>
-            <dd>{{ solvedCount }}<span class="of">/{{ entries.length }}</span></dd>
+            <dd>{{ solvedCount }}<span class="of">/{{ eligible.length }}</span></dd>
           </div>
           <div>
             <dt>In progress</dt>
