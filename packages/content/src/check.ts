@@ -116,13 +116,13 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
   // Query labs are C# only: their starters, references and checks/*.cs all run in challenge:check:csharp.
   if (challenge.meta.entry.kind === 'query') return lines
 
-  // Generated starters, in every style, must compile but must not already solve the problem.
+  // Generated starters, in every style, must compile and run as written but must not already solve the problem.
   // A class has one starter, whatever the style.
   const styles = challenge.meta.entry.kind === 'class' ? FUNCTION_STYLES.typescript.slice(0, 1) : FUNCTION_STYLES.typescript
   for (const { style, label: name } of styles) {
     const label = style === 'standard' ? '' : ` ${name}`
     const ts = starterFor(challenge.meta, 'typescript', style)
-    const tsStarter = compileTypeScript(ts.replaceAll('// Your code here', 'throw new Error("todo")'), declarationsFor(challenge.meta))
+    const tsStarter = compileTypeScript(ts, declarationsFor(challenge.meta))
     if (!tsStarter.js) lines.push({ level: 'error', message: `${id}: generated TypeScript${label} starter does not compile – ${tsStarter.diagnostics.join('; ')}` })
     const jsStarter = await runJsSuite(challenge, starterFor(challenge.meta, 'javascript', style))
     if (jsStarter.score === 100) lines.push({ level: 'error', message: `${id}: the empty${label} starter already passes every case` })

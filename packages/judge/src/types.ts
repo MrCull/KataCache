@@ -125,6 +125,18 @@ export function tsType(type: ValueType): string {
   return tsScalar(type.scalar) + '[]'.repeat(type.depth)
 }
 
+/**
+ * The simplest value of a type, which starters return so they compile and run
+ * as written: the first run shows real test results, not a compile error.
+ */
+export function placeholderValue(type: ValueType, language: 'javascript' | 'typescript' | 'csharp'): string {
+  if (type.kind !== 'json') return 'null'
+  if (type.depth > 0) return '[]'
+  if (type.scalar === 'int32') return '0'
+  if (type.scalar === 'boolean') return 'false'
+  return language === 'csharp' ? '""' : "''"
+}
+
 /** C# spelling used by starters and the harness. */
 export function csType(type: ValueType): string {
   if (type.kind === 'list') return 'ListNode?'

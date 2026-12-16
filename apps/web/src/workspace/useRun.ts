@@ -9,10 +9,12 @@ import { track } from '../analytics.ts'
 export type RunState =
   | { kind: 'idle' }
   | { kind: 'preparing' }
-  | { kind: 'compiling' }
+  /** `coldStart`: C# has to load in the runner first, which takes a few seconds. */
+  | { kind: 'compiling'; coldStart?: boolean }
   | { kind: 'running'; done: number; total: number }
-  | { kind: 'complete'; result: SuiteResult; best?: number; completion?: Completion }
-  | { kind: 'compile-error'; diagnostics: Diagnostic[] }
+  /** `unscored`: the untouched starter ran, so nothing was saved. */
+  | { kind: 'complete'; result: SuiteResult; best?: number; completion?: Completion; unscored?: boolean }
+  | { kind: 'compile-error'; diagnostics: Diagnostic[]; unscored?: boolean }
   | { kind: 'cancelled' }
   | { kind: 'failed'; message: string }
 
@@ -29,6 +31,12 @@ const FAILURE_TEXT = {
   watchdog: 'The runner stopped responding, so it was restarted. Try again.',
 } as const
 
+/**
+ * Whether the runner has C# loaded: true once a C# run ends normally. The runner
+ * keeps its C# worker between such runs and drops it on Stop or a failure.
+ */
+let csharpLoaded = false
+
 function newAttemptId(): string {
   return crypto.randomUUID()
 }
@@ -37,7 +45,8 @@ function newAttemptId(): string {
  * The run state machine: idle → preparing → compiling → running → complete,
  * with distinct terminal states for compile errors, Stop and infrastructure faults.
  * Every run tests every case and, once it finishes (complete or compile error), is
- * graded and saved as an attempt (docs/decisions/2026-12-14-one-run-button.md).
+ * graded and saved as an attempt (docs/decisions/2026-12-14-one-run-button.md),
+ * except a run of the untouched starter, which only shows its results.
  */
 export function useRun() {
   const state = shallowRef<RunState>({ kind: 'idle' })
@@ -59,13 +68,17 @@ export function useRun() {
     /** Effort since the last record, saved with the attempt. */
     effort: Effort
     onRecorded?: (best: number) => void
+    /** False for the untouched starter: show its results, but save no attempt and don't block running it again. */
+    scored?: boolean
   }) {
     if (busy()) return
     const { pack, source } = opts
+    const scored = opts.scored ?? true
     const startedAt = performance.now()
     const about = { challenge_id: pack.meta.id, language: opts.language }
     const failed = (reason: string) => track('run_error', { ...about, reason })
     const cancelled = () => {
+      if (opts.language === 'csharp') csharpLoaded = false
       track('run_stopped', about)
       state.value = { kind: 'cancelled' }
     }
@@ -85,13 +98,15 @@ export function useRun() {
     if (stopped) return cancelled()
 
     const compileError = async (diagnostics: Diagnostic[]) => {
-      state.value = { kind: 'compile-error', diagnostics }
-      savedSource.value = source
-      await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
-      track('run_tests', { ...about, outcome: 'compile_error', score: 0, passed: 0, total: cases.length, duration_ms: Math.round(performance.now() - startedAt) })
+      state.value = { kind: 'compile-error', diagnostics, ...(scored ? {} : { unscored: true }) }
+      if (scored) {
+        savedSource.value = source
+        await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
+      }
+      track('run_tests', { ...about, outcome: 'compile_error', score: 0, passed: 0, total: cases.length, duration_ms: Math.round(performance.now() - startedAt), starter: !scored })
     }
 
-    state.value = { kind: 'compiling' }
+    state.value = { kind: 'compiling', ...(opts.language === 'csharp' && !csharpLoaded ? { coldStart: true } : {}) }
     // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
     let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp'>
     if (opts.language === 'csharp') {
@@ -128,6 +143,7 @@ export function useRun() {
     const end = await handle.done
     handle = null
     if (end.kind === 'cancelled' || stopped) return cancelled()
+    if (opts.language === 'csharp') csharpLoaded = end.kind !== 'runFailed'
     if (end.kind === 'compileFailed') return compileError(end.diagnostics)
     if (end.kind === 'runFailed') failed(end.reason)
     if (end.kind === 'runFailed' && end.reason !== 'watchdog') {
@@ -140,14 +156,16 @@ export function useRun() {
     }
     // Grading happens here, in the trusted parent. Unreported cases count as not run (failed).
     const result = judgeSuite(pack.meta, cases, reports)
-    savedSource.value = source
-    const recorded = await record(opts, {
-      outcome: 'scored',
-      score: result.score,
-      passed: result.passed,
-      total: result.total,
-      cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
-    })
+    if (scored) savedSource.value = source
+    const recorded = scored
+      ? await record(opts, {
+          outcome: 'scored',
+          score: result.score,
+          passed: result.passed,
+          total: result.total,
+          cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
+        })
+      : undefined
     const solved = recorded?.completion
     track('run_tests', {
       ...about,
@@ -156,6 +174,7 @@ export function useRun() {
       score: result.score,
       passed: result.passed,
       total: result.total,
+      starter: !scored,
     })
     if (solved && !solved.repeat) {
       track('challenge_solved', {
@@ -172,6 +191,7 @@ export function useRun() {
       result,
       ...(recorded ? { best: recorded.best } : {}),
       ...(recorded?.completion ? { completion: recorded.completion } : {}),
+      ...(scored ? {} : { unscored: true }),
     }
   }
 

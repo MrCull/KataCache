@@ -298,7 +298,9 @@ function convertCs(source: string, name: string, to: FunctionStyle): string | nu
     const comments = inside(scanned.comments, shape.bodyStart, shape.bodyEnd)
     // Nothing written yet (only comments): the arrow starter's body.
     if (bodyCode.trim() === '') return `${header} =>\n${inner}${CS_TODO}${rest}`
-    if (comments.length) return null // a comment would be lost or misplaced
+    // The starter's TODO comment is the one comment that may move: to the end of the expression.
+    const todoOnly = comments.length === 1 && source.slice(...comments[0]!).trimEnd() === TODO
+    if (comments.length && !todoOnly) return null // a comment would be lost or misplaced
     const statement = /^\s*(return\s+|throw\s+)/.exec(bodyCode)
     if (!statement) return null
     const exprStart = shape.bodyStart + 1 + statement[0].length
@@ -306,18 +308,18 @@ function convertCs(source: string, name: string, to: FunctionStyle): string | nu
     if (end === -1 || code.slice(end, shape.bodyEnd - 1).trim() !== '') return null // more than one statement
     const expression = source.slice(exprStart, end - 1).trim()
     const keyword = statement[1]!.startsWith('throw') ? 'throw ' : ''
-    return `${header} =>\n${inner}${keyword}${expression};${rest}`
+    return `${header} =>\n${inner}${keyword}${expression};${todoOnly ? ` ${TODO}` : ''}${rest}`
   }
 
   const expression = source.slice(shape.bodyStart + 2, shape.bodyEnd - 1).trim()
   if (inside(scanned.comments, shape.bodyStart, shape.bodyEnd).length) return null
-  // The arrow starter (with its trailing comment) goes back to the empty block.
+  // A trailing TODO comment (the arrow starter's) goes back inside the block, above the statement.
   const todo = new RegExp(`^[ \\t]*${escape(TODO)}`).exec(rest)
-  if (expression === 'throw new NotImplementedException()' && todo) {
-    return `${header}\n${indent}{\n${inner}${TODO}\n${indent}}${rest.slice(todo[0].length)}`
-  }
+  const after = todo ? rest.slice(todo[0].length) : rest
+  // A throw with the TODO (the arrow form of an empty block) goes back to the empty block.
+  if (expression === 'throw new NotImplementedException()' && todo) return `${header}\n${indent}{\n${inner}${TODO}\n${indent}}${after}`
   const statement = expression.startsWith('throw ') ? expression : `return ${expression}`
-  return `${header}\n${indent}{\n${inner}${statement};\n${indent}}${rest}`
+  return `${header}\n${indent}{\n${todo ? `${inner}${TODO}\n` : ''}${inner}${statement};\n${indent}}${after}`
 }
 
 // ---------------------------------------------------------------------------

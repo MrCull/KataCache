@@ -20,7 +20,7 @@ challenges/algorithms/pair-sum/
     └── accepted-*.js     other correct approaches that must pass
 ```
 
-Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself.
+Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself. Each starter returns a placeholder (`0`, `false`, `""`, `[]` or `null`) so it compiles and runs as written.
 
 Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https://lucide.dev/icons) name, such as `"coins"`. The checker rejects names Lucide doesn't have. Without one, the challenge gets its main topic's icon. Its colour always comes from its first topic, set once per topic in `packages/content/src/topics.ts`, so add a new topic there.
 
@@ -76,7 +76,7 @@ A case may make up to 20,000 calls, but keep the whole `cases.json` well under 2
 - Unknown fields are errors, so a typo can't pass silently.
 - Every case argument and expected value is checked against the signature (see Value types below).
 - Markdown must not contain raw HTML.
-- Every reference solution must pass every case. The generated starter must *not* pass every case. Each `checks/wrong-*.js` or `checks/wrong-*.cs` must fail at least one case, and each `checks/accepted-*.js` or `checks/accepted-*.cs` (another correct approach, such as the natural recursive one) must pass every case.
+- Every reference solution must pass every case. The generated starter must compile and must *not* pass every case. Each `checks/wrong-*.js` or `checks/wrong-*.cs` must fail at least one case, and each `checks/accepted-*.js` or `checks/accepted-*.cs` (another correct approach, such as the natural recursive one) must pass every case.
 - No list or tree in a case may be longer or deeper than 1,000 (the recursion budget).
 - `provenance` is `original`, or `adapted` with an `https://` source and notes. The licence must be MIT or CC-BY-4.0. Never copy text, examples or tests from interview sites.
 

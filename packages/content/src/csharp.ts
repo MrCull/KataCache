@@ -32,13 +32,13 @@ function splitUsings(code: string): { usings: string; members: string } {
 
 /**
  * Each starter style in a file and class of its own, with only its own usings,
- * so the build proves they compile (the block one with a throw added).
+ * so the build proves they compile as written.
  */
 function starterFiles(challenge: LoadedChallenge): Record<string, string> {
   const files: Record<string, string> = {}
   const styles = challenge.meta.entry.kind === 'class' ? FUNCTION_STYLES.csharp.slice(0, 1) : FUNCTION_STYLES.csharp
   for (const { style } of styles) {
-    const code = starterFor(challenge.meta, 'csharp', style).replace(/^(\s*)\/\/ Your code here$/gm, '$1throw new NotImplementedException();')
+    const code = starterFor(challenge.meta, 'csharp', style)
     const { usings, members } = splitUsings(code)
     files[`${ns(challenge.meta.id)}_Starter_${style}.cs`] = `${usings}
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChallengeMeta, Language } from './challenge.ts'
-import { FUNCTION_STYLES, starterFor, starters } from './starters.ts'
+import { FUNCTION_STYLES, isStarter, starterFor, starters } from './starters.ts'
 import { convertStyle, detectStyle } from './styles.ts'
 
 const meta = {
@@ -21,19 +21,34 @@ const ts = (source: string, to: 'standard' | 'arrow') => convertStyle(source, 't
 const cs = (source: string, to: 'standard' | 'arrow') => convertStyle(source, 'csharp', 'pairSum', to)
 
 describe('starters', () => {
-  it('keep the default style unchanged', () => {
-    expect(starters(meta).typescript).toBe('export function pairSum(numbers: number[], target: number): number[] {\n  // Your code here\n}\n')
-    expect(starters(meta).csharp).toBe('using System;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    // Your code here\n}\n')
+  it('return a placeholder, so they compile and run as written', () => {
+    expect(starters(meta).typescript).toBe('export function pairSum(numbers: number[], target: number): number[] {\n  // Your code here\n  return []\n}\n')
+    expect(starters(meta).csharp).toBe('using System;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    // Your code here\n    return [];\n}\n')
   })
 
   it('come in the arrow style for every language', () => {
-    expect(starterFor(meta, 'javascript', 'arrow')).toMatch(/\*\/\nexport const pairSum = \(numbers, target\) => \{\n {2}\/\/ Your code here\n\}\n$/)
+    expect(starterFor(meta, 'javascript', 'arrow')).toMatch(/\*\/\nexport const pairSum = \(numbers, target\) => \{\n {2}\/\/ Your code here\n {2}return \[\]\n\}\n$/)
     expect(starterFor(meta, 'typescript', 'arrow')).toBe(
-      'export const pairSum = (numbers: number[], target: number): number[] => {\n  // Your code here\n}\n',
+      'export const pairSum = (numbers: number[], target: number): number[] => {\n  // Your code here\n  return []\n}\n',
     )
-    expect(starterFor(meta, 'csharp', 'arrow')).toBe(
-      'using System;\n\npublic int[] PairSum(int[] numbers, int target) =>\n    throw new NotImplementedException(); // Your code here\n',
-    )
+    expect(starterFor(meta, 'csharp', 'arrow')).toBe('using System;\n\npublic int[] PairSum(int[] numbers, int target) =>\n    []; // Your code here\n')
+  })
+
+  it('return the simplest value of each type', () => {
+    const returning = (returns: string, language: Language) => starterFor({ entry: { ...meta.entry, returns } } as ChallengeMeta, language)
+    expect(returning('int32', 'csharp')).toContain('return 0;')
+    expect(returning('boolean', 'typescript')).toContain('return false\n')
+    expect(returning('string', 'csharp')).toContain('return "";')
+    expect(returning('string', 'javascript')).toContain("return ''\n")
+    expect(returning('int32[][]', 'csharp')).toContain('return [];')
+    expect(returning('list<int32>', 'csharp')).toContain('return null;')
+    expect(returning('tree<int32>', 'typescript')).toContain('return null\n')
+  })
+
+  it.each(LANGS)('in %s are recognised, whatever the style, until edited', (language) => {
+    for (const { style } of FUNCTION_STYLES[language]) expect(isStarter(meta, language, `\n${starterFor(meta, language, style)}  `)).toBe(true)
+    expect(isStarter(meta, language, '')).toBe(true)
+    expect(isStarter(meta, language, starterFor(meta, language).replace('[]', '[1]'))).toBe(false)
   })
 
   it.each(LANGS)('in %s are detected and convert into each other exactly', (language) => {

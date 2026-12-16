@@ -67,8 +67,11 @@ const show = (v: unknown) => JSON.stringify(v)
       These results are for an earlier edit.
     </p>
 
-    <p v-if="state.kind === 'idle'" class="muted">Run the tests to check your code. Every run is scored and saved.</p>
+    <p v-if="state.kind === 'idle'" class="muted">Run the tests to check your code. Every run of your own code is scored and saved.</p>
     <p v-else-if="state.kind === 'preparing'" role="status">Starting the runner…</p>
+    <p v-else-if="state.kind === 'compiling' && state.coldStart" role="status" data-testid="loading-csharp">
+      Loading C# for the first run… This takes a few seconds.
+    </p>
     <p v-else-if="state.kind === 'compiling'" role="status">Checking your code…</p>
     <p v-else-if="state.kind === 'running'" role="status">
       Running… {{ state.done }} of {{ state.total }} tests
@@ -80,7 +83,7 @@ const show = (v: unknown) => JSON.stringify(v)
       <p>{{ state.message }}</p>
     </div>
     <div v-else-if="state.kind === 'compile-error'" class="status-bad" data-testid="compile-errors">
-      <p>Your code has {{ state.diagnostics.length === 1 ? 'an error' : `${state.diagnostics.length} errors` }}, so nothing ran.</p>
+      <p>Your code has {{ state.diagnostics.length === 1 ? 'an error' : `${state.diagnostics.length} errors` }}, so nothing ran.<template v-if="state.unscored"> This is the starter code, so this run wasn't scored.</template></p>
       <ul>
         <li v-for="(d, i) in state.diagnostics" :key="i">
           <button type="button" class="link" @click="emit('reveal', d.line, d.column)">Line {{ d.line }}</button>:
@@ -98,9 +101,12 @@ const show = (v: unknown) => JSON.stringify(v)
           {{ state.result.passed === state.result.total ? '✓' : '✗' }}
           Passed {{ state.result.passed }} of {{ state.result.total }} tests
         </strong>
-        <span> · Score {{ state.result.score }}</span>
-        <span v-if="state.best !== undefined"> · Your best {{ state.best }}</span>
+        <template v-if="!state.unscored">
+          <span> · Score {{ state.result.score }}</span>
+          <span v-if="state.best !== undefined"> · Your best {{ state.best }}</span>
+        </template>
       </p>
+      <p v-if="state.unscored" class="muted" data-testid="starter-unscored">This is the starter code, so this run wasn't scored. Write your solution and run again.</p>
       <slot name="solved" />
       <template v-for="g in groups" :key="g.label">
       <h3 class="group">{{ g.label }}</h3>

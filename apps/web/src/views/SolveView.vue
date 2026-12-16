@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { LANGUAGES, csharpHarness, csharpNeedsEfCore, entryParameters, declarationsFor, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
+import { LANGUAGES, csharpHarness, csharpNeedsEfCore, entryParameters, declarationsFor, isStarter, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
 import { findEntry, loadIndex, loadPack, nextChallenge, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import ProblemPane from '../components/ProblemPane.vue'
 import NamespaceMenu from '../components/NamespaceMenu.vue'
@@ -133,6 +133,8 @@ function go() {
   const current = load.value
   if (current.kind !== 'ready' || !runnable.value || busy() || unchanged.value) return
   const editor = editorRef.value
+  // A first look at the untouched starter isn't an attempt: it isn't scored, and Run stays on.
+  const scored = !isStarter(current.pack.meta, language.value, source.value)
   clock.tick()
   void run({
     pack: current.pack,
@@ -143,7 +145,8 @@ function go() {
       if (editor && 'compile' in editor) return editor.compile()
       return { js: source.value, diagnostics: [] } // plain editor: JS runs as typed; TS needs the desktop editor (C# never gets here)
     },
-    effort: { activeMs: clock.take(), runs: 0 },
+    effort: { activeMs: scored ? clock.take() : 0, runs: 0 },
+    scored,
     onRecorded: (b) => {
       best.value = b
       void refreshStreak()

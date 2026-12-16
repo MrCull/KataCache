@@ -20,7 +20,7 @@
  * results call by call and names the first one that differs.
  */
 import type { Parameter, Problem } from './challenge.ts'
-import { checkValue, csType, parseType, tsType, type ValueType } from './types.ts'
+import { checkValue, csType, parseType, placeholderValue, tsType, type ValueType } from './types.ts'
 
 export type Method = { name: string; parameters: Parameter[]; returns: string }
 export type ClassEntry = { kind: 'class'; name: string; constructor: Parameter[]; methods: Method[] }
@@ -220,12 +220,14 @@ function csReturn(returns: string): string {
 }
 
 export function classStarter(entry: ClassEntry, language: 'javascript' | 'typescript' | 'csharp'): string {
+  /** The body's lines: the TODO, then a placeholder result so the starter compiles and runs. */
+  const body = (returns?: string) => [TODO, ...(returns && returns !== VOID ? [`return ${placeholderValue(t(returns), language)}${language === 'csharp' ? ';' : ''}`] : [])]
   if (language === 'csharp') {
-    const member = (head: string) => `    ${head}\n    {\n        ${TODO}\n    }`
+    const member = (head: string, returns?: string) => `    ${head}\n    {\n${body(returns).map((l) => `        ${l}`).join('\n')}\n    }`
     const params = (ps: Parameter[]) => ps.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')
     const members = [
       member(`public ${entry.name}(${params(entry.constructor)})`),
-      ...entry.methods.map((m) => member(`public ${csReturn(m.returns)} ${pascalName(m.name)}(${params(m.parameters)})`)),
+      ...entry.methods.map((m) => member(`public ${csReturn(m.returns)} ${pascalName(m.name)}(${params(m.parameters)})`, m.returns)),
     ]
     return `using System;\n\npublic class ${entry.name}\n{\n${members.join('\n\n')}\n}\n`
   }
@@ -236,9 +238,10 @@ export function classStarter(entry: ClassEntry, language: 'javascript' | 'typesc
     const lines = [...ps.map((p) => `   * @param {${tsType(t(p.type))}} ${p.name}`), ...(returns ? [`   * @returns {${tsReturn(returns)}}`] : [])]
     return lines.length ? `  /**\n${lines.join('\n')}\n   */\n` : ''
   }
+  const block = (returns?: string) => `{\n${body(returns).map((l) => `    ${l}`).join('\n')}\n  }`
   const members = [
-    `${jsdoc(entry.constructor)}  constructor(${params(entry.constructor)}) {\n    ${TODO}\n  }`,
-    ...entry.methods.map((m) => `${jsdoc(m.parameters, m.returns)}  ${m.name}(${params(m.parameters)})${ts ? `: ${tsReturn(m.returns)}` : ''} {\n    ${TODO}\n  }`),
+    `${jsdoc(entry.constructor)}  constructor(${params(entry.constructor)}) ${block()}`,
+    ...entry.methods.map((m) => `${jsdoc(m.parameters, m.returns)}  ${m.name}(${params(m.parameters)})${ts ? `: ${tsReturn(m.returns)}` : ''} ${block(m.returns)}`),
   ]
   return `export class ${entry.name} {\n${members.join('\n\n')}\n}\n`
 }

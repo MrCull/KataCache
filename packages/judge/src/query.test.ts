@@ -110,9 +110,12 @@ describe('query lab C#', () => {
     expect(codecsFor(lab)).toEqual({ params: ['json'], returns: 'json' })
     expect(entryParameters(lab)).toEqual([{ name: 'dataset', type: 'shop-v1' }])
   })
-  it('starts the learner with an IQueryable method over the context', () => {
+  it('starts the learner with an IQueryable method over the context that already runs', () => {
     expect(starterFor(lab, 'csharp')).toBe(
-      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db)\n{\n    // Your code here\n}\n',
+      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db)\n{\n    // Your code here\n    return db.Customers.Select(row => new CustomerSpend());\n}\n',
+    )
+    expect(starterFor(lab, 'csharp', 'arrow')).toBe(
+      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db) =>\n    db.Customers.Select(row => new CustomerSpend()); // Your code here\n',
     )
   })
   it('builds a harness that seeds, makes the database read-only and calls the learner', () => {

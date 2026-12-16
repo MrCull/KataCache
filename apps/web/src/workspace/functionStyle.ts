@@ -3,7 +3,7 @@
  * styles its language offers (see `FUNCTION_STYLES` in @practice/judge), and
  * remembers the choice per language for the next starter.
  */
-import { convertStyle, defaultStyle, FUNCTION_STYLES, starterFor, supportsStyle, type ChallengeMeta, type FunctionStyle, type Language } from '@practice/judge'
+import { convertStyle, defaultStyle, FUNCTION_STYLES, isStarter, starterFor, supportsStyle, type ChallengeMeta, type FunctionStyle, type Language } from '@practice/judge'
 import { getSetting, setSetting } from '../storage/db.ts'
 
 const settingKey = (language: Language) => `functionStyle:${language}`
@@ -34,8 +34,7 @@ export function switchStyle(
   to: FunctionStyle,
   confirmReplace: (message: string) => boolean,
 ): string | null {
-  const untouched = source.trim() === '' || FUNCTION_STYLES[language].some(({ style }) => source.trim() === starterFor(meta, language, style).trim())
-  if (untouched) return starterFor(meta, language, to)
+  if (isStarter(meta, language, source)) return starterFor(meta, language, to)
   const converted = convertStyle(source, language, meta.entry.name, to)
   if (converted !== null) return converted
   const label = FUNCTION_STYLES[language].find((o) => o.style === to)?.label ?? to

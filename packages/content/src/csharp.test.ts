@@ -38,7 +38,8 @@ describe('C# reference harness generation', async () => {
     const arrow = files['Challenge_pair_sum_Starter_arrow.cs']!
     expect(standard.startsWith('using System;\n\nnamespace Challenge_pair_sum.Starters')).toBe(true)
     expect(standard).toContain('public class Starter_standard')
-    expect(standard).toMatch(/\{\n\s*throw new NotImplementedException\(\);\n\s*\}/)
+    // As learners get it: the build proves the starter compiles unchanged.
+    expect(standard).toMatch(/\{\n\s*\/\/ Your code here\n\s*return \[\];\n\s*\}/)
     expect(arrow).toContain('public int[] PairSum(int[] numbers, int target) =>')
     expect(files['Challenge_pair_sum.cs']).not.toContain('Starter_')
   })
