@@ -1031,8 +1031,9 @@ button:disabled {
   .run-actions :is(.primary, .stop) {
     height: 2.75rem;
   }
-  .run-actions:not(:has(.stop:enabled)) .primary {
-    grid-column: 1 / -1;
+  /* Keep both touch targets in place as a run starts and finishes. */
+  .run-actions .stop:disabled {
+    display: flex;
   }
   .run-actions kbd, .code-label, .split, .expand, .wrap span {
     display: none;
