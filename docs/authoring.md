@@ -44,6 +44,26 @@ The learner writes `public IQueryable<CustomerSpend> HighestSpenders(ShopContext
 
 Put the mistakes learners make in `checks/wrong-*.cs` and other correct queries in `checks/accepted-*.cs`, written like a learner's code. `npm run challenge:check:csharp` runs them. Vary insertion order in the datasets, and include an empty result. SQLite returns `GROUP BY` rows in key order, so a tie-break by ascending ID passes without any `ORDER BY`: when a lab breaks ties, pick an order the database won't produce by accident (by name, or by ID descending), and put a query without the tie-break in `checks/wrong-*.cs`.
 
+## Guided paths
+
+A guided path is a short list of challenges to solve in order, in one language, each teaching one skill. The catalogue leads with it, and Continue takes learners to the first step they haven't solved. Write one as `challenges/paths/<id>.json`:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "ef-core",
+  "title": "EF Core queries",
+  "summary": "One or two sentences on what the learner will practise and why.",
+  "language": "csharp",
+  "steps": [
+    { "skill": "Filter and sort", "challenge": "customers-in-london" },
+    { "skill": "Build a report", "challenge": "customer-spending-report" }
+  ]
+}
+```
+
+`skill` is a short label for what the step teaches, shown beside the challenge's title. Every step must be an existing challenge that offers the path's `language`, and appear once. A step counts as solved when the learner's best score on its current revision, in that language, is 100, so revising a step's challenge makes it unsolved again. End a path with a challenge that combines its skills, and give that one the tests that catch what the earlier steps only hint at.
+
 ## Class challenges (design exercises)
 
 When the learner should write a class with state, such as a cache or a prefix tree, use a `class` entry instead of a function signature:

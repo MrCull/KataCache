@@ -210,6 +210,7 @@ public class LineSummary { public int OrderId { get; set; } public string Produc
 public class CategoryRevenue { public string Category { get; set; } = ""; public long RevenuePence { get; set; } }
 public class OrderTotal { public int OrderId { get; set; } public string CustomerName { get; set; } = ""; public long TotalPence { get; set; } }
 public class CategoryBestSeller { public string Category { get; set; } = ""; public string ProductName { get; set; } = ""; public int UnitsSold { get; set; } }
+public class CustomerReportRow { public int CustomerId { get; set; } public string Name { get; set; } = ""; public int PaidOrders { get; set; } public long SpentPence { get; set; } public long LargestOrderPence { get; set; } }
 
 public class StoreContext(DbContextOptions<StoreContext> options) : DbContext(options)
 {
@@ -258,6 +259,13 @@ public class StoreContext(DbContextOptions<StoreContext> options) : DbContext(op
         { name: 'Category', type: 'string' },
         { name: 'ProductName', type: 'string' },
         { name: 'UnitsSold', type: 'int32' },
+      ],
+      CustomerReportRow: [
+        { name: 'CustomerId', type: 'int32' },
+        { name: 'Name', type: 'string' },
+        { name: 'PaidOrders', type: 'int32' },
+        { name: 'SpentPence', type: 'int64' },
+        { name: 'LargestOrderPence', type: 'int64' },
       ],
     },
   },

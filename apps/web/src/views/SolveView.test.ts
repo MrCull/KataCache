@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { realChallenge, serveContent, testRouter } from '../test/harness.ts'
+import type { GuidedPath } from '../content/paths.ts'
 
 // The runner is a cross-origin sandbox: e2e covers it. Here it never answers.
 vi.mock('../runner/session.ts', async (original) => ({
@@ -23,10 +24,10 @@ function phone() {
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse') || q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
 }
 
-async function solve(id: string, language: string, pack?: (p: (typeof content)[0]['pack']) => void) {
+async function solve(id: string, language: string, pack?: (p: (typeof content)[0]['pack']) => void, paths: GuidedPath[] = []) {
   const served = content.map((c) => ({ entry: c.entry, pack: structuredClone(c.pack) }))
   served.forEach((c) => pack?.(c.pack))
-  serveContent(served)
+  serveContent(served, paths)
   // A fresh app each time: it caches the catalogue and packs for the session.
   vi.resetModules()
   const { default: SolveView } = await import('./SolveView.vue')
@@ -105,5 +106,24 @@ describe('solve page', () => {
     await w.get('[data-testid=function-style-standard]').trigger('click')
     expect(asked).toContain('can’t be converted')
     expect(code()).toContain('=> [numbers.length, target]')
+  })
+
+  it('says which step of a guided path a challenge is, only in the path language', async () => {
+    phone()
+    const path: GuidedPath = {
+      id: 'basics',
+      title: 'Basics',
+      summary: 'Two steps.',
+      language: 'javascript',
+      steps: [
+        { skill: 'Missing', challenge: 'not-in-this-catalogue' },
+        { skill: 'Look up', challenge: 'pair-sum' },
+      ],
+    }
+    const js = await solve('pair-sum', 'javascript', undefined, [path])
+    expect(js.get('[data-testid=path-step]').text()).toBe('Basics: step 1 of 1')
+    js.unmount()
+    const cs = await solve('pair-sum', 'csharp', undefined, [path])
+    expect(cs.find('[data-testid=path-step]').exists()).toBe(false)
   })
 })

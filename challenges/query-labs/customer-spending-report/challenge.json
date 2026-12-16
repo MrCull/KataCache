@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "customer-spending-report",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Customer spending report",
+  "summary": "Build a report on every customer that still works when they tie or have never paid.",
+  "aliases": [
+    "spending report",
+    "left join report"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "ef-core",
+    "reports",
+    "grouping",
+    "joins"
+  ],
+  "icon": "file-chart-column",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "spendingReport",
+    "model": "store-v1",
+    "returns": "CustomerReportRow"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}
