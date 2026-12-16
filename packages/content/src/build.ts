@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { starters, type Difficulty } from '@practice/judge'
-import { CONTENT_FORMAT, type ChallengePack, type ContentIndex, type IndexEntry } from './format.ts'
+import { CONTENT_FORMAT, type ChallengePack, type ContentIndex, type GuidedPath, type IndexEntry } from './format.ts'
 import type { LoadedChallenge } from './load.ts'
 import { loadIcon } from './icons.ts'
 import { topicStyle } from './topics.ts'
@@ -24,9 +24,9 @@ export function toPack(c: LoadedChallenge): ChallengePack {
 
 /**
  * Writes `index.json` and one content-addressed pack per challenge.
- * New challenge folders appear in the catalogue with no other edits.
+ * New challenge folders and path files appear in the catalogue with no other edits.
  */
-export async function buildContent(challenges: LoadedChallenge[], outDir: string): Promise<ContentIndex> {
+export async function buildContent(challenges: LoadedChallenge[], paths: GuidedPath[], outDir: string): Promise<ContentIndex> {
   await rm(outDir, { recursive: true, force: true })
   await mkdir(join(outDir, 'packs'), { recursive: true })
   const entries: IndexEntry[] = []
@@ -42,7 +42,7 @@ export async function buildContent(challenges: LoadedChallenge[], outDir: string
     entries.push({ id, revision, track, title, summary, aliases, difficulty, topics, languages, icon, pack })
   }
   entries.sort((a, b) => DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty] || a.title.localeCompare(b.title))
-  const index: ContentIndex = { format: CONTENT_FORMAT, challenges: entries }
+  const index: ContentIndex = { format: CONTENT_FORMAT, challenges: entries, paths }
   await writeFile(join(outDir, 'index.json'), JSON.stringify(index))
   return index
 }

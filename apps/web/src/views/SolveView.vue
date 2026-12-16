@@ -14,7 +14,8 @@ import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
-import { clearActivity, deleteDraft, getDraft, getProgress, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
+import { pathFor, pathProgress, type PathProgress } from '../content/paths.ts'
+import { allProgress, clearActivity, deleteDraft, getDraft, getProgress, recordHelp, requestPersistence, setSetting, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
 import { useRun } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
@@ -49,6 +50,11 @@ const { state, resultSource, savedSource, run, stop, clear, busy } = useRun()
 /** Active solve time (docs/decisions/2026-12-13-completion-stats.md). */
 const clock = activeClock()
 const next = shallowRef<IndexEntry | null>(null)
+/** The guided path this challenge is a step of, in this language, as it stood when it opened. */
+const path = shallowRef<PathProgress | null>(null)
+const pathStep = computed(() => (path.value ? path.value.steps.findIndex((s) => s.entry.id === props.id) + 1 : 0))
+/** Once this step is solved: the path's first other step still to do, or null when it was the last. */
+const pathNext = computed(() => path.value?.steps.find((s) => !s.solved && s.entry.id !== props.id)?.entry ?? null)
 
 // Monaco doesn't support mobile browsers: phones get a plain editor.
 const usePlainEditor = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches
@@ -83,6 +89,8 @@ async function open() {
     if (!entry) return void (load.value = { kind: 'missing' })
     const [loaded, index] = await Promise.all([loadPack(entry), loadIndex()])
     next.value = nextChallenge(index.challenges, entry.id, props.language as Language)
+    const onPath = pathFor(index.paths, entry.id, props.language)
+    path.value = onPath ? pathProgress(onPath, index.challenges, await allProgress()) : null
     let loadedCode: string | undefined
     if (runnable.value || (LANGUAGES as readonly string[]).includes(props.language)) {
       const key: [string, number, Language] = [loaded.meta.id, loaded.meta.revision, props.language as Language]
@@ -205,6 +213,9 @@ function switchLanguage(next: Language) {
         <span class="meta">
           <span class="difficulty">{{ load.pack.meta.difficulty.replace('-', ' ') }}</span>
           <span v-if="best !== null" class="best" data-testid="best-score">Best: {{ best }}</span>
+          <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">
+            {{ path.path.title }}: step {{ pathStep }} of {{ path.steps.length }}
+          </RouterLink>
         </span>
       </div>
       <LanguagePicker
@@ -325,6 +336,7 @@ function switchLanguage(next: Language) {
                 :language="language"
                 :language-name="LANGUAGE_NAMES[language]"
                 :next="next"
+                :path="path ? { title: path.path.title, next: pathNext } : null"
                 :challenge-id="load.pack.meta.id"
                 :other-languages="load.pack.meta.languages.filter((l) => l !== language)"
                 @compare="compare"
@@ -463,6 +475,17 @@ function switchLanguage(next: Language) {
 .best {
   color: var(--accent);
   font-weight: 600;
+}
+.path {
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 0.55rem;
+}
+.path:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 /* The language sits next to the title, where people look first. */
 .ws-lang :deep(button) {

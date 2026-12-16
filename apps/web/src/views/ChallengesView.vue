@@ -12,6 +12,8 @@ import { rememberCatalogue, savedScroll } from '../shell/catalogueLink.ts'
 import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
+import PathCard from '../components/PathCard.vue'
+import { pathProgress, type GuidedPath } from '../content/paths.ts'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,6 +34,7 @@ const WELCOME_ORDER: Language[] = ['javascript', 'typescript', 'csharp']
 const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d][0] }))]
 
 const entries = shallowRef<IndexEntry[]>([])
+const paths = shallowRef<GuidedPath[]>([])
 const progress = shallowRef<Progress[]>([])
 const activity = shallowRef<Activity[]>([])
 const error = ref<string | null>(null)
@@ -99,6 +102,9 @@ const solvedCount = computed(() => eligible.value.filter((e) => status(e).kind =
 const triedCount = computed(() => eligible.value.filter((e) => status(e).kind === 'tried').length)
 const RING = 2 * Math.PI * 9
 
+/** Guided paths lead the page, until the learner searches or filters for something else. */
+const pathCards = computed(() => (q.value || difficulty.value ? [] : paths.value.map((p) => pathProgress(p, entries.value, progress.value)).filter((p) => p.steps.length)))
+
 function choose(language: Language) {
   firstVisit.value = false
   practising.value = language
@@ -146,6 +152,7 @@ onMounted(async () => {
       getSetting<unknown>('catalogueView'),
     ])
     entries.value = index.challenges
+    paths.value = index.paths
     progress.value = rows
     activity.value = help
     if (typeof pref === 'string' && (LANGUAGES as readonly string[]).includes(pref)) practising.value = pref as Language
@@ -198,6 +205,8 @@ onMounted(async () => {
         </dl>
       </div>
     </div>
+
+    <PathCard v-for="p in pathCards" :key="p.path.id" :progress="p" />
 
     <div class="filters" role="search">
       <label class="search">

@@ -5,12 +5,27 @@ import { entry, serveCatalogue, submitForTest, testRouter } from '../test/harnes
 import ChallengesView from './ChallengesView.vue'
 import { getSetting, setSetting } from '../storage/db.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
+import type { GuidedPath } from '../content/paths.ts'
 
 const challenges = [
   entry('add-up', 'Add up', { difficulty: 'warm-up' }),
   entry('pair-sum', 'Pair sum', { aliases: ['two sum'] }),
   entry('edit-distance', 'Edit distance', { difficulty: 'medium' }),
   entry('top-spenders', 'Top spenders', { difficulty: 'medium', languages: ['csharp'], track: 'query-labs' }),
+]
+
+/** The catalogue is loaded once per file, so every test gets the same guided path. */
+const paths: GuidedPath[] = [
+  {
+    id: 'ef-core',
+    title: 'EF Core queries',
+    summary: 'Practise the queries you write at work.',
+    language: 'csharp',
+    steps: [
+      { skill: 'Group and aggregate', challenge: 'top-spenders' },
+      { skill: 'Something else', challenge: 'edit-distance' },
+    ],
+  },
 ]
 
 const mounted: ReturnType<typeof mount>[] = []
@@ -28,7 +43,7 @@ const href = (w: ReturnType<typeof mount>, id: string) => w.get(`[data-testid=ch
 
 describe('catalogue', () => {
   beforeEach(async () => {
-    serveCatalogue(challenges)
+    serveCatalogue(challenges, paths)
     await setSetting('preferredLanguage', null)
     await setSetting('catalogueView', null)
     vi.stubGlobal('matchMedia', () => ({ matches: true })) // reduced motion: no glide in tests
@@ -151,4 +166,20 @@ describe('catalogue', () => {
     expect(titles(back.wrapper)).toEqual(['Pair sum'])
     await vi.waitFor(() => expect(scrollY).toBe(240))
   })
+
+  it('leads with the guided path and its progress, until you search or filter', async () => {
+    await submitForTest('top-spenders', 'csharp', 100)
+    await setSetting('preferredLanguage', 'javascript')
+    const { wrapper, router } = await mountCatalogue()
+    const card = wrapper.get('[data-testid=path-ef-core]')
+    // Before the catalogue, so it's what people see first.
+    expect(wrapper.html().indexOf('data-testid="path-ef-core"')).toBeLessThan(wrapper.html().indexOf('data-testid="catalogue"'))
+    expect(card.get('[data-testid=path-count]').text()).toBe('1 of 2 solved')
+    expect(card.get('[data-testid=path-continue]').attributes('href')).toBe('/solve/edit-distance/csharp')
+
+    await router.replace('/challenges?q=pair')
+    await flushPromises()
+    expect(wrapper.find('[data-testid=path-ef-core]').exists()).toBe(false)
+  })
 })
+

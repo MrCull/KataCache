@@ -9,6 +9,7 @@ import {
   type TestCase,
 } from '@practice/judge'
 import { iconExists } from './icons.ts'
+import { loadPaths } from './paths.ts'
 
 export type LoadedChallenge = {
   dir: string
@@ -171,5 +172,7 @@ export async function loadAll(root: string) {
       seen.set(key, c.meta.id)
     }
   }
-  return { challenges, problems }
+  const paths = await loadPaths(root, challenges)
+  problems.push(...paths.problems)
+  return { challenges, paths: paths.paths, problems }
 }

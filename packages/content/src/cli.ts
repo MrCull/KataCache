@@ -49,7 +49,7 @@ if (command === 'new') {
   }
 }
 
-const { challenges, problems } = await loadAll(values.root)
+const { challenges, paths, problems } = await loadAll(values.root)
 for (const p of problems) console.error(`✗ ${p.file} ${p.path} ${p.message}`)
 
 if (command === 'build') {
@@ -57,8 +57,8 @@ if (command === 'build') {
     console.error(`\n${problems.length} problem(s); content not built.`)
     process.exit(1)
   }
-  const index = await buildContent(challenges, values.out)
-  console.log(`Built ${index.challenges.length} challenge(s) into ${values.out}`)
+  const index = await buildContent(challenges, paths, values.out)
+  console.log(`Built ${index.challenges.length} challenge(s) and ${index.paths.length} path(s) into ${values.out}`)
 } else if (command === 'check') {
   const selected = values.id ? challenges.filter((c) => c.meta.id === values.id) : challenges
   if (values.id && selected.length === 0 && !problems.length) {

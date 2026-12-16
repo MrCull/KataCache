@@ -42,4 +42,19 @@ describe('solved panel', () => {
     expect(w.text()).toContain('Solved again')
     expect(w.text()).toContain('These are your stats from when you first solved it.')
   })
+
+  it('continues a guided path at its next unsolved step, and says when the path is finished', async () => {
+    const router = await testRouter('/solve/filter/csharp')
+    const props = { completion, language: 'csharp', languageName: 'C#', next: entry('pair-sum', 'Pair sum'), challengeId: 'filter', otherLanguages: [] }
+    const onPath = mount(CompletionPanel, {
+      props: { ...props, path: { title: 'EF Core queries', next: entry('join', 'Paid order lines') } },
+      global: { plugins: [router] },
+    })
+    expect(onPath.get('[data-testid=next-challenge]').text()).toBe('Continue EF Core queries: Paid order lines →')
+    expect(onPath.get('[data-testid=next-challenge]').attributes('href')).toBe('/solve/join/csharp')
+
+    const finished = mount(CompletionPanel, { props: { ...props, path: { title: 'EF Core queries', next: null } }, global: { plugins: [router] } })
+    expect(finished.get('[data-testid=path-finished]').text()).toBe("You've finished every step of EF Core queries.")
+    expect(finished.get('[data-testid=next-challenge]').text()).toBe('Back to challenges')
+  })
 })

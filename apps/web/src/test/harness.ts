@@ -6,7 +6,7 @@
 import 'fake-indexeddb/auto'
 import { vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { CONTENT_FORMAT, topicStyle, type ChallengePack, type IndexEntry } from '@practice/content'
+import { CONTENT_FORMAT, topicStyle, type ChallengePack, type GuidedPath, type IndexEntry } from '@practice/content'
 import type { Language } from '@practice/judge'
 import { recordSubmission } from '../storage/db.ts'
 
@@ -27,10 +27,10 @@ export function entry(id: string, title: string, overrides: Partial<IndexEntry> 
   }
 }
 
-/** Serves `/content/index.json` with these challenges. */
-export function serveCatalogue(challenges: IndexEntry[]) {
+/** Serves `/content/index.json` with these challenges and guided paths. */
+export function serveCatalogue(challenges: IndexEntry[], paths: GuidedPath[] = []) {
   vi.stubGlobal('fetch', async (path: string) => {
-    if (path === '/content/index.json') return new Response(JSON.stringify({ format: CONTENT_FORMAT, challenges }))
+    if (path === '/content/index.json') return new Response(JSON.stringify({ format: CONTENT_FORMAT, challenges, paths }))
     return new Response('missing', { status: 404 })
   })
 }
@@ -100,10 +100,10 @@ export async function realChallenge(track: string, id: string): Promise<{ entry:
   return { entry, pack }
 }
 
-/** Serves the catalogue index and these challenges' packs, as the static site does. */
-export function serveContent(challenges: { entry: IndexEntry; pack: ChallengePack }[]) {
+/** Serves the catalogue index, its guided paths and these challenges' packs, as the static site does. */
+export function serveContent(challenges: { entry: IndexEntry; pack: ChallengePack }[], paths: GuidedPath[] = []) {
   vi.stubGlobal('fetch', async (path: string) => {
-    if (path === '/content/index.json') return new Response(JSON.stringify({ format: CONTENT_FORMAT, challenges: challenges.map((c) => c.entry) }))
+    if (path === '/content/index.json') return new Response(JSON.stringify({ format: CONTENT_FORMAT, challenges: challenges.map((c) => c.entry), paths }))
     const hit = challenges.find((c) => path === `/content/${c.entry.pack}`)
     return hit ? new Response(JSON.stringify(hit.pack)) : new Response('missing', { status: 404 })
   })
