@@ -20,7 +20,7 @@ test.describe('EF Core query labs', () => {
   test('the reference compiles cleanly in the editor and scores 100, with its SQL shown', async ({ page }) => {
     test.setTimeout(3 * 60_000)
     await page.goto('/solve/highest-spending-customers/csharp')
-    await expect.poll(() => editorText(page)).toContain('public IQueryable<CustomerSpend> HighestSpenders(ShopContext db)')
+    await expect.poll(() => editorText(page)).toContain('public IQueryable<CustomerSpend> HighestSpenders(\n    ShopContext db)')
     await setCode(page, reference)
     // EF Core's types resolve in live analysis: no errors once it has answered.
     await expect(page.locator('.code-editor[data-analysis="ready"]')).toHaveCount(1, { timeout: 60_000 })
@@ -43,7 +43,7 @@ test.describe('EF Core query labs', () => {
   test('loading the orders first fails the Query contract even though the rows are right', async ({ page }) => {
     test.setTimeout(3 * 60_000)
     await page.goto('/solve/highest-spending-customers/csharp')
-    await expect.poll(() => editorText(page)).toContain('HighestSpenders(ShopContext db)')
+    await expect.poll(() => editorText(page)).toContain('ShopContext db)')
     await setCode(page, loadsFirst)
     await page.getByTestId('run-tests').click()
     await expect(page.getByTestId('run-summary')).toContainText('Passed 0 of', { timeout: 90_000 })

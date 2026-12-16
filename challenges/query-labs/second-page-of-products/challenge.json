@@ -22,7 +22,8 @@
     "kind": "query",
     "name": "secondPageOfProducts",
     "model": "store-v1",
-    "returns": "ProductRow"
+    "returns": "ProductRow",
+    "startFrom": "Products"
   },
   "comparison": {
     "kind": "exact"

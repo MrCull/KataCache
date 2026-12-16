@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codecsFor, entryParameters, validateCases, validateMeta, type ChallengeMeta, type TestCase } from './challenge.ts'
+import { codecsFor, entryParameters, validateCases, validateMeta, type ChallengeMeta, type QueryEntry, type TestCase } from './challenge.ts'
 import { csharpHarness, csharpNeedsEfCore } from './csharp.ts'
 import { queryLabSource, validateDataset } from './query.ts'
 import { judgeSuite } from './judge.ts'
@@ -16,7 +16,7 @@ const lab: ChallengeMeta = {
   difficulty: 'medium',
   topics: ['ef-core'],
   languages: ['csharp'],
-  entry: { kind: 'query', name: 'highestSpenders', model: 'shop-v1', returns: 'CustomerSpend' },
+  entry: { kind: 'query', name: 'highestSpenders', model: 'shop-v1', returns: 'CustomerSpend', startFrom: 'Customers' },
   comparison: { kind: 'exact' },
   provenance: { kind: 'original', licence: 'MIT' },
 }
@@ -106,22 +106,35 @@ describe('query lab judging', () => {
   })
 })
 
+/** The lab, starting its starter from this set. */
+const from = (startFrom: string | null): ChallengeMeta => ({ ...lab, entry: { ...(lab.entry as QueryEntry), startFrom } })
+
 describe('query lab C#', () => {
   it('passes one dataset, as JSON', () => {
     expect(codecsFor(lab)).toEqual({ params: ['json'], returns: 'json' })
     expect(entryParameters(lab)).toEqual([{ name: 'dataset', type: 'shop-v1' }])
   })
-  it('starts the learner with an IQueryable method over the context that already runs and shows how to build a row', () => {
+  it('starts the learner with an IQueryable method over the set the brief names, which already runs and shows how to build a row', () => {
     expect(starterFor(lab, 'csharp')).toBe(
-      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db)\n{\n    // Your code here\n    return db.Customers\n        .Select(row => new CustomerSpend\n        {\n            CustomerId = 0,\n            TotalPence = 0,\n        });\n}\n',
+      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(\n    ShopContext db)\n{\n    // Your code here\n    return db.Customers\n        .Select(row => new CustomerSpend\n        {\n            CustomerId = 0,\n            TotalPence = 0,\n        });\n}\n',
     )
     expect(starterFor(lab, 'csharp', 'arrow')).toBe(
-      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db) =>\n    db.Customers\n        .Select(row => new CustomerSpend\n        {\n            CustomerId = 0,\n            TotalPence = 0,\n        }); // Your code here\n',
+      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(\n    ShopContext db) =>\n    db.Customers\n        .Select(row => new CustomerSpend\n        {\n            CustomerId = 0,\n            TotalPence = 0,\n        }); // Your code here\n',
     )
-    // A long signature puts its parameters on the next line, so it isn't clipped.
-    expect(starterFor({ ...lab, entry: { ...lab.entry, name: 'theCustomersWhoSpentTheMostMoney' } }, 'csharp')).toContain(
-      'public IQueryable<CustomerSpend> TheCustomersWhoSpentTheMostMoney(\n    ShopContext db)\n{',
+    expect(starterFor(from('Orders'), 'csharp')).toContain('return db.Orders\n')
+  })
+  it('lists the sets to choose from when choosing the source is part of the exercise', () => {
+    const choose = from(null)
+    expect(starterFor(choose, 'csharp')).toBe(
+      'using System;\nusing System.Linq;\n\n// Choose the set to start from: db.Customers or db.Orders.\n// Then build each row: .Select(row => new CustomerSpend\n// {\n//     CustomerId = 0,\n//     TotalPence = 0,\n// })\npublic IQueryable<CustomerSpend> HighestSpenders(\n    ShopContext db)\n{\n    // Your code here\n    throw new NotImplementedException();\n}\n',
     )
+    expect(starterFor(choose, 'csharp', 'arrow')).toContain('    ShopContext db) =>\n    throw new NotImplementedException(); // Your code here\n')
+  })
+  it('accepts only one of the model’s sets, or null, as the set to start from', () => {
+    const problems = (entry: object) => validateMeta({ ...lab, entry: { ...lab.entry, ...entry } }).problems.map((p) => p.path)
+    expect(problems({ startFrom: 'Products' })).toEqual(['$.entry.startFrom'])
+    expect(problems({ startFrom: undefined })).toEqual(['$.entry.startFrom'])
+    expect(problems({ startFrom: null })).toEqual([])
   })
   it('builds a harness that seeds, makes the database read-only and calls the learner', () => {
     const harness = csharpHarness(lab)

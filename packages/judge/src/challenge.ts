@@ -23,7 +23,17 @@ export type FunctionEntry = { kind: 'function'; name: string; parameters: Parame
  * DbContext and returns `IQueryable<returns>`, where `returns` is one of the
  * model's DTOs. Each case's single argument is a dataset to seed. See query.ts.
  */
-export type QueryEntry = { kind: 'query'; name: string; model: QueryModelId; returns: string }
+export type QueryEntry = {
+  kind: 'query'
+  name: string
+  model: QueryModelId
+  returns: string
+  /**
+   * The DbSet the starter's query starts from, when the brief names it (`Products`), or null
+   * when choosing it is part of the exercise: the starter then lists the sets to choose from.
+   */
+  startFrom: string | null
+}
 
 export type ChallengeMeta = {
   schemaVersion: 1
@@ -119,11 +129,15 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
 
   const entry = value.entry
   if (isRec(entry) && entry.kind === 'query') {
-    c.keys('$.entry', entry, ['kind', 'name', 'model', 'returns'])
+    c.keys('$.entry', entry, ['kind', 'name', 'model', 'returns', 'startFrom'])
     c.string('$.entry.name', entry.name, { max: 64, pattern: IDENT })
     if (c.oneOf('$.entry.model', entry.model, QUERY_MODELS)) {
-      if (typeof entry.returns !== 'string' || !Object.hasOwn(queryModel(entry.model).dtos, entry.returns))
-        c.add('$.entry.returns', `must be one of ${Object.keys(queryModel(entry.model).dtos).join(', ')}`)
+      const model = queryModel(entry.model)
+      if (typeof entry.returns !== 'string' || !Object.hasOwn(model.dtos, entry.returns))
+        c.add('$.entry.returns', `must be one of ${Object.keys(model.dtos).join(', ')}`)
+      const sets = model.schema.tables.map((t) => t.set)
+      if (entry.startFrom !== null && !sets.includes(entry.startFrom as string))
+        c.add('$.entry.startFrom', `must be one of ${sets.join(', ')}, or null when choosing the source is part of the exercise`)
     }
     if (Array.isArray(value.languages) && (value.languages.length !== 1 || value.languages[0] !== 'csharp'))
       c.add('$.languages', 'must be ["csharp"] for a query lab')

@@ -22,7 +22,8 @@
     "kind": "query",
     "name": "paidOrderLines",
     "model": "store-v1",
-    "returns": "LineSummary"
+    "returns": "LineSummary",
+    "startFrom": "OrderLines"
   },
   "comparison": {
     "kind": "exact"

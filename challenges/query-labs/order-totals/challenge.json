@@ -24,7 +24,8 @@
     "kind": "query",
     "name": "orderTotals",
     "model": "store-v1",
-    "returns": "OrderTotal"
+    "returns": "OrderTotal",
+    "startFrom": "Orders"
   },
   "comparison": {
     "kind": "exact"

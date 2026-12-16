@@ -22,7 +22,8 @@
     "kind": "query",
     "name": "highestSpenders",
     "model": "shop-v1",
-    "returns": "CustomerSpend"
+    "returns": "CustomerSpend",
+    "startFrom": null
   },
   "comparison": {
     "kind": "exact"

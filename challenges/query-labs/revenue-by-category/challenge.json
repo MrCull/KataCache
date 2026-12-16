@@ -22,7 +22,8 @@
     "kind": "query",
     "name": "revenueByCategory",
     "model": "store-v1",
-    "returns": "CategoryRevenue"
+    "returns": "CategoryRevenue",
+    "startFrom": null
   },
   "comparison": {
     "kind": "exact"

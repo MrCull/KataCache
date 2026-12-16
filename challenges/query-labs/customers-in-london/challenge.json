@@ -22,7 +22,8 @@
     "kind": "query",
     "name": "customersInLondon",
     "model": "store-v1",
-    "returns": "CustomerSummary"
+    "returns": "CustomerSummary",
+    "startFrom": "Customers"
   },
   "comparison": {
     "kind": "exact"

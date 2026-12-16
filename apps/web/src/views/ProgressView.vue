@@ -11,7 +11,9 @@ import { dayStreak, refreshStreak } from '../shell/streak.ts'
 import { track } from '../analytics.ts'
 import { lastOpened } from '../shell/lastOpened.ts'
 
+/** Challenges solved in any language, and solves counting each language apart (the Solved list's count). */
 const solved = ref<number | null>(null)
+const languageSolves = ref(0)
 const saving = ref(true)
 const message = ref<{ ok: boolean; text: string } | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -22,7 +24,9 @@ const work = shallowRef<YourWork | null>(null)
 async function count() {
   const records = await allRecords()
   saving.value = storageAvailable
-  solved.value = new Set(records.progress.filter((p) => p.best === 100).map((p) => p.challengeId)).size
+  const passes = records.progress.filter((p) => p.best === 100)
+  solved.value = new Set(passes.map((p) => p.challengeId)).size
+  languageSolves.value = new Set(passes.map((p) => `${p.challengeId}/${p.language}`)).size
   catalogue ??= loadIndex().then((index) => index.challenges)
   try {
     work.value = yourWork(await catalogue, records.progress, records.drafts, records.attempts)
@@ -82,7 +86,7 @@ async function importProgress(event: Event) {
   <h1>Your progress</h1>
   <p data-testid="progress-summary">
     <template v-if="solved !== null">
-      You've solved {{ solved }} challenge{{ solved === 1 ? '' : 's' }}<template v-if="dayStreak">, and you're on a {{ dayStreak }}-day streak</template>.
+      You've solved {{ solved }} challenge{{ solved === 1 ? '' : 's' }}<template v-if="languageSolves > solved"> ({{ languageSolves }} language solves)</template><template v-if="dayStreak">, and you're on a {{ dayStreak }}-day streak</template>.
     </template>
   </p>
 
