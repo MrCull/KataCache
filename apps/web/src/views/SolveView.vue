@@ -53,7 +53,7 @@ const { state, resultSource, savedSource, run, stop, clear, busy } = useRun()
 const clock = activeClock()
 const next = shallowRef<IndexEntry | null>(null)
 /** Wide screens: the editor's share of the height it splits with Results (docs/decisions/2026-12-16-results-beside-the-code.md). */
-const split = ref(0.6)
+const split = ref(0.5)
 const editorBox = ref<HTMLElement | null>(null)
 const resultsBox = ref<HTMLElement | null>(null)
 void getSetting<number>('editorSplit').then((v) => {
@@ -389,7 +389,7 @@ function switchLanguage(next: Language) {
 <style scoped>
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
   grid-template-areas: 'header header' 'problem code';
   gap: var(--space);
 }

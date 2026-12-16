@@ -99,8 +99,9 @@ describe('catalogue', () => {
     await setSetting('preferredLanguage', 'javascript')
     const { wrapper } = await mountCatalogue()
     const picker = wrapper.get('[role=radiogroup][aria-label="Language you\'re practising"]')
-    // It comes before the heading and filters, where people look first.
-    expect(wrapper.html().indexOf('Language you')).toBeLessThan(wrapper.html().indexOf('<h1'))
+    // It sits beside the heading, before the filters, so the list starts high on the page.
+    expect(wrapper.get('.head').html()).toContain('Language you')
+    expect(wrapper.html().indexOf('Language you')).toBeLessThan(wrapper.html().indexOf('role="search"'))
     expect(picker.get('[aria-checked=true]').text()).toContain('JavaScript')
     expect(href(wrapper, 'pair-sum')).toBe('/solve/pair-sum/javascript')
 
@@ -196,6 +197,12 @@ describe('catalogue', () => {
     expect(wrapper.html().indexOf('data-testid="path-ef-core"')).toBeLessThan(wrapper.html().indexOf('data-testid="catalogue"'))
     expect(card.get('[data-testid=path-count]').text()).toBe('1 of 2 solved')
     expect(card.get('[data-testid=path-continue]').attributes('href')).toBe('/solve/edit-distance/csharp')
+    // A C# path is a one-line teaser while you browse JavaScript, and the full card in C#.
+    expect(card.classes()).toContain('compact')
+    expect(card.find('ol').exists()).toBe(false)
+    await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
+    expect(wrapper.get('[data-testid=path-ef-core]').classes()).not.toContain('compact')
+    expect(wrapper.find('[data-testid=path-ef-core] ol').exists()).toBe(true)
 
     await router.replace('/challenges?q=pair')
     await flushPromises()

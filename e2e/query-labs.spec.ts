@@ -29,9 +29,10 @@ test.describe('EF Core query labs', () => {
     await page.getByTestId('run-tests').click()
     await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 90_000 })
     const tie = page.getByTestId('case-tie-at-the-cutoff')
-    await tie.locator('summary').click()
-    await expect(tie.locator('pre.detail')).toContainText('Executed SQL:')
-    await expect(tie.locator('pre.detail')).toContainText('GROUP BY')
+    await tie.locator('summary').first().click()
+    await expect(tie.getByTestId('sql')).toContainText('GROUP BY')
+    // The dataset waits behind a click, so the comparison and SQL come first.
+    await expect(tie.getByTestId('dataset')).not.toHaveAttribute('open')
   })
 
   test('loading the orders first fails the Query contract even though the rows are right', async ({ page }) => {

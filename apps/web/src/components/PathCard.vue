@@ -4,7 +4,8 @@ import type { PathProgress } from '../content/paths.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { track } from '../analytics.ts'
 
-const props = defineProps<{ progress: PathProgress }>()
+/** `compact`: one line, for learners browsing another language (docs/decisions/2026-12-16-feedback-pass.md). */
+const props = defineProps<{ progress: PathProgress; compact?: boolean }>()
 
 const total = computed(() => props.progress.steps.length)
 const link = (id: string) => `/solve/${id}/${props.progress.path.language}`
@@ -17,11 +18,11 @@ const action = computed(() => {
 </script>
 
 <template>
-  <section class="path-card" :aria-labelledby="`path-${progress.path.id}`" :data-testid="`path-${progress.path.id}`">
+  <section class="path-card" :class="{ compact }" :aria-labelledby="`path-${progress.path.id}`" :data-testid="`path-${progress.path.id}`">
     <div class="intro">
       <p class="eyebrow">Guided path <span class="lang">{{ LANGUAGE_NAMES[progress.path.language] }}</span></p>
       <h2 :id="`path-${progress.path.id}`">{{ progress.path.title }}</h2>
-      <p class="summary">{{ progress.path.summary }}</p>
+      <p v-if="!compact" class="summary">{{ progress.path.summary }}</p>
       <p class="actions">
         <RouterLink
           :to="action.to"
@@ -34,7 +35,7 @@ const action = computed(() => {
         <span class="count" data-testid="path-count">{{ progress.solved }} of {{ total }} solved</span>
       </p>
     </div>
-    <ol class="steps">
+    <ol v-if="!compact" class="steps">
       <li v-for="(step, i) in progress.steps" :key="step.entry.id" :data-solved="step.solved" :data-next="step === progress.next" :data-testid="`path-step-${step.entry.id}`">
         <RouterLink :to="link(step.entry.id)" class="step">
           <span class="num" aria-hidden="true">
@@ -56,7 +57,7 @@ const action = computed(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 1.25rem 2rem;
-  margin-bottom: 1.5rem;
+  margin-top: 1rem;
   padding: 1.4rem 1.5rem;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
@@ -64,6 +65,32 @@ const action = computed(() => {
     radial-gradient(520px circle at 100% 0, var(--accent-soft), transparent 65%),
     var(--surface);
   box-shadow: var(--shadow);
+}
+.compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.9rem;
+  box-shadow: none;
+}
+.compact .intro {
+  display: contents;
+}
+.compact h2 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+.compact .actions {
+  margin-left: auto;
+}
+.compact .button {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.88rem;
+  background: none;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .eyebrow {
   display: flex;
