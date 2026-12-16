@@ -35,5 +35,18 @@ export type IndexEntry = {
   pack: string
 }
 
-export type ContentIndex = { format: typeof CONTENT_FORMAT; challenges: IndexEntry[] }
+/**
+ * A guided path: challenges to solve in order, in one language, each teaching
+ * one skill. Written in `challenges/paths/<id>.json`; progress is the learner's
+ * per-language progress on each step, so it needs no storage of its own.
+ */
+export type GuidedPath = {
+  id: string
+  title: string
+  summary: string
+  language: Language
+  steps: { skill: string; challenge: string }[]
+}
+
+export type ContentIndex = { format: typeof CONTENT_FORMAT; challenges: IndexEntry[]; paths: GuidedPath[] }
 

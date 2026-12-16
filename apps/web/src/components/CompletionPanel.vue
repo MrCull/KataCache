@@ -12,6 +12,8 @@ defineProps<{
   languageName: string
   language: string
   next: IndexEntry | null
+  /** The guided path this challenge is a step of: Continue goes to its next unsolved step instead of the catalogue's next. */
+  path?: { title: string; next: IndexEntry | null } | null
   challengeId: string
   /** The challenge's other languages, offered as "Try it in …". */
   otherLanguages: readonly Language[]
@@ -48,7 +50,14 @@ defineEmits<{ compare: [] }>()
       {{ completion.repeat ? 'These are your stats from when you first solved it. Reset the code to time a fresh solve.' : 'Time counts editing and running, not pauses over 5 minutes.' }}
     </p>
     <p class="actions">
-      <RouterLink v-if="next" :to="`/solve/${next.id}/${language}`" class="button primary" data-testid="next-challenge">
+      <RouterLink v-if="path?.next" :to="`/solve/${path.next.id}/${language}`" class="button primary" data-testid="next-challenge">
+        Continue {{ path.title }}: {{ path.next.title }} →
+      </RouterLink>
+      <template v-else-if="path">
+        <span data-testid="path-finished">You've finished every step of {{ path.title }}.</span>
+        <RouterLink :to="catalogueLink" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
+      </template>
+      <RouterLink v-else-if="next" :to="`/solve/${next.id}/${language}`" class="button primary" data-testid="next-challenge">
         Next challenge: {{ next.title }} →
       </RouterLink>
       <template v-else>
