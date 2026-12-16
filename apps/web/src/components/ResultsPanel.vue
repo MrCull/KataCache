@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
 import CallTable from './CallTable.vue'
 import DatasetTables from './query/DatasetTables.vue'
-import ResultRows from './query/ResultRows.vue'
+import QueryCompare from './query/QueryCompare.vue'
 
 /**
  * `query` (query labs) shows datasets and rows as tables instead of JSON, and
@@ -65,10 +65,38 @@ const groups = computed(() => {
 /** The first failing case, opened so the learner sees why: examples come first, as listed. */
 const firstFailure = computed(() => groups.value.flatMap((g) => g.cases).find((c) => c.verdict !== 'passed')?.caseId)
 const show = (v: unknown) => JSON.stringify(v)
+
+/** Query labs: the case View SQL opens, the first failure or else the first case. */
+const sqlCase = computed(() => (props.query ? (firstFailure.value ?? groups.value[0]?.cases[0]?.caseId ?? null) : null))
+const root = ref<HTMLElement | null>(null)
+/** The nearest ancestor that scrolls on its own, if any. */
+function scrollBox(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p
+  }
+  return null
+}
+/** Opens a case and brings its SQL into view. */
+async function viewSql(caseId: string) {
+  const item = root.value?.querySelector<HTMLElement>(`[data-case="${CSS.escape(caseId)}"]`)
+  const details = item?.querySelector('details')
+  if (!item || !details) return
+  details.open = true
+  await nextTick()
+  const sql = item.querySelector<HTMLDetailsElement>('[data-testid=sql]')
+  if (sql) sql.open = true
+  const target = sql ?? details
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  // Wide screens: scroll Results in their own box, so the page and the editor stay put.
+  const box = scrollBox(target)
+  if (box) box.scrollTo({ top: box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior })
+  else target.scrollIntoView({ block: 'start', behavior })
+  target.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
-  <section class="results" aria-labelledby="results-heading">
+  <section ref="root" class="results" aria-labelledby="results-heading">
     <h2 id="results-heading">Results</h2>
     <p v-if="stale && state.kind !== 'idle'" class="stale" data-testid="stale-results">
       These results are for an earlier edit.
@@ -129,31 +157,27 @@ const show = (v: unknown) => JSON.stringify(v)
           <span> · Score {{ state.result.score }}</span>
           <span v-if="state.best !== undefined"> · Your best {{ state.best }}</span>
         </template>
+        <template v-if="sqlCase">
+          · <button type="button" class="link" data-testid="view-sql" @click="viewSql(sqlCase)">View SQL</button>
+        </template>
       </p>
       <p v-if="state.unscored" class="muted" data-testid="starter-unscored">This is the starter code, so this run wasn't scored. Write your solution and run again.</p>
       <slot name="solved" />
       <template v-for="g in groups" :key="g.label">
       <h3 class="group">{{ g.label }}</h3>
       <ol class="cases">
-        <li v-for="c in g.cases" :key="c.caseId" :data-testid="`case-${c.caseId}`">
+        <li v-for="c in g.cases" :key="c.caseId" :data-testid="`case-${c.caseId}`" :data-case="c.caseId" class="case">
+          <!-- Beside the case, not in its summary (which would toggle it) or its body (hidden while it's shut). -->
+          <button v-if="query && c.sql" type="button" class="link case-sql" :data-testid="`sql-${c.caseId}`" :aria-label="`SQL for ${c.caseId}`" @click="viewSql(c.caseId)">SQL</button>
           <details :open="c.caseId === firstFailure">
             <summary>
               <span :class="c.verdict === 'passed' ? 'status-ok' : 'status-bad'">{{ c.verdict === 'passed' ? '✓' : '✗' }}</span>
               {{ VERDICT_TEXT[c.verdict] }} — <code>{{ c.caseId }}</code>
             </summary>
-            <!-- Query labs lead with why and the two results side by side, then the SQL; the dataset waits behind a click. -->
+            <!-- Query labs lead with why and the results (side by side when they fit), then the SQL; the dataset waits behind a click. -->
             <div v-if="query" class="query">
               <pre v-if="c.detail" class="detail why">{{ c.detail }}</pre>
-              <div class="compare">
-                <figure>
-                  <figcaption>Expected</figcaption>
-                  <div data-testid="expected"><ResultRows :model="query.model" :dto="query.returns" :rows="c.expected" /></div>
-                </figure>
-                <figure v-if="c.actual !== undefined">
-                  <figcaption>Your result</figcaption>
-                  <div data-testid="actual"><ResultRows :model="query.model" :dto="query.returns" :rows="c.actual" /></div>
-                </figure>
-              </div>
+              <QueryCompare :model="query.model" :dto="query.returns" :expected="c.expected" :actual="c.actual" :passed="c.verdict === 'passed'" />
               <details v-if="c.sql" class="more" open data-testid="sql">
                 <summary>{{ c.sql.length === 1 ? 'SQL' : `SQL (${c.sql.length} commands)` }}</summary>
                 <p v-if="c.sql.length === 0" class="muted">No SQL ran.</p>
@@ -282,17 +306,19 @@ dd {
   margin: 0;
   font-family: inherit;
 }
-.compare {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 0.6rem 1rem;
+.case {
+  position: relative;
 }
-figure {
-  margin: 0;
-  min-width: 0;
-  overflow-x: auto;
+/* The per-case SQL link sits on the case's summary row, at its right. */
+.case:has(.case-sql) > details > summary {
+  padding-right: 2.5rem;
 }
-figcaption,
+.case-sql {
+  position: absolute;
+  top: 0.35rem;
+  right: 0;
+  font-size: 0.85rem;
+}
 .more > summary {
   color: var(--muted);
   margin-bottom: 0.2rem;

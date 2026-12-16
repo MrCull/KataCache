@@ -73,6 +73,35 @@ describe('results', () => {
     expect(w.get('[data-testid=dataset]').attributes('open')).toBeUndefined()
   })
 
+  it('shows one table on a passing query lab case, and View SQL opens the first failure at its SQL', async () => {
+    const { pack } = await realChallenge('query-labs', 'highest-spending-customers')
+    if (pack.meta.entry.kind !== 'query') throw new Error('Not a query lab')
+    const [a, b] = pack.cases as [(typeof pack.cases)[0], (typeof pack.cases)[0]]
+    const base = { stdout: '', durationMs: 1, sql: ['SELECT 1'] }
+    const passed: CaseVerdict = { ...base, caseId: a.id, verdict: 'passed', args: a.args, expected: a.expected, actual: a.expected }
+    const failed: CaseVerdict = { ...base, caseId: b.id, verdict: 'wrong-answer', args: b.args, expected: b.expected, actual: [], sql: ['SELECT 2'] }
+    const w = mount(ResultsPanel, {
+      attachTo: document.body,
+      props: { ...props, query: pack.meta.entry, examples: [a.id, b.id], state: { kind: 'complete', result: { passed: 1, total: 2, score: 50, cases: [passed, failed] } } },
+    })
+    const pass = w.get(`[data-testid=case-${a.id}]`)
+    expect(pass.get('[data-testid=matches-expected]').text()).toBe('✓ Your result matches expected')
+    expect(pass.findAll('[data-testid=expected]')).toHaveLength(0)
+    expect(pass.findAll('[data-testid=actual]')).toHaveLength(1)
+    expect(w.get(`[data-testid=case-${b.id}]`).findAll('[data-testid=expected], [data-testid=actual]')).toHaveLength(2)
+
+    // Each case has its own SQL link, beside it, even while the case is shut.
+    expect(w.get(`[data-testid=sql-${a.id}]`).text()).toBe('SQL')
+    const details = (id: string) => w.get(`[data-testid=case-${id}] > details`).element as HTMLDetailsElement
+    await w.get(`[data-testid=sql-${a.id}]`).trigger('click')
+    expect(details(a.id).open).toBe(true)
+
+    details(b.id).open = false
+    await w.get('[data-testid=view-sql]').trigger('click')
+    expect(details(b.id).open).toBe(true)
+    w.unmount()
+  })
+
   it('shows the untouched starter results without a score', () => {
     const cases = [verdict('basic', false)]
     const w = mount(ResultsPanel, { props: { ...props, state: { kind: 'complete', result: { passed: 0, total: 1, score: 0, cases }, unscored: true } } })
