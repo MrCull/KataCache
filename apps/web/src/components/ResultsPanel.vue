@@ -70,11 +70,11 @@ const show = (v: unknown) => JSON.stringify(v)
     <p v-if="state.kind === 'idle'" class="muted">Run the tests to check your code. Every run of your own code is scored and saved.</p>
     <p v-else-if="state.kind === 'preparing'" role="status">Starting the runner…</p>
     <p v-else-if="state.kind === 'compiling' && state.coldStart" role="status" data-testid="loading-csharp">
-      Loading C# for the first run… This takes a few seconds.
+      Preparing C#…
     </p>
     <p v-else-if="state.kind === 'compiling'" role="status">Checking your code…</p>
     <p v-else-if="state.kind === 'running'" role="status">
-      Running… {{ state.done }} of {{ state.total }} tests
+      Running tests… {{ state.done }} of {{ state.total }}
     </p>
     <p v-else-if="state.kind === 'cancelled'" role="status" data-testid="run-cancelled">
       Stopped. Your code is unchanged and nothing was scored.
@@ -117,24 +117,33 @@ const show = (v: unknown) => JSON.stringify(v)
               <span :class="c.verdict === 'passed' ? 'status-ok' : 'status-bad'">{{ c.verdict === 'passed' ? '✓' : '✗' }}</span>
               {{ VERDICT_TEXT[c.verdict] }} — <code>{{ c.caseId }}</code>
             </summary>
-            <dl v-if="query" class="query">
-              <dt>Dataset</dt>
-              <dd><DatasetTables :model="query.model" :dataset="c.args[0]" /></dd>
-              <dt>Expected</dt>
-              <dd data-testid="expected"><ResultRows :model="query.model" :dto="query.returns" :rows="c.expected" /></dd>
-              <template v-if="c.actual !== undefined">
-                <dt>Your result</dt>
-                <dd data-testid="actual"><ResultRows :model="query.model" :dto="query.returns" :rows="c.actual" /></dd>
-              </template>
-              <template v-if="c.detail">
-                <dt>Details</dt>
-                <dd><pre class="detail">{{ c.detail }}</pre></dd>
-              </template>
-              <template v-if="c.stdout">
-                <dt>Console output</dt>
-                <dd><pre class="stdout">{{ c.stdout }}</pre></dd>
-              </template>
-            </dl>
+            <!-- Query labs lead with why and the two results side by side, then the SQL; the dataset waits behind a click. -->
+            <div v-if="query" class="query">
+              <pre v-if="c.detail" class="detail why">{{ c.detail }}</pre>
+              <div class="compare">
+                <figure>
+                  <figcaption>Expected</figcaption>
+                  <div data-testid="expected"><ResultRows :model="query.model" :dto="query.returns" :rows="c.expected" /></div>
+                </figure>
+                <figure v-if="c.actual !== undefined">
+                  <figcaption>Your result</figcaption>
+                  <div data-testid="actual"><ResultRows :model="query.model" :dto="query.returns" :rows="c.actual" /></div>
+                </figure>
+              </div>
+              <details v-if="c.sql" class="more" open data-testid="sql">
+                <summary>{{ c.sql.length === 1 ? 'SQL' : `SQL (${c.sql.length} commands)` }}</summary>
+                <p v-if="c.sql.length === 0" class="muted">No SQL ran.</p>
+                <pre v-for="(cmd, k) in c.sql" :key="k" class="sql">{{ cmd }}</pre>
+              </details>
+              <details class="more" data-testid="dataset">
+                <summary>Dataset</summary>
+                <DatasetTables :model="query.model" :dataset="c.args[0]" />
+              </details>
+              <details v-if="c.stdout" class="more" open>
+                <summary>Console output</summary>
+                <pre class="stdout">{{ c.stdout }}</pre>
+              </details>
+            </div>
             <dl v-else-if="classEntry" class="calls">
               <dt class="wide">Calls</dt>
               <dd class="wide">
@@ -220,6 +229,43 @@ dt {
 dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+.query {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0.25rem 1.25rem;
+  min-width: 0;
+}
+.why {
+  margin: 0;
+  font-family: inherit;
+}
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.6rem 1rem;
+}
+figure {
+  margin: 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+figcaption,
+.more > summary {
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+.sql {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  overflow-x: auto;
+  white-space: pre;
+}
+.sql + .sql {
+  margin-top: 0.4rem;
 }
 .calls .wide {
   grid-column: 1 / -1;

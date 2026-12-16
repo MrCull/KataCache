@@ -1,6 +1,6 @@
 import type { ChallengeMeta, TestCase } from './challenge.ts'
 import { judgeClassCase } from './classes.ts'
-import { checkRows, parseQueryReport, queryContractProblem, querySql } from './query.ts'
+import { checkRows, parseQueryReport, queryContractProblem } from './query.ts'
 import { checkValue, parseType, type ValueType } from './types.ts'
 
 /** What the runner reported for one case. Treated as untrusted. */
@@ -19,6 +19,8 @@ export type CaseVerdict = {
   /** Present when the solution returned something. */
   actual?: unknown
   detail?: string
+  /** Query labs: the SQL commands that ran, in order, shown under their own heading. */
+  sql?: string[]
   /** Class challenges: the call that went wrong (0 is the constructor, calls count from 1). */
   failedCall?: number
   stdout: string
@@ -56,13 +58,15 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
         const lab = parseQueryReport(report.value)
         if (typeof lab === 'string') return { ...base, ...shared, verdict: 'invalid-output', detail: lab }
         const { rows } = lab
-        const sql = querySql(lab)
+        const sql = lab.commands
         const shape = checkRows(meta.entry.model, meta.entry.returns, rows)
-        if (shape) return { ...base, ...shared, verdict: 'invalid-output', actual: rows, detail: `${shape}\n\n${sql}` }
+        if (shape) return { ...base, ...shared, verdict: 'invalid-output', actual: rows, sql, detail: shape }
         const contract = queryContractProblem(lab)
-        if (contract) return { ...base, ...shared, verdict: 'wrong-answer', actual: rows, detail: `${contract}\n\n${sql}` }
+        if (contract) return { ...base, ...shared, verdict: 'wrong-answer', actual: rows, sql, detail: contract }
         const ok = deepEqual(tc.expected, rows)
-        return { ...base, ...shared, verdict: ok ? 'passed' : 'wrong-answer', actual: rows, detail: ok ? sql : `Result: the rows differ from the expected rows.\n\n${sql}` }
+        return ok
+          ? { ...base, ...shared, verdict: 'passed', actual: rows, sql }
+          : { ...base, ...shared, verdict: 'wrong-answer', actual: rows, sql, detail: 'Result: the rows differ from the expected rows.' }
       }
       if (meta.entry.kind === 'class') return { ...base, ...shared, ...judgeClassCase(meta.entry, tc.args, tc.expected, report.value) }
       const returnType = parseType(meta.entry.returns) as ValueType

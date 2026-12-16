@@ -83,11 +83,12 @@ describe('query lab judging', () => {
   it('passes the right rows from one EF Core SELECT, and shows the SQL', () => {
     const verdict = judgeOne({ rows, provider: EF, commands: [SQL] })
     expect(verdict.verdict).toBe('passed')
-    expect(verdict.detail).toContain(SQL)
+    expect(verdict.sql).toEqual([SQL])
+    expect(verdict.detail).toBeUndefined()
   })
   it('fails the Result check on wrong rows', () => {
     const verdict = judgeOne({ rows: [], provider: EF, commands: [SQL] })
-    expect(verdict).toMatchObject({ verdict: 'wrong-answer', actual: [] })
+    expect(verdict).toMatchObject({ verdict: 'wrong-answer', actual: [], sql: [SQL] })
     expect(verdict.detail).toMatch(/^Result:/)
   })
   it('fails the Query contract when the query ran in memory, even with the right rows', () => {
@@ -112,10 +113,14 @@ describe('query lab C#', () => {
   })
   it('starts the learner with an IQueryable method over the context that already runs and shows how to build a row', () => {
     expect(starterFor(lab, 'csharp')).toBe(
-      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db)\n{\n    // Your code here\n    return db.Customers.Select(row => new CustomerSpend { CustomerId = 0, TotalPence = 0 });\n}\n',
+      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db)\n{\n    // Your code here\n    return db.Customers\n        .Select(row => new CustomerSpend\n        {\n            CustomerId = 0,\n            TotalPence = 0,\n        });\n}\n',
     )
     expect(starterFor(lab, 'csharp', 'arrow')).toBe(
-      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db) =>\n    db.Customers.Select(row => new CustomerSpend { CustomerId = 0, TotalPence = 0 }); // Your code here\n',
+      'using System;\nusing System.Linq;\n\npublic IQueryable<CustomerSpend> HighestSpenders(ShopContext db) =>\n    db.Customers\n        .Select(row => new CustomerSpend\n        {\n            CustomerId = 0,\n            TotalPence = 0,\n        }); // Your code here\n',
+    )
+    // A long signature puts its parameters on the next line, so it isn't clipped.
+    expect(starterFor({ ...lab, entry: { ...lab.entry, name: 'theCustomersWhoSpentTheMostMoney' } }, 'csharp')).toContain(
+      'public IQueryable<CustomerSpend> TheCustomersWhoSpentTheMostMoney(\n    ShopContext db)\n{',
     )
   })
   it('builds a harness that seeds, makes the database read-only and calls the learner', () => {

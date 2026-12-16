@@ -8,3 +8,5 @@ A design review of the live site at 1363×936 found that on short katas (Biggest
 - **Phones keep the page flow:** editor, then Results. The verdict rides in the fixed bottom bar above Run tests, with "Change your code to run again", so it stays in reach while the keyboard is open. There's no divider on narrow screens.
 
 Trade-off: on wide screens the code column no longer grows with long results, so a long failure scrolls inside Results rather than the page. That keeps the editor and Run in place, which matters more.
+
+Amended on 16 December 2026: the split starts at 50/50 (`2026-12-16-feedback-pass.md`).

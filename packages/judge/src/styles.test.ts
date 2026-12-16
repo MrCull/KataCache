@@ -130,6 +130,13 @@ describe('C#', () => {
     expect(cs(arrow, 'standard')).toBe(block)
   })
 
+  it('indents from the line the method starts on when its parameters wrap', () => {
+    const block = 'public int[] PairSum(\n    int[] numbers,\n    int target)\n{\n    return [];\n}\n'
+    const arrow = cs(block, 'arrow')!
+    expect(arrow).toBe('public int[] PairSum(\n    int[] numbers,\n    int target) =>\n    [];\n')
+    expect(cs(arrow, 'standard')).toBe(block)
+  })
+
   it('keeps a throw, strings with semicolons and other members', () => {
     const block = 'private int Helper() => 1;\n\npublic int[] PairSum(int[] numbers, int target)\n{\n    throw new Exception("a; b }");\n}\n'
     const arrow = cs(block, 'arrow')!

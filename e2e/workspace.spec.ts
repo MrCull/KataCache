@@ -61,7 +61,7 @@ test('running the untouched C# starter loads C#, shows real results, scores noth
   await page.goto('/solve/pair-sum/csharp')
   await expect.poll(() => editorText(page)).toContain('return [];')
   await page.getByTestId('run-tests').click()
-  await expect(page.getByTestId('loading-csharp')).toHaveText('Loading C# for the first run… This takes a few seconds.')
+  await expect(page.getByTestId('loading-csharp')).toHaveText('Preparing C#…')
   await expect(page.getByTestId('run-summary')).toContainText('of 10 tests', { timeout: 60_000 })
   await expect(page.getByTestId('run-summary')).not.toContainText('Score')
   await expect(page.getByTestId('starter-unscored')).toBeVisible()
@@ -229,14 +229,14 @@ test('a run’s verdict sits beside Run tests and Results share the window with 
   await expect(failure).toBeInViewport()
   expect(await page.evaluate(() => scrollY)).toBe(0)
 
-  // The divider moves with the keyboard, and the split is kept.
+  // The divider starts at half and moves with the keyboard, and the split is kept.
   const handle = page.getByRole('separator', { name: 'Resize the editor and results' })
   const before = (await page.getByTestId('code-editor').boundingBox())!.height
   await handle.focus()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
-  await expect(handle).toHaveAttribute('aria-valuenow', '70')
+  await expect(handle).toHaveAttribute('aria-valuenow', '60')
   await expect.poll(async () => (await page.getByTestId('code-editor').boundingBox())!.height).toBeGreaterThan(before + 40)
   await page.reload()
-  await expect(page.getByRole('separator', { name: 'Resize the editor and results' })).toHaveAttribute('aria-valuenow', '70')
+  await expect(page.getByRole('separator', { name: 'Resize the editor and results' })).toHaveAttribute('aria-valuenow', '60')
 })

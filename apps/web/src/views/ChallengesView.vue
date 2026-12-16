@@ -182,35 +182,14 @@ onMounted(async () => {
       <p>Every challenge opens in it. You can switch any time, here or on a challenge.</p>
       <LanguagePicker :model-value="practising" :languages="WELCOME_ORDER" class="welcome-picker" @update:model-value="choose" />
     </section>
-    <LanguagePicker v-else :model-value="practising" :languages="LANGUAGES" class="langbar" @update:model-value="choose">
-      <span class="lbl" aria-hidden="true">I'm practising</span>
-    </LanguagePicker>
 
+    <!-- The language sits beside the heading and the filters right under it, so the first challenges show without scrolling. -->
     <div class="head">
       <h1>Challenges</h1>
-      <div v-if="!loading && !error" class="summary" aria-label="Your progress" data-testid="catalogue-summary">
-        <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" class="track" />
-          <circle cx="12" cy="12" r="9" class="fill" :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - solvedCount / Math.max(eligible.length, 1))" />
-        </svg>
-        <dl>
-          <div>
-            <dt>Solved in {{ LANGUAGE_NAMES[practising] }}</dt>
-            <dd>{{ solvedCount }}<span class="of">/{{ eligible.length }}</span></dd>
-          </div>
-          <div>
-            <dt>In progress</dt>
-            <dd>{{ triedCount }}</dd>
-          </div>
-          <div>
-            <dt>Day streak</dt>
-            <dd>{{ dayStreak }}</dd>
-          </div>
-        </dl>
-      </div>
+      <LanguagePicker v-if="!firstVisit" :model-value="practising" :languages="LANGUAGES" class="langbar" @update:model-value="choose">
+        <span class="lbl" aria-hidden="true">I'm practising</span>
+      </LanguagePicker>
     </div>
-
-    <PathCard v-for="p in pathCards" :key="p.path.id" :progress="p" />
 
     <div class="filters" role="search">
       <label class="search">
@@ -233,12 +212,37 @@ onMounted(async () => {
       <SegmentedControl :model-value="view" :options="VIEWS" label="View" class="view-switch" @update:model-value="setView" />
     </div>
 
+    <!-- A path in another language is a one-line teaser, so the list isn't pushed down by a path you can't do here. -->
+    <PathCard v-for="p in pathCards" :key="p.path.id" :progress="p" :compact="p.path.language !== practising" />
+
     <p v-if="loading" role="status">Loading challenges…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <template v-else>
-      <p role="status" class="count" data-testid="catalogue-count">
-        {{ results.length }} of {{ listed.length }} challenges<template v-if="!allLanguages"> in {{ LANGUAGE_NAMES[practising] }}</template>
-      </p>
+      <div class="meta">
+        <p role="status" class="count" data-testid="catalogue-count">
+          {{ results.length }} of {{ listed.length }} challenges<template v-if="!allLanguages"> in {{ LANGUAGE_NAMES[practising] }}</template>
+        </p>
+        <div class="summary" aria-label="Your progress" data-testid="catalogue-summary">
+          <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" class="track" />
+            <circle cx="12" cy="12" r="9" class="fill" :stroke-dasharray="RING" :stroke-dashoffset="RING * (1 - solvedCount / Math.max(eligible.length, 1))" />
+          </svg>
+          <dl>
+            <div>
+              <dt>Solved in {{ LANGUAGE_NAMES[practising] }}</dt>
+              <dd>{{ solvedCount }}<span class="of">/{{ eligible.length }}</span></dd>
+            </div>
+            <div>
+              <dt>In progress</dt>
+              <dd>{{ triedCount }}</dd>
+            </div>
+            <div>
+              <dt>Day streak</dt>
+              <dd>{{ dayStreak }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
       <div v-if="results.length === 0" class="empty">
         <p>No challenges match these filters.</p>
         <button type="button" @click="router.replace({ query: {} })">Clear filters</button>
@@ -329,9 +333,6 @@ onMounted(async () => {
     transform: translateY(8px);
   }
 }
-.langbar {
-  padding-top: 1.25rem;
-}
 .lbl {
   color: var(--muted);
   font-weight: 500;
@@ -341,9 +342,9 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 1.5rem;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  padding: 1.5rem 0 1.25rem;
+  padding: 1.25rem 0 1rem;
 }
 h1 {
   margin: 0;
@@ -352,21 +353,28 @@ h1 {
   letter-spacing: -0.045em;
   font-weight: 650;
 }
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+/* Progress is one quiet line beside the count, not a panel above the list. */
 .summary {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.6rem 1.1rem;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 .ring {
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 1.1rem;
+  height: 1.1rem;
   transform: rotate(-90deg);
   fill: none;
-  stroke-width: 3;
+  stroke-width: 4;
 }
 .ring .track {
   stroke: var(--surface-2);
@@ -378,23 +386,20 @@ h1 {
 }
 .summary dl {
   display: flex;
-  gap: 1.25rem;
+  gap: 1rem;
   margin: 0;
 }
-.summary dt {
-  font-size: 0.75rem;
-  color: var(--muted);
+.summary dl div {
+  display: flex;
+  gap: 0.3rem;
+}
+.summary dt::after {
+  content: ':';
 }
 .summary dd {
   margin: 0;
-  font-size: 1.25rem;
   font-weight: 650;
-  letter-spacing: -0.02em;
-}
-.summary .of {
-  font-size: 0.85rem;
-  color: var(--muted);
-  font-weight: 500;
+  color: var(--text);
 }
 
 .filters {
@@ -453,7 +458,7 @@ h1 {
 .count {
   color: var(--muted);
   font-size: 0.85rem;
-  margin: 1rem 0 0;
+  margin: 0;
 }
 .empty {
   padding: 2rem 0;

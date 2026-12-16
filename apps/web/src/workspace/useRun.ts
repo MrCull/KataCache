@@ -9,7 +9,7 @@ import { track } from '../analytics.ts'
 export type RunState =
   | { kind: 'idle' }
   | { kind: 'preparing' }
-  /** `coldStart`: C# has to load in the runner first, which takes a few seconds. */
+  /** `coldStart`: C# has to load in the runner first, shown as "Preparing C#…" until the first test result arrives. */
   | { kind: 'compiling'; coldStart?: boolean }
   | { kind: 'running'; done: number; total: number }
   /** `unscored`: the untouched starter ran, so nothing was saved. */

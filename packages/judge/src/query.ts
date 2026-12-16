@@ -456,9 +456,6 @@ export function parseQueryReport(value: unknown): QueryReport | string {
   return { rows: value.rows, provider: value.provider, commands: value.commands as string[] }
 }
 
-const sqlBlock = (commands: string[]) =>
-  commands.length === 0 ? 'No SQL ran.' : commands.map((c, i) => (commands.length > 1 ? `SQL command ${i + 1}:\n${c}` : `Executed SQL:\n${c}`)).join('\n\n')
-
 /**
  * The Query contract check: null when the learner returned EF Core's own query
  * and materialising it ran exactly one SELECT, otherwise why not.
@@ -470,9 +467,4 @@ export function queryContractProblem(report: QueryReport): string | null {
     return `Query contract: expected exactly one SQL command, but ${report.commands.length === 0 ? 'none ran' : `${report.commands.length} ran`}.`
   if (!/^\s*SELECT\b/i.test(report.commands[0]!)) return 'Query contract: the one SQL command must be a SELECT.'
   return null
-}
-
-/** The SQL that ran, for showing beside a case's result. */
-export function querySql(report: QueryReport): string {
-  return sqlBlock(report.commands)
 }

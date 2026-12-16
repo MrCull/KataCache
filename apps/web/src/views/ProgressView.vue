@@ -9,6 +9,7 @@ import { buildBackup, isEmptyPlan, parseBackup, planImport, type MergePlan } fro
 import { allRecords, importRecords, persistence, requestPersistence, storageAvailable } from '../storage/db.ts'
 import { dayStreak, refreshStreak } from '../shell/streak.ts'
 import { track } from '../analytics.ts'
+import { lastOpened } from '../shell/lastOpened.ts'
 
 const solved = ref<number | null>(null)
 const saving = ref(true)
@@ -102,19 +103,30 @@ v-for="list in [
         </li>
       </ul>
     </section>
-    <p v-if="!work.inProgress.length && !work.solved.length" class="empty" data-testid="no-work">
-      Nothing yet. <RouterLink to="/challenges">Pick a challenge</RouterLink> and run your code: it shows up here.
-    </p>
+    <!-- With nothing run yet, the next step is the challenge you opened last, if there is one. -->
+    <div v-if="!work.inProgress.length && !work.solved.length" class="empty" data-testid="no-work">
+      <template v-if="lastOpened">
+        <p>Nothing run yet. Run your code on a challenge and it shows up here.</p>
+        <p class="next">
+          <RouterLink :to="`/solve/${lastOpened.id}/${lastOpened.language}`" class="button primary" data-testid="no-work-continue">
+            Continue: {{ lastOpened.title }} →
+          </RouterLink>
+          <RouterLink to="/challenges">or browse challenges</RouterLink>
+        </p>
+      </template>
+      <p v-else>Nothing yet. <RouterLink to="/challenges">Pick a challenge</RouterLink> and run your code: it shows up here.</p>
+    </div>
   </template>
 
   <section class="backup" aria-labelledby="keep-heading">
     <h2 id="keep-heading">Backup &amp; restore</h2>
     <p class="muted">Your code and progress are saved in this browser only, on this device.</p>
-    <p v-if="!saving" class="status-bad" role="alert" data-testid="storage-status">
+    <!-- Calm, but still plain: without storage the work really is lost when the tab closes. -->
+    <p v-if="!saving" class="notice" role="status" data-testid="storage-status">
       This browser isn't letting the site save, so your work lasts only until you close the tab. Export it before you go.
     </p>
     <p v-else-if="persistence === 'persisted'" class="status-ok" data-testid="storage-status">This browser has agreed to keep your work.</p>
-    <p v-else-if="persistence === 'refused'" class="status-bad" data-testid="storage-status">
+    <p v-else-if="persistence === 'refused'" class="muted" data-testid="storage-status">
       This browser may clear your work, for example Safari after 7 days without a visit, or when space runs low. Export a backup now and then.
     </p>
     <p v-else class="muted" data-testid="storage-status">Clearing this site's data in your browser deletes your work, so export a backup now and then.</p>
@@ -206,6 +218,31 @@ h2 {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+.notice {
+  padding: 0.4rem 0.7rem;
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-2);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.button {
+  display: inline-block;
+  font-weight: 600;
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+  background: var(--accent);
+  color: var(--bg);
+}
+.button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 /* Reserve the line so a message never pushes anything around. */
 .message {

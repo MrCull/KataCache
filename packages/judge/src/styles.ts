@@ -230,6 +230,8 @@ function convertJs(source: string, language: Language, name: string, to: Functio
 
 interface CsShape {
   style: FunctionStyle
+  /** Where the method's name starts: its line sets the indentation, even when the parameters wrap. */
+  nameStart: number
   /** Just after the parameter list's `)`. */
   headerEnd: number
   /** Start of `{` or `=>`. */
@@ -255,10 +257,10 @@ function findCs(scanned: Scan, name: string): CsShape | null {
     }
     if (code[k] === '{') {
       const end = closing(code, k)
-      if (end !== -1) found.push({ style: 'standard', headerEnd: close, bodyStart: k, bodyEnd: end })
+      if (end !== -1) found.push({ style: 'standard', nameStart: m.index, headerEnd: close, bodyStart: k, bodyEnd: end })
     } else if (code.startsWith('=>', k)) {
       const end = expressionEnd(code, k + 2)
-      if (end !== -1) found.push({ style: 'arrow', headerEnd: close, bodyStart: k, bodyEnd: end })
+      if (end !== -1) found.push({ style: 'arrow', nameStart: m.index, headerEnd: close, bodyStart: k, bodyEnd: end })
     }
   }
   return found.length === 1 ? found[0]! : null
@@ -289,7 +291,7 @@ function convertCs(source: string, name: string, to: FunctionStyle): string | nu
   const header = source.slice(0, shape.headerEnd).trimEnd()
   const rest = source.slice(shape.bodyEnd)
   // The indentation of the line the declaration starts on.
-  const lineStart = source.lastIndexOf('\n', shape.headerEnd - 1) + 1
+  const lineStart = source.lastIndexOf('\n', shape.nameStart) + 1
   const indent = /^[ \t]*/.exec(source.slice(lineStart))![0]
   const inner = indent + '    '
 

@@ -47,12 +47,25 @@ export const TODO = '// Your code here'
 /** The arrow body for C# code that has none yet: it compiles, but has no value to return. */
 export const CS_TODO = `throw new NotImplementedException(); ${TODO}`
 
+/** Longer C# signatures put their parameters on the next line, so the editor's default width shows them whole. */
+const CS_SIGNATURE_WIDTH = 66
+
+/** `public T Name(params)`, with the parameters on their own line when the signature is long. */
+function csSignature(head: string, params: string[]): string {
+  const line = `${head}(${params.join(', ')})`
+  return line.length <= CS_SIGNATURE_WIDTH || params.length === 0 ? line : `${head}(\n    ${params.join(',\n    ')})`
+}
+
 /**
  * C# starter for a method: the block style returns `result` after the TODO,
  * and the expression-bodied style is `result` with the TODO after it.
+ * `result` may span lines; its later lines are indented with it.
  */
-function csStarter(header: string, result: string, style: FunctionStyle): string {
-  return style === 'arrow' ? `${header} =>\n    ${result}; ${TODO}\n` : `${header}\n{\n    ${TODO}\n    return ${result};\n}\n`
+function csStarter(usings: string, signature: string, result: string, style: FunctionStyle): string {
+  const body = result.replaceAll('\n', '\n    ')
+  return style === 'arrow'
+    ? `${usings}\n\n${signature} =>\n    ${body}; ${TODO}\n`
+    : `${usings}\n\n${signature}\n{\n    ${TODO}\n    return ${body};\n}\n`
 }
 
 /**
@@ -69,18 +82,20 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
     // the result type, but each field is a blank value, which gives none of the query away.
     const { name, model, returns } = meta.entry
     const { context, schema } = queryModel(model)
-    const fields = queryDtoColumns(model, returns).map((c) => `${c.name} = ${c.type === 'string' ? '""' : '0'}`)
-    const row = `new ${returns} { ${fields.join(', ')} }`
-    const header = `using System;\nusing System.Linq;\n\npublic IQueryable<${returns}> ${pascal(name)}(${context} db)`
-    return csStarter(header, `db.${schema.tables[0]!.set}.Select(row => ${row})`, style)
+    // One operator and one field a line, so nothing is clipped at the editor's default width,
+    // and a Where or OrderBy goes on its own line above the Select.
+    const fields = queryDtoColumns(model, returns).map((c) => `        ${c.name} = ${c.type === 'string' ? '""' : '0'},`)
+    const query = `db.${schema.tables[0]!.set}\n    .Select(row => new ${returns}\n    {\n${fields.join('\n')}\n    })`
+    const signature = csSignature(`public IQueryable<${returns}> ${pascal(name)}`, [`${context} db`])
+    return csStarter('using System;\nusing System.Linq;', signature, query, style)
   }
   // A class has no function style: it's the same starter either way.
   if (meta.entry.kind === 'class') return classStarter(meta.entry, language)
   const { name, parameters, returns } = meta.entry
   const result = placeholderValue(t(returns), language)
   if (language === 'csharp') {
-    const header = `using System;\n\npublic ${csType(t(returns))} ${pascal(name)}(${parameters.map((p) => `${csType(t(p.type))} ${p.name}`).join(', ')})`
-    return csStarter(header, result, style)
+    const signature = csSignature(`public ${csType(t(returns))} ${pascal(name)}`, parameters.map((p) => `${csType(t(p.type))} ${p.name}`))
+    return csStarter('using System;', signature, result, style)
   }
   const params =
     language === 'typescript'

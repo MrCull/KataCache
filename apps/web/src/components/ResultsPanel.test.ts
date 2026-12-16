@@ -2,6 +2,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { CaseVerdict } from '@practice/judge'
+import { realChallenge } from '../test/harness.ts'
 import ResultsPanel from './ResultsPanel.vue'
 
 const verdict = (caseId: string, passed: boolean): CaseVerdict => ({
@@ -39,10 +40,37 @@ describe('results', () => {
 
   const props = { parameters: [], stale: false, source: '', banned: [], examples: ['basic'] }
 
-  it('says C# is loading on its first run, and only then', () => {
+  it('says C# is being prepared on its first run, and only then, without promising how long', () => {
     const status = (coldStart: boolean) => mount(ResultsPanel, { props: { ...props, state: { kind: 'compiling', coldStart } } }).get('[role=status]').text()
-    expect(status(true)).toBe('Loading C# for the first run… This takes a few seconds.')
+    expect(status(true)).toBe('Preparing C#…')
     expect(status(false)).toBe('Checking your code…')
+  })
+
+  it('leads a failed query lab case with why and the two results, then the SQL, with the dataset closed', async () => {
+    const { pack } = await realChallenge('query-labs', 'highest-spending-customers')
+    if (pack.meta.entry.kind !== 'query') throw new Error('Not a query lab')
+    const tc = pack.cases[0]!
+    const failed: CaseVerdict = {
+      caseId: tc.id,
+      verdict: 'wrong-answer',
+      args: tc.args,
+      expected: tc.expected,
+      actual: [],
+      sql: ['SELECT "c"."Id" FROM "Customers" AS "c"'],
+      detail: 'Result: the rows differ from the expected rows.',
+      stdout: '',
+      durationMs: 1,
+    }
+    const w = mount(ResultsPanel, {
+      props: { ...props, query: pack.meta.entry, examples: [tc.id], state: { kind: 'complete', result: { passed: 0, total: 1, score: 0, cases: [failed] } } },
+    })
+    const html = w.get(`[data-testid=case-${tc.id}]`).html()
+    const order = ['class="detail why"', 'data-testid="expected"', 'data-testid="actual"', 'data-testid="sql"', 'data-testid="dataset"'].map((m) => html.indexOf(m))
+    expect(order.every((at) => at >= 0)).toBe(true)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(w.get('[data-testid=sql] pre').text()).toBe('SELECT "c"."Id" FROM "Customers" AS "c"')
+    expect(w.get('[data-testid=sql]').attributes('open')).toBeDefined()
+    expect(w.get('[data-testid=dataset]').attributes('open')).toBeUndefined()
   })
 
   it('shows the untouched starter results without a score', () => {
