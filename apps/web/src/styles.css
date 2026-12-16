@@ -1,6 +1,6 @@
 /*
  * Flex 2 (docs/decisions/2026-12-14-visual-design.md): hairline borders,
- * coral accent, Geist. Themes are just swapped variables; `data-theme` on
+ * deep teal accent, Geist. Themes are just swapped variables; `data-theme` on
  * the root is always set (see theme.ts). Text colours meet WCAG 2.2 AA.
  */
 :root {
@@ -11,10 +11,10 @@
   --muted: #6c6c7a;
   --border: #e6e6ea;
   --border-strong: #cfcfd6;
-  /* Deep enough for text; the brighter coral is for decoration only. */
-  --accent: #c93512;
-  --accent-bright: #ff5a36;
-  --accent-soft: rgba(255, 90, 54, 0.1);
+  /* Deep enough for text; the brighter teal is for decoration only. */
+  --accent: #0f766e;
+  --accent-bright: #0d9488;
+  --accent-soft: rgba(13, 148, 136, 0.1);
   --ok: #0f7f3f;
   --bad: #c42b2b;
   --shadow: 0 1px 2px rgba(20, 20, 40, 0.05), 0 8px 24px -14px rgba(20, 20, 40, 0.14);
@@ -34,9 +34,9 @@
   --muted: #9898a6;
   --border: #26262d;
   --border-strong: #383842;
-  --accent: #ff5a36;
-  --accent-bright: #ff5a36;
-  --accent-soft: rgba(255, 90, 54, 0.14);
+  --accent: #2dd4bf;
+  --accent-bright: #0d9488;
+  --accent-soft: rgba(45, 212, 191, 0.14);
   --ok: #3ccf7a;
   --bad: #ff7b72;
   --shadow: none;
