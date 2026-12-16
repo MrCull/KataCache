@@ -380,6 +380,29 @@ export async function allRecords(): Promise<Records> {
 }
 
 /**
+ * Deletes everything the learner owns on this device, in one transaction:
+ * drafts, attempts, progress, activity, pass days and settings. Afterwards the
+ * site treats them as a brand new visitor (see docs/decisions/2026-12-16-reset-progress.md).
+ */
+export async function clearAllRecords(): Promise<void> {
+  const d = await db()
+  if (!d) {
+    for (const store of Object.values(memory)) store.clear()
+    return
+  }
+  const tx = d.transaction(['drafts', 'attempts', 'progress', 'activity', 'settings', 'passDays'], 'readwrite')
+  await Promise.all([
+    tx.objectStore('drafts').clear(),
+    tx.objectStore('attempts').clear(),
+    tx.objectStore('progress').clear(),
+    tx.objectStore('activity').clear(),
+    tx.objectStore('settings').clear(),
+    tx.objectStore('passDays').clear(),
+  ])
+  await tx.done
+}
+
+/**
  * Applies an import plan (see `planImport`) in one transaction, so a failure
  * writes nothing. The plan is re-made inside the transaction, against the
  * records as they are now, in case another tab saved in the meantime.
