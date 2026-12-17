@@ -24,7 +24,14 @@ Starter code for every language comes from the signature in `challenge.json`, so
 
 Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https://lucide.dev/icons) name, such as `"coins"`. The checker rejects names Lucide doesn't have. Without one, the challenge gets its main topic's icon. Its colour always comes from its first topic, set once per topic in `packages/content/src/topics.ts`, so add a new topic there.
 
-Use `--difficulty warm-up` only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
+Difficulty runs `warm-up`, `basics`, `easy`, `medium`, `hard`, `boss`, judged by the insight needed more than the code's length:
+
+- `warm-up`: only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
+- `basics`: one well-known idea with nothing tricky, such as a hash set or a single pass.
+- `easy`: one standard technique or structure, applied directly.
+- `medium`: a technique you have to recognise, or several combined.
+- `hard`: a non-obvious insight, or a design with several moving parts.
+- `boss`: the hardest problems, which need the insight and careful edge cases together. Don't promote a challenge here to fill the tier.
 
 C# references start with their own `using` lines, as a learner's code does. Nothing is imported implicitly, and the C# starter has only `using System;`.
 

@@ -25,10 +25,14 @@ const VIEWS = [
 ] as const
 const DIFFICULTY_LABELS: Record<Difficulty, [one: string, group: string]> = {
   'warm-up': ['Warm-up', 'Warm-ups'],
+  basics: ['Basics', 'Basics'],
   easy: ['Easy', 'Easy'],
   medium: ['Medium', 'Medium'],
   hard: ['Hard', 'Hard'],
+  boss: ['Boss', 'Boss'],
 }
+/** How many of the four bars light up; Warm-up and Boss show a glyph instead. */
+const LEVEL_BARS: Partial<Record<Difficulty, number>> = { basics: 1, easy: 2, medium: 3, hard: 4 }
 const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d][0] }))]
 
 const entries = shallowRef<IndexEntry[]>([])
@@ -264,16 +268,17 @@ onMounted(async () => {
             <!-- The group says the difficulty once, so its rows don't repeat it. -->
             <span class="level" :data-d="g.difficulty" aria-hidden="true">
               <svg v-if="g.difficulty === 'warm-up'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
-              <svg v-else viewBox="0 0 14 12">
+              <svg v-else-if="g.difficulty === 'boss'" class="glyph" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" /></svg>
+              <svg v-else viewBox="0 0 19 12">
                 <rect
-                  v-for="i in 3"
+                  v-for="i in 4"
                   :key="i"
                   :x="(i - 1) * 5"
-                  :y="8 - (i - 1) * 4"
+                  :y="9 - (i - 1) * 3"
                   width="3.2"
-                  :height="4 + (i - 1) * 4"
+                  :height="3 + (i - 1) * 3"
                   rx="1"
-                  :class="{ on: i <= { 'warm-up': 1, easy: 1, medium: 2, hard: 3 }[g.difficulty] }"
+                  :class="{ on: i <= (LEVEL_BARS[g.difficulty] ?? 0) }"
                 />
               </svg>
             </span>
@@ -499,6 +504,9 @@ kbd {
 }
 .level[data-d='warm-up'] {
   color: #db701f;
+}
+.level[data-d='boss'] {
+  color: #9b4fd1;
 }
 .level rect {
   fill: var(--border-strong);

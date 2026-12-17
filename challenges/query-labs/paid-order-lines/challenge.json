@@ -8,7 +8,7 @@
   "aliases": [
     "join navigation properties"
   ],
-  "difficulty": "medium",
+  "difficulty": "easy",
   "topics": [
     "ef-core",
     "joins",

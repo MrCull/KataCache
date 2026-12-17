@@ -634,6 +634,10 @@ function switchLanguage(next: Language) {
   background: #e4526820;
   color: var(--bad);
 }
+.difficulty[data-level='boss'] {
+  background: #9b4fd122;
+  color: color-mix(in srgb, #9b4fd1, var(--text) 25%);
+}
 .topic + .topic {
   border-left: 1px solid var(--border-strong);
   padding-left: 0.6rem;

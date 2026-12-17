@@ -9,7 +9,7 @@
     "best time to buy and sell stock",
     "max profit"
   ],
-  "difficulty": "easy",
+  "difficulty": "basics",
   "topics": [
     "arrays",
     "sliding-window"

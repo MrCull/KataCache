@@ -6,7 +6,7 @@ import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type C
 
 export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
 export type Language = (typeof LANGUAGES)[number]
-export const DIFFICULTIES = ['warm-up', 'easy', 'medium', 'hard'] as const
+export const DIFFICULTIES = ['warm-up', 'basics', 'easy', 'medium', 'hard', 'boss'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
 export const TRACKS = ['algorithms', 'query-labs'] as const
 export type Track = (typeof TRACKS)[number]
