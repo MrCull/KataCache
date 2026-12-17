@@ -316,12 +316,26 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(10.375rem, 13.7vw, 15rem);
+  padding-block: 1.125rem;
+}
+/* Keep the signpost, maze and pavilion together at every width. */
+.head::before {
+  inset: 0 0 0 auto;
+  width: min(100% - 22.5rem, 63vw, 78.75rem);
+  background: url('../charcoal-journey.webp') right center / 100% 100% no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 14%);
+}
 .head h2,
 .head p {
   font-size: 1rem;
   font-weight: 470;
   color: #355c56;
-  margin: 0.55rem 0 1.2rem;
+  margin: 0.3125rem 0 0.875rem;
 }
 [data-theme='dark'] .head :is(h2, p) {
   color: #c3e3db;
@@ -734,9 +748,6 @@ kbd {
   .group h2 {
     font-size: 1.45rem;
   }
-  .head {
-    padding-block: clamp(2rem, 2.1vw, 3.2rem);
-  }
   [data-layout='list'] .topics {
     max-width: 12.5rem;
   }
@@ -766,18 +777,45 @@ kbd {
     padding-left: 0;
   }
 }
-@media (max-width: 44rem) {
-  .head h2,
-  .head p {
-    max-width: 58%;
-    font-size: 0.89rem;
-    margin: 0.5rem 0 0.95rem;
-    color: #183e37;
+@media (55rem < width <= 74.375rem) {
+  .head {
+    padding: 0.9375rem 1.25rem;
+    min-height: clamp(9.625rem, 15vw, 11.1875rem);
   }
   .head::before {
-    mask-image: linear-gradient(to right, transparent 32%, black 88%), linear-gradient(to top, transparent, black 50%);
-    mask-composite: intersect;
+    width: calc(100% - 20.25rem);
   }
+  .head :is(h2, p) {
+    max-width: 20rem;
+    font-size: 0.875rem;
+    margin: 0.25rem 0 0.75rem;
+  }
+  .langbar :deep(button) {
+    padding-inline: 0.5625rem;
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 55rem) {
+  .head {
+    padding: 0 0.875rem 0.875rem;
+  }
+  .head::before {
+    position: relative;
+    order: -1;
+    width: auto;
+    aspect-ratio: 4.28;
+    margin: 0 -0.875rem 0.3125rem;
+    mask-image: linear-gradient(black 91%, transparent);
+  }
+  .head h1 {
+    font-size: 1.65rem;
+  }
+  .head :is(h2, p) {
+    font-size: 0.875rem;
+    margin: 0.1875rem 0 0.6875rem;
+  }
+}
+@media (max-width: 44rem) {
   .langbar {
     gap: 0.3rem;
     flex-wrap: nowrap;
