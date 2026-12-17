@@ -16,7 +16,8 @@
   ],
   "icon": "chart-column",
   "languages": [
-    "csharp"
+    "csharp",
+    "sql"
   ],
   "entry": {
     "kind": "query",

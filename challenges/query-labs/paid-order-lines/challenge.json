@@ -16,7 +16,8 @@
   ],
   "icon": "list",
   "languages": [
-    "csharp"
+    "csharp",
+    "sql"
   ],
   "entry": {
     "kind": "query",

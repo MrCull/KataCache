@@ -16,7 +16,8 @@
   ],
   "icon": "book-open",
   "languages": [
-    "csharp"
+    "csharp",
+    "sql"
   ],
   "entry": {
     "kind": "query",

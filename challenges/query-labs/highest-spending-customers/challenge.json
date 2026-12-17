@@ -16,7 +16,8 @@
   ],
   "icon": "receipt",
   "languages": [
-    "csharp"
+    "csharp",
+    "sql"
   ],
   "entry": {
     "kind": "query",
