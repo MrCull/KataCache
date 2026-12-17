@@ -13,8 +13,6 @@ import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import PathCard from '../components/PathCard.vue'
-// Prototype only: compare tones of the banner art with ?banner=muted|teal|mist|ink|fit
-const protoTone = new URLSearchParams(location.search).get('banner')
 import { pathProgress, type GuidedPath } from '../content/paths.ts'
 
 const route = useRoute()
@@ -196,7 +194,7 @@ onMounted(async () => {
 
 <template>
   <div class="catalogue-page" :data-layout="view">
-    <header :class="['head ridge', protoTone && 'tone', protoTone && `t-${protoTone}`]" :data-testid="firstVisit ? 'welcome' : undefined">
+    <header class="head ridge" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
       <h2 v-if="firstVisit">Which language do you want to practise?</h2>
       <p v-else>Choose a language to practise in your browser.</p>
@@ -318,24 +316,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* Prototype: keep the art's shape (no stretching) and fade it in more gently. */
-.head.tone::before {
-  width: auto;
-  height: 100%;
-  aspect-ratio: 1536 / 335;
-  max-width: calc(100% - 20rem);
-  background-size: cover;
-  background-position: right center;
-  mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
-}
-.head.t-muted::before { background-image: url('../proto-banner/cj-muted-light.webp'); }
-[data-theme='dark'] .head.t-muted::before { background-image: url('../proto-banner/cj-muted-dark.webp'); filter: none; }
-.head.t-teal::before { background-image: url('../proto-banner/cj-teal-light.webp'); }
-[data-theme='dark'] .head.t-teal::before { background-image: url('../proto-banner/cj-teal-dark.webp'); filter: none; }
-.head.t-mist::before { background-image: url('../proto-banner/cj-mist-light.webp'); }
-[data-theme='dark'] .head.t-mist::before { background-image: url('../proto-banner/cj-mist-dark.webp'); filter: none; }
-.head.t-ink::before { background-image: url('../proto-banner/cj-ink-light.webp'); }
-[data-theme='dark'] .head.t-ink::before { background-image: url('../proto-banner/cj-ink-dark.webp'); filter: none; }
 .head {
   display: flex;
   flex-direction: column;
@@ -343,12 +323,21 @@ onMounted(async () => {
   min-height: clamp(10.375rem, 13.7vw, 15rem);
   padding-block: 1.125rem;
 }
-/* Keep the signpost, maze and pavilion together at every width. */
+/*
+ * Keep the signpost, maze and pavilion together at every width. The art keeps
+ * its own shape (cropped, never stretched) and fades in gradually under the title.
+ */
 .head::before {
   inset: 0 0 0 auto;
-  width: min(100% - 22.5rem, 63vw, 78.75rem);
-  background: url('../charcoal-journey.webp') right center / 100% 100% no-repeat;
-  mask-image: linear-gradient(to right, transparent, black 14%);
+  height: 100%;
+  aspect-ratio: 1536 / 335;
+  max-width: min(100% - 20rem, 78.75rem);
+  background: url('../charcoal-journey.webp') right center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
+}
+/* Calm the art in light mode so it sits with the teal UI; dark mode keeps the shared night tint. */
+:root:not([data-theme='dark']) .head::before {
+  filter: saturate(0.62) contrast(0.9) brightness(1.03);
 }
 .head h2,
 .head p {
@@ -803,7 +792,7 @@ kbd {
     min-height: clamp(9.625rem, 15vw, 11.1875rem);
   }
   .head::before {
-    width: calc(100% - 20.25rem);
+    max-width: calc(100% - 20.25rem);
   }
   .head :is(h2, p) {
     max-width: 20rem;
@@ -822,14 +811,9 @@ kbd {
   .head::before {
     position: relative;
     order: -1;
-    width: auto;
-    aspect-ratio: 4.28;
-    margin: 0 -0.875rem 0.3125rem;
-    mask-image: linear-gradient(black 91%, transparent);
-  }
-  .head.tone::before {
     height: auto;
     max-width: none;
+    margin: 0 -0.875rem 0.3125rem;
     mask-image: linear-gradient(black 85%, transparent);
   }
   .head h1 {
