@@ -9,9 +9,9 @@ import type { GuidedPath } from '../content/paths.ts'
 
 const challenges = [
   entry('add-up', 'Add up', { difficulty: 'warm-up' }),
-  entry('pair-sum', 'Pair sum', { aliases: ['two sum'] }),
+  entry('pair-sum', 'Pair sum', { aliases: ['two sum'], difficulty: 'basics' }),
   entry('edit-distance', 'Edit distance', { difficulty: 'medium' }),
-  entry('top-spenders', 'Top spenders', { difficulty: 'medium', languages: ['csharp'], track: 'query-labs' }),
+  entry('top-spenders', 'Top spenders', { difficulty: 'boss', languages: ['csharp'], track: 'query-labs' }),
 ]
 
 /** The catalogue is loaded once per file, so every test gets the same guided path. */
@@ -55,7 +55,7 @@ describe('catalogue', () => {
 
   it('groups challenges by difficulty, said once on the group', async () => {
     const { wrapper } = await mountCatalogue('/challenges?all=1')
-    expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Warm-ups 1', 'Easy 1', 'Medium 2'])
+    expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Warm-ups 1', 'Basics 1', 'Medium 1', 'Boss 1'])
     expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
     expect(wrapper.get('[data-testid=challenge-edit-distance]').text()).not.toContain('Medium')
   })
@@ -122,9 +122,9 @@ describe('catalogue', () => {
     const { wrapper, router } = await mountCatalogue('/challenges?q=two%20sum')
     expect(titles(wrapper)).toEqual(['Pair sum'])
 
-    await router.replace('/challenges?difficulty=medium&all=1')
+    await router.replace('/challenges?difficulty=boss&all=1')
     await flushPromises()
-    expect(titles(wrapper)).toEqual(['Edit distance', 'Top spenders'])
+    expect(titles(wrapper)).toEqual(['Top spenders'])
 
     await wrapper.get('[aria-label=Difficulty] [role=radio]:first-child').trigger('click')
     await flushPromises()
@@ -173,14 +173,14 @@ describe('catalogue', () => {
   })
 
   it('keeps the search, filters and scroll for Back to challenges', async () => {
-    const { wrapper, router } = await mountCatalogue('/challenges?q=pair&difficulty=easy')
-    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=easy')
+    const { wrapper, router } = await mountCatalogue('/challenges?q=pair&difficulty=basics')
+    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=basics')
     scrollTo(0, 240)
     dispatchEvent(new Event('scroll'))
     await router.push('/solve/pair-sum/javascript')
     scrollTo(0, 0) // the router's scroll to the top of the next page
     dispatchEvent(new Event('scroll'))
-    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=easy')
+    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=basics')
     wrapper.unmount()
 
     const back = await mountCatalogue(catalogueLink.value)

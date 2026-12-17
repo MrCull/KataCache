@@ -10,7 +10,7 @@
     "rotate matrix 90 degrees",
     "quarter turn"
   ],
-  "difficulty": "medium",
+  "difficulty": "easy",
   "topics": [
     "matrices",
     "arrays"

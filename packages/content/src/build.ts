@@ -7,7 +7,7 @@ import type { LoadedChallenge } from './load.ts'
 import { loadIcon } from './icons.ts'
 import { topicStyle } from './topics.ts'
 
-const DIFFICULTY_ORDER: Record<Difficulty, number> = { 'warm-up': 0, easy: 1, medium: 2, hard: 3 }
+const DIFFICULTY_ORDER: Record<Difficulty, number> = { 'warm-up': 0, basics: 1, easy: 2, medium: 3, hard: 4, boss: 5 }
 
 export function toPack(c: LoadedChallenge): ChallengePack {
   return {
