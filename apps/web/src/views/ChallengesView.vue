@@ -343,14 +343,10 @@ onMounted(async () => {
 .head::before {
   inset: 0 0 0 auto;
   height: 100%;
-  aspect-ratio: 2172 / 470;
+  aspect-ratio: 2172 / 468;
   max-width: min(100% - 20rem, 78.75rem);
   background: url('../charcoal-journey.webp') right center / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
-}
-/* Calm the art in light mode so it sits with the teal UI; dark mode keeps the shared night tint. */
-:root:not([data-theme='dark']) .head::before {
-  filter: saturate(0.62) contrast(0.9) brightness(1.03);
 }
 .head h2,
 .head p {
