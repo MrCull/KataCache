@@ -24,7 +24,7 @@ import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
 import { refreshResume, rememberOpened } from '../shell/lastOpened.ts'
-import { scoredBest } from '../workspace/yourWork.ts'
+import { bestLabel, bestTitle, scoredBest } from '../workspace/yourWork.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
@@ -313,7 +313,7 @@ function switchLanguage(next: Language) {
           <span v-for="topic in load.entry.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="topic" class="topic">
             {{ topic === 'ef-core' ? 'EF Core' : topic.replaceAll('-', ' ') }}
           </span>
-          <span v-if="best !== null" class="best" data-testid="best-score">Best: {{ best }}</span>
+          <span v-if="best !== null" class="best" :title="bestTitle(best)" data-testid="best-score">{{ bestLabel(best) }}</span>
           <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">
             {{ path.path.title }}: step {{ pathStep }} of {{ path.steps.length }}
           </RouterLink>
