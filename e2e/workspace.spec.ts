@@ -39,10 +39,11 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
-  await expect(page.getByTestId('best-score')).toHaveText('Best 100%')
-  await expect(page.getByTestId('completion')).toContainText('Solved!')
+  await expect(page.getByTestId('best-score')).toHaveText('✓ Solved')
+  await expect(page.getByTestId('completion')).toContainText('Challenge solved!')
   await expect(page.getByTestId('solve-runs')).toHaveText('2')
 
+  await page.getByRole('button', { name: 'Back to code' }).click()
   await page.getByTestId('compare-reference').click()
   await expect(page.getByTestId('reference').locator('.keyword').first()).toBeVisible()
   expect((await page.getByTestId('reference').textContent())?.trim()).toBe(reference.trim())
@@ -54,7 +55,7 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await page.reload()
   await expect.poll(() => editorText(page)).toContain('// mine')
   await expect.poll(() => editorText(page)).toContain('next.set(numbers[i], i)')
-  await expect(page.getByTestId('best-score')).toHaveText('Best 100%')
+  await expect(page.getByTestId('best-score')).toHaveText('✓ Solved')
 
   await page.goto('/challenges')
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved')

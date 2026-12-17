@@ -34,7 +34,7 @@ describe('yourWork', () => {
   it('lists edited code that has never run as a draft', () => {
     const work = yourWork(entries, [], [draft('d', 'javascript', '2026-12-03T00:00:00Z')], [])
     expect(work.inProgress).toMatchObject([{ entry: { id: 'd' }, state: 'draft', best: null, changed: true }])
-    expect(workLabel(work.inProgress[0]!)).toBe('Not run yet')
+    expect(workLabel(work.inProgress[0]!)).toBe('In progress')
   })
 
   it("has no score when every run stopped at a compile error, even if an old record says best 0", () => {

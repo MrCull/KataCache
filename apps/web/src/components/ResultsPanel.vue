@@ -122,7 +122,8 @@ async function viewSql(caseId: string) {
 
 <template>
   <section ref="root" class="results" aria-labelledby="results-heading">
-    <header>
+    <slot v-if="state.kind === 'complete'" name="solved" />
+    <header tabindex="-1">
       <h2 id="results-heading">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7" /></svg>
         Test results
@@ -144,7 +145,7 @@ async function viewSql(caseId: string) {
         <template v-if="lastRun.best === 100"> · </template>
         <template v-if="lastRun.attempt.outcome === 'compile-error'">Your last run didn't compile</template>
         <template v-else>Last run {{ lastRun.attempt.passed }}/{{ lastRun.attempt.total }}</template>
-        <template v-if="lastRun.best !== null && lastRun.best !== 100"> · <span :title="bestTitle(lastRun.best)">{{ bestLabel(lastRun.best) }}</span></template>
+        <template v-if="lastRun.best !== null && lastRun.best !== 100"> · <span class="partial-score" :title="bestTitle(lastRun.best)">{{ bestLabel(lastRun.best) }}</span></template>
       </p>
       <p v-if="lastRun.changed" class="changed" data-testid="last-run-changed">Code changed since your last run.</p>
       <ol v-if="lastRun.attempt.cases.length" class="ticks" aria-label="Tests in your last run">
@@ -218,7 +219,7 @@ async function viewSql(caseId: string) {
         <strong>Scaling.</strong> {{ scalingMessage(state.result.scaling) }}
       </p>
       <p v-if="state.unscored" class="muted" data-testid="starter-unscored">This is the starter code, so this run wasn't scored. Write your solution and run again.</p>
-      <slot name="solved" />
+
       <template v-for="g in visibleGroups" :key="g.label">
       <h3 class="group">{{ g.label }}</h3>
       <ol class="cases">

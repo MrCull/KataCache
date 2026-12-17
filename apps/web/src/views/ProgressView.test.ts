@@ -74,7 +74,7 @@ describe('progress', () => {
     const w = mount(View, { global: { plugins: [await harness.testRouter('/progress')] } })
     await vi.waitFor(() => expect(w.find('[data-testid=in-progress]').exists()).toBe(true))
     const row = (id: string) => w.get(`[data-testid=${id}] li`)
-    expect(row('in-progress').text()).toBe('Edit distanceC#Best 40%')
+    expect(row('in-progress').text()).toBe('Edit distanceC#40% passed')
     expect(row('in-progress').get('a').attributes('href')).toBe('/solve/edit-distance/csharp')
     expect(w.findAll('[data-testid=solved] li').map((li) => li.text()).sort()).toEqual(['Pair sumC#Solved', 'Pair sumJavaScriptSolved'])
     // One challenge, solved in two languages: the summary names both counts.
@@ -108,7 +108,7 @@ describe('progress', () => {
     const { default: View } = await import('./ProgressView.vue')
     const w = mount(View, { global: { plugins: [await harness.testRouter('/progress')] } })
     await vi.waitFor(() => expect(w.find('[data-testid=in-progress]').exists()).toBe(true))
-    expect(w.get('[data-testid=in-progress] li').text()).toBe('Biggest valueJavaScriptNot run yet')
+    expect(w.get('[data-testid=in-progress] li').text()).toBe('Biggest valueJavaScriptIn progress')
     w.unmount()
   })
   it('resets all progress after the learner confirms, so they start again as a brand new visitor', async () => {

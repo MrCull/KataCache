@@ -6,6 +6,8 @@ import { catalogueLink } from '../shell/catalogueLink.ts'
 
 /** What to do after solving: the next challenge (or the path's next step), other languages, and the reference. */
 defineProps<{
+  alternative?: IndexEntry | null
+  primaryOnly?: boolean
   languageName: string
   language: string
   next: IndexEntry | null
@@ -20,56 +22,68 @@ defineEmits<{ compare: [] }>()
 </script>
 
 <template>
-  <p class="actions">
-    <RouterLink v-if="path?.next" :to="`/solve/${path.next.id}/${language}`" class="button primary" data-testid="next-challenge">
+  <div class="actions">
+    <RouterLink v-if="path?.next" :to="`/solve/${path.next.id}/${language}`" class="button primary" :data-testid="primaryOnly ? undefined : 'next-challenge'">
       Continue {{ path.title }}: {{ path.next.title }} →
     </RouterLink>
     <template v-else-if="path">
       <span data-testid="path-finished">You've finished every step of {{ path.title }}.</span>
-      <RouterLink :to="catalogueLink" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
+      <RouterLink :to="catalogueLink" class="button" :data-testid="primaryOnly ? undefined : 'next-challenge'">Back to challenges</RouterLink>
     </template>
-    <RouterLink v-else-if="next" :to="`/solve/${next.id}/${language}`" class="button primary" data-testid="next-challenge">
-      Next challenge: {{ next.title }} →
+    <RouterLink v-else-if="next" :to="`/solve/${next.id}/${language}`" class="button primary" :data-testid="primaryOnly ? undefined : 'next-challenge'">
+      <small>{{ next.difficulty.replace('-', ' ') }}</small>{{ next.title }} <span>→</span>
     </RouterLink>
     <template v-else>
       <span>That was the last challenge in {{ languageName }}.</span>
-      <RouterLink :to="catalogueLink" class="button" data-testid="next-challenge">Back to challenges</RouterLink>
+      <RouterLink :to="catalogueLink" class="button" :data-testid="primaryOnly ? undefined : 'next-challenge'">Back to challenges</RouterLink>
     </template>
-    <RouterLink v-if="related" :to="`/solve/${related.entry.id}/${language}`" class="button" data-testid="more-topic">
-      More {{ related.topic }} · {{ related.entry.title }}
+    <RouterLink v-if="!path && alternative" :to="`/solve/${alternative.id}/${language}`" class="button">
+      <small>{{ alternative.difficulty.replace('-', ' ') }}</small>{{ alternative.title }} <span>→</span>
     </RouterLink>
-    <RouterLink v-for="l in otherLanguages" :key="l" :to="`/solve/${challengeId}/${l}`" class="button" :data-testid="`try-${l}`">
-      Try it in {{ LANGUAGE_NAMES[l] }}
-    </RouterLink>
-    <button type="button" class="button" data-testid="compare-reference" @click="$emit('compare')">Compare with the reference</button>
-  </p>
+  </div>
+  <div v-if="!primaryOnly" class="secondary">
+    <slot name="review" />
+    <button type="button" data-testid="compare-reference" @click="$emit('compare')">Compare solutions</button>
+    <details v-if="related || otherLanguages.length || $slots.default">
+      <summary>More</summary>
+      <slot />
+      <RouterLink v-if="related && related.entry.id !== alternative?.id" :to="`/solve/${related.entry.id}/${language}`" class="button" data-testid="more-topic">
+        More {{ related.topic }} · {{ related.entry.title }}
+      </RouterLink>
+      <RouterLink v-for="l in otherLanguages" :key="l" :to="`/solve/${challengeId}/${l}`" class="button" :data-testid="`try-${l}`">
+        Try it in {{ LANGUAGE_NAMES[l] }}
+      </RouterLink>
+    </details>
+  </div>
 </template>
 
 <style scoped>
 .actions {
   display: flex;
+  gap: .7rem;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  margin-bottom: 0;
+  margin: 1rem 0 .6rem;
 }
 .button {
-  display: inline-block;
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--text);
+  display: block;
+  flex: 1 1 12rem;
+  font-weight: 650;
+  text-align: left;
+  padding: .78rem 1rem;
+  line-height: 1.32;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  border-radius: 11px;
   background: var(--surface);
-  cursor: pointer;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 0.4rem 0.9rem;
+  color: var(--text);
   text-decoration: none;
 }
-.primary {
-  background: var(--accent);
-  color: var(--bg);
-  border-color: var(--accent);
-  font-weight: 600;
-}
+.button:hover { box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
+.primary { background: var(--accent); color: var(--surface); }
+small { display: block; text-transform: capitalize; font-weight: 450; margin-bottom: 3px; }
+span { float: right; }
+.secondary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; font-size: .85rem; }
+button, summary, :slotted(button) { color: var(--accent); border: none; background: none; padding: .3rem 0; cursor: pointer; font: inherit; }
+button:hover, summary:hover, :slotted(button:hover) { text-decoration: underline; }
+details[open] { width: 100%; }
+details a { display: inline-block; margin: .25rem .5rem .25rem 0; font-size: .85rem; }
 </style>

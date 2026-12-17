@@ -1,0 +1,63 @@
+import { existsSync } from 'node:fs'
+import { expect, test } from './fixtures.ts'
+
+test('skip sticks until a full reset', async ({ page }) => {
+  await page.goto('/challenges')
+  await page.getByRole('button', { name: 'Skip introduction' }).click()
+  await page.reload()
+  await expect(page.getByTestId('catalogue')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.goto('/progress')
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByTestId('reset-progress').click()
+  await expect(page.getByRole('dialog')).toContainText('Welcome, challenger.')
+})
+
+for (const language of ['JavaScript', 'TypeScript', 'C#']) {
+  test('first lesson runs once in ' + language, async ({ page }) => {
+    test.skip(language === 'C#' && !existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP)
+    test.setTimeout(90000)
+    await page.setViewportSize(language === 'TypeScript' ? { width: 390, height: 844 } : { width: 1440, height: 860 })
+    await page.goto('/challenges')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('Welcome, challenger.')
+    await dialog.getByRole('button', { name: language, exact: true }).click()
+    await dialog.getByRole('button', { name: /max/i }).click()
+    await expect(dialog).toContainText('10 of 10 tests passed', { timeout: 60000 })
+    await expect(dialog.getByRole('link')).toHaveCount(2)
+    await expect(dialog.getByRole('link').first()).toContainText('Reverse a string')
+    await expect(dialog.getByRole('link').last()).toContainText('Balanced brackets')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId('completion')).toBeInViewport()
+    await expect(page.getByTestId('day-streak')).toHaveAccessibleName('Day streak: 1 day')
+    await page.reload()
+    await expect(page.getByTestId('last-run')).toContainText('Solved')
+    await expect(dialog).toHaveCount(0)
+  })
+}
+
+test.describe('touch introduction', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+  test('correct a mistake and replay without changing the saved answer', async ({ page }) => {
+    await page.goto('/challenges')
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'JavaScript' }).click()
+    await dialog.getByRole('button', { name: /Math.min/ }).click()
+    await expect(page.getByText('Look closer. Try again.')).toBeVisible()
+    const editor = page.getByTestId('plain-editor')
+    await editor.fill((await editor.inputValue()).replace('min', 'max') + '\n// my answer')
+    await page.getByTestId('run-tests').click()
+    await expect(dialog).toContainText('Challenge solved!')
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('link', { name: 'Progress', exact: true }).click()
+    await page.getByRole('button', { name: 'Replay introduction' }).click()
+    await dialog.getByRole('button', { name: 'JavaScript' }).click()
+    await dialog.getByRole('button', { name: /Math.min/ }).click()
+    await expect(page.getByText('Look closer. Try again.')).toBeVisible()
+    await page.reload()
+    await page.getByTestId('tab-code').click()
+    await expect(editor).toHaveValue(/my answer/)
+    await expect(page.getByTestId('last-run')).toContainText('10/10')
+  })
+})

@@ -65,6 +65,8 @@ export function useRun() {
     onRecorded?: (best: number, scoredRun: boolean) => void
     /** False for the untouched starter: show its results, but save no attempt and don't block running it again. */
     scored?: boolean
+    /** Replay shows real results without recording attempts or changing progress. */
+    replay?: boolean
   }) {
     if (busy()) return
     const { pack, source } = opts
@@ -93,7 +95,7 @@ export function useRun() {
 
     const compileError = async (diagnostics: Diagnostic[]) => {
       state.value = { kind: 'compile-error', diagnostics, ...(scored ? {} : { unscored: true }) }
-      if (scored) {
+      if (scored && !opts.replay) {
         savedSource.value = source
         await record(opts, { outcome: 'compile-error', score: 0, passed: 0, total: cases.length, cases: [] })
       }
@@ -166,7 +168,7 @@ export function useRun() {
     // Grading happens here, in the trusted parent. Unreported cases count as not run (failed).
     const result = judgeSuite(pack.meta, cases, reports)
     if (scored) savedSource.value = source
-    const recorded = scored
+    const recorded = scored && !opts.replay
       ? await record(opts, {
           outcome: 'scored',
           score: result.score,
@@ -201,6 +203,10 @@ export function useRun() {
       result,
       ...(recorded ? { best: recorded.best } : {}),
       ...(recorded?.completion ? { completion: recorded.completion } : {}),
+      ...(opts.replay && result.score === 100 ? { completion: {
+        activeMs: 0, runs: 1, firstPass: true, personalBest: false, fastestMs: 0,
+        repeat: false, hintUsed: false, solutionRevealed: false,
+      } } : {}),
       ...(scored ? {} : { unscored: true }),
     }
   }

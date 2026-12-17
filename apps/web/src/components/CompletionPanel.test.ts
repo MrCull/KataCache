@@ -20,7 +20,7 @@ describe('solved panel', () => {
       },
       global: { plugins: [router] },
     })
-    expect(w.text()).toContain('Solved!')
+    expect(w.text()).toContain('Challenge solved!')
     expect(w.get('[data-testid=tag-hint]').text()).toBe('Hint used')
     expect(w.find('[data-testid=tag-solution]').exists()).toBe(false)
     expect(w.get('[data-testid=solve-time]').text()).toBe('2 min 5 s')

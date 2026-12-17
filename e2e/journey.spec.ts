@@ -11,6 +11,7 @@ const reference = readFileSync('challenges/algorithms/pair-sum/reference/solutio
  */
 test('pick a language, use a hint, solve, and see the tag, the streak and the theme stick', async ({ page }) => {
   await page.goto('/challenges')
+  await page.getByRole('button', { name: 'Skip introduction' }).click()
   // A first visit asks for a language before anything else; the answer then sits in the language bar.
   await expect(page.getByRole('heading', { name: 'Which language do you want to practise?' })).toBeVisible()
   await page.getByRole('radiogroup', { name: "Language you're practising" }).getByRole('radio', { name: 'TypeScript' }).click()
@@ -26,11 +27,12 @@ test('pick a language, use a hint, solve, and see the tag, the streak and the th
 
   await setCode(page, reference)
   await page.getByTestId('run-tests').click()
-  await expect(page.getByTestId('completion')).toContainText('Solved!')
+  await expect(page.getByTestId('completion')).toContainText('Challenge solved!')
   await expect(page.getByTestId('completion').getByTestId('tag-hint')).toHaveText('Hint used')
   await expect(page.getByTestId('day-streak')).toHaveAccessibleName('Day streak: 1 day')
 
   // Studying the reference after solving adds no tag.
+  await page.getByRole('button', { name: 'Back to code' }).click()
   await page.getByTestId('compare-reference').click()
   await expect(page.getByTestId('reference')).toContainText('export function pairSum')
 
