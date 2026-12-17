@@ -65,6 +65,7 @@ const milestone = ref(false)
 const replay = ref(false)
 const lessonCode = ref<string>()
 const lesson = ref(false)
+const demonstrating = ref(false)
 const related = shallowRef<TopicMatch | null>(null)
 /** Wide screens: the editor's share of the height it splits with Results (docs/decisions/2026-12-16-results-beside-the-code.md). */
 const savedSplit = ref<number>()
@@ -214,10 +215,17 @@ async function open() {
 // Wait for Monaco's compiler (or the plain editor) and never auto-run an edit.
 watch(() => lessonCode.value && (editorReady.value || usePlainEditor) && load.value.kind === 'ready', (ready, _, clean) => {
   if (!ready) return
+  if (source.value !== lessonCode.value || state.value.kind !== 'idle') return
+  demonstrating.value = true
   const timer = window.setTimeout(() => {
+    if (!demonstrating.value) return
+    demonstrating.value = false
     if (source.value === lessonCode.value && state.value.kind === 'idle') go()
-  }, 650)
-  clean(() => clearTimeout(timer))
+  }, 1500)
+  clean(() => {
+    clearTimeout(timer)
+    demonstrating.value = false
+  })
 }, { flush: 'post' })
 
 watch(() => [props.id, props.language], open, { immediate: true })
@@ -251,6 +259,7 @@ function chooseStyle(style: FunctionStyle) {
 }
 
 function edit(code: string) {
+  if (source.value !== code) demonstrating.value = false
   if (replay.value) source.value = code
   else onChange(code)
 }
@@ -264,6 +273,7 @@ function reviewTests() {
 function go() {
   const current = load.value
   if (current.kind !== 'ready' || !runnable.value || busy() || unchanged.value) return
+  demonstrating.value = false
   if (resultsBox.value) resultsBox.value.scrollTop = 0
   const editor = editorRef.value
   // A first look at the untouched starter isn't an attempt: it isn't scored, and Run stays on.
@@ -449,6 +459,7 @@ function switchLanguage(next: Language) {
               :disabled="busy() || unchanged"
               :title="unchanged && !busy() ? 'Change your code to run again' : undefined"
               class="primary"
+              :class="{ demonstrating }"
               data-testid="run-tests"
               aria-keyshortcuts="Control+Enter Meta+Enter"
               :aria-describedby="unchanged && !busy() ? 'run-hint' : undefined"
@@ -457,6 +468,7 @@ function switchLanguage(next: Language) {
               <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.6a1 1 0 0 1 1.5-.9l13 7.4a1 1 0 0 1 0 1.8l-13 7.4a1 1 0 0 1-1.5-.9Z" fill="currentColor" /></svg>
               Run tests <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
             </button>
+            <span v-if="demonstrating" class="run-guide" role="status">Tutorial · Step 3 of 3<br>Watch how to run tests</span>
             <button type="button" class="stop" :disabled="!busy()" data-testid="stop" @click="stop">
               <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" /></svg>
               Stop
@@ -1134,11 +1146,43 @@ button:disabled {
   }
 }
 
+@media (min-width: 901px) {
+  .run-actions:has(.run-guide) { position: relative; z-index: 5; }
+}
+.demonstrating { position: relative; }
+.run-guide {
+  position: absolute; right: 0; top: calc(100% + 14px); width: max-content;
+  background: var(--text); color: var(--surface); border-radius: 10px;
+  padding: .6rem .9rem; font-size: .88rem; line-height: 1.5; pointer-events: none;
+}
+.run-guide::before {
+  content: ''; position: absolute; top: -5px; right: 40px;
+  width: 10px; height: 10px; transform: rotate(45deg); background: inherit;
+}
+@media (max-width: 900px) {
+  .run-guide { top: auto; bottom: calc(100% + 6px); left: 12px; }
+  .run-guide::before { top: auto; bottom: -5px; left: 65px; }
+}
 .best.partial { color: var(--partial); }
 .retry { margin: 0; padding: .7rem 1rem; background: var(--surface-2); color: var(--partial); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
   .lesson :is(.editor-box, .plain-editor) { animation: highlight .65s; }
-  .lesson .run-actions { animation: highlight .65s .6s; }
+  .demonstrating { animation: press 1.5s ease-out; }
+  .demonstrating::after {
+    content: ''; position: absolute; left: 65%; top: 60%; width: 18px; height: 18px;
+    background: white; border: 2px solid var(--accent); border-radius: 50%;
+    pointer-events: none; animation: tap 1.5s both;
+  }
+  @keyframes press {
+    35%, 86% { box-shadow: 0 0 0 6px var(--accent-soft), 0 0 0 8px var(--accent); }
+    76% { transform: scale(.96); }
+  }
+  @keyframes tap {
+    0%, 40% { opacity: 0; transform: translateY(16px); }
+    68% { opacity: 1; transform: none; }
+    76% { opacity: 1; transform: scale(.7); }
+    100% { opacity: 0; transform: scale(2); }
+  }
   .lesson .retry { animation: highlight .8s; }
   @keyframes highlight { 45% { outline: 3px solid var(--accent-bright); outline-offset: -3px; } }
 }

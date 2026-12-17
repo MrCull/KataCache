@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Language } from '@practice/judge'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
@@ -12,7 +12,15 @@ const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 const title = ref<HTMLElement>()
 const selected = ref<Language>()
+const answer = ref<0 | 1>()
+let departure: number | undefined
+onBeforeUnmount(() => clearTimeout(departure))
 onMounted(() => dialog.value?.showModal())
+
+function cancel() {
+  clearTimeout(departure)
+  emit('dismiss')
+}
 
 function choose(language?: Language) {
   selected.value = language
@@ -22,7 +30,13 @@ function choose(language?: Language) {
 
 function begin(choice?: 0 | 1) {
   const language = selected.value
-  if (!language) return
+  if (!language || answer.value !== undefined) return
+  if (choice === undefined) return openChallenge(language)
+  answer.value = choice
+  departure = window.setTimeout(() => openChallenge(language, choice), 1100)
+}
+
+function openChallenge(language: Language, choice?: 0 | 1) {
   startLesson({ language, replay: props.replay, ...(choice === undefined ? {} : { choice }) })
   emit('dismiss')
   void router.push('/solve/' + introId + '/' + language)
@@ -30,11 +44,12 @@ function begin(choice?: 0 | 1) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="journey" aria-labelledby="intro-title" @cancel="emit('dismiss')">
+  <dialog ref="dialog" class="journey" aria-labelledby="intro-title" @cancel="cancel">
     <div v-if="!selected" class="art"></div>
-    <div class="words" :class="{ lesson: selected }">
-      <div v-if="selected" class="top"><button @click="choose()">← Back</button>{{ LANGUAGE_NAMES[selected] }}</div>
-      <h2 id="intro-title" ref="title" tabindex="-1">{{ selected ? 'Biggest value' : 'Welcome, new apprentice.' }}</h2>
+    <div class="words" :class="{ lesson: selected, departing: answer !== undefined }">
+      <div v-if="selected" class="top"><button :disabled="answer !== undefined" @click="choose()">← Back</button>{{ LANGUAGE_NAMES[selected] }}</div>
+      <div id="step" class="step">Tutorial · Step {{ selected ? 2 : 1 }} of 3</div>
+      <h2 id="intro-title" ref="title" tabindex="-1" aria-describedby="step">{{ selected ? 'Biggest value' : 'Welcome, new apprentice.' }}</h2>
       <template v-if="!selected">
         <p>Which path will you walk?</p>
         <div class="langs">
@@ -46,12 +61,15 @@ function begin(choice?: 0 | 1) {
       <template v-else>
         <p>Which returns the largest number?</p>
         <pre>[3, 9, 4] → 9</pre>
-        <button v-for="i in ([0, 1] as const)" :key="i" class="pick" @click="begin(i)">
+        <button v-for="i in ([0, 1] as const)" :key="i" class="pick" :class="{ chosen: answer === i }" :disabled="answer !== undefined" @click="begin(i)">
           <small>{{ i ? 'B' : 'A' }}</small>
           <code><span>return</span> {{ expressions[selected][i] }};</code>
         </button>
       </template>
-      <footer>
+      <div role="status">
+        <div v-if="answer !== undefined" class="departure">Taking you to the challenge area…</div>
+      </div>
+      <footer v-if="answer === undefined">
         <button v-if="selected" @click="begin()">Write my own</button>
         <button @click="emit('dismiss')">I know the way.</button>
       </footer>
@@ -89,4 +107,22 @@ pre { background: var(--surface-2); border-radius: 9px; padding: 12px; }
 small { color: var(--accent); background: var(--accent-soft); padding: 5px 9px; border-radius: 7px; }
 code { background: none; font: 500 clamp(12px, 3.45vw, 16px) var(--mono); overflow-wrap: anywhere; padding: 0; }
 code span { color: color-mix(in srgb, #c052ba, var(--text) 40%); }
+.step { color: var(--accent); font-size: .8rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.departing button:disabled { opacity: .52; }
+.departing .chosen:disabled { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+.chosen small { background: var(--accent); color: var(--surface); }
+.departure {
+  position: relative; margin-top: 18px; padding: 6px 0; color: var(--accent); font-weight: 600;
+}
+.departure::after {
+  content: ''; position: absolute; inset: auto 0 -3px; height: 3px;
+  border-radius: 2px; background: currentColor; transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson { animation: arrive .44s ease-out; }
+  .pick { transition: opacity .22s, background-color .22s, border-color .22s; }
+  .departure::after { animation: trace 1.1s ease-in-out; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes trace { from { transform: scaleX(0); } }
+}
 </style>
