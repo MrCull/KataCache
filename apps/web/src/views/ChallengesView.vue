@@ -13,6 +13,8 @@ import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import PathCard from '../components/PathCard.vue'
+import ProtoBanner from '../proto-banner/ProtoBanner.vue'
+const protoBanner = new URLSearchParams(location.search).get('banner')
 import { pathProgress, type GuidedPath } from '../content/paths.ts'
 
 const route = useRoute()
@@ -194,7 +196,8 @@ onMounted(async () => {
 
 <template>
   <div class="catalogue-page" :data-layout="view">
-    <header class="head ridge" :data-testid="firstVisit ? 'welcome' : undefined">
+    <header :class="['head ridge', protoBanner && protoBanner !== 'charcoal' && protoBanner !== 'soft' ? 'proto' : '', protoBanner === 'soft' ? 'soft' : '']" :data-testid="firstVisit ? 'welcome' : undefined">
+      <ProtoBanner v-if="protoBanner && protoBanner !== 'charcoal' && protoBanner !== 'soft'" />
       <h1>Challenges</h1>
       <h2 v-if="firstVisit">Which language do you want to practise?</h2>
       <p v-else>Choose a language to practise in your browser.</p>
@@ -316,6 +319,20 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.head.proto::before { content: none; }
+.head.soft::before {
+  background-size: cover;
+  filter: saturate(0.62) contrast(0.92) brightness(1.04);
+  opacity: 0.9;
+  mask-image: linear-gradient(to right, transparent, black 32%);
+}
+[data-theme='dark'] .head.soft::before {
+  filter: saturate(0.5) brightness(0.55) contrast(0.95);
+  opacity: 0.95;
+}
+@media (max-width: 55rem) {
+  .head.soft::before { mask-image: linear-gradient(black 85%, transparent); }
+}
 .head {
   display: flex;
   flex-direction: column;
