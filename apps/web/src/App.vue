@@ -57,5 +57,6 @@ watch(() => route.path, () => void refreshResume(), { immediate: true })
   <footer class="site-footer">
     <span data-testid="build-version" :title="`Build ${siteConfig.build}, built ${siteConfig.builtAt}`">{{ version }}</span>
     · <RouterLink to="/diagnostics" data-testid="diagnostics-link">Diagnostics</RouterLink>
+    · <a :href="siteConfig.repoUrl" target="_blank" rel="noopener noreferrer" data-testid="repo-link">GitHub</a>
   </footer>
 </template>
