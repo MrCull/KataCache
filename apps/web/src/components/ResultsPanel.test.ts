@@ -44,15 +44,16 @@ describe('results', () => {
 
   const props = { parameters: [], stale: false, source: '', banned: [], examples: ['basic'] }
 
-  it('reports runtime milestones, elapsed time and the actual test count', async () => {
-    const w = mount(ResultsPanel, { props: { ...props, csharp: true, state: { kind: 'compiling', stage: 'runtime' }, elapsed: 4 } })
+  it('reports runtime milestones, progress and the actual test count', async () => {
+    const w = mount(ResultsPanel, { props: { ...props, csharp: true, state: { kind: 'compiling', stage: 'runtime' }, elapsed: 4, progress: 80 } })
     expect(w.get('[role=status]').text()).toBe('Loading C# runtime…')
-    expect(w.text()).toContain('4s')
+    expect(w.get('.timer').text()).toBe('80%')
+    expect(w.get('.meter .fill').attributes('style')).toContain('width: 80%')
     await w.setProps({ state: { kind: 'compiling', stage: 'compiling' } })
     expect(w.get('[role=status]').text()).toBe('Compiling C#…')
     await w.setProps({ state: { kind: 'running', done: 1, total: 10 } })
     expect(w.get('[role=status]').text()).toBe('Running tests… 1 of 10')
-    await w.setProps({ state: { kind: 'cancelled' } })
+    await w.setProps({ state: { kind: 'cancelled' }, progress: null })
     expect(w.find('.timer').exists()).toBe(false)
   })
 
