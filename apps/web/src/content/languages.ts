@@ -7,3 +7,8 @@ export const LANGUAGE_NAMES: Record<Language, string> = { csharp: 'C#', javascri
  * C#, so a query lab opens in SQL for a new visitor (docs/decisions/2026-12-17-sql-python-java.md).
  */
 export const LANGUAGE_ORDER: readonly Language[] = ['javascript', 'typescript', 'sql', 'csharp']
+
+/** Where a challenge opens: the preferred language if it offers it, otherwise its first in LANGUAGE_ORDER, so a query lab opens in SQL. */
+export function openingLanguage(languages: readonly Language[], preferred: Language): Language {
+  return languages.includes(preferred) ? preferred : LANGUAGE_ORDER.find((l) => languages.includes(l)) ?? languages[0]!
+}

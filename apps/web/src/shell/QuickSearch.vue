@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
-import { LANGUAGE_NAMES } from '../content/languages.ts'
+import { LANGUAGE_NAMES, openingLanguage } from '../content/languages.ts'
 import { getSetting } from '../storage/db.ts'
 import { track } from '../analytics.ts'
 import { LANGUAGES, type Language } from '@practice/judge'
@@ -23,7 +23,7 @@ const results = computed(() => {
   const other = ranked.filter((e) => !e.languages.includes(preferred.value))
   return [...here, ...other].slice(0, 8)
 })
-const destination = (entry: IndexEntry) => entry.languages.includes(preferred.value) ? preferred.value : entry.languages[0]!
+const destination = (entry: IndexEntry) => openingLanguage(entry.languages, preferred.value)
 watch(active, (i) => document.getElementById(`quick-search-${i}`)?.scrollIntoView?.({ block: 'nearest' }), { flush: 'post' })
 let returnFocus: HTMLElement | null = null
 
