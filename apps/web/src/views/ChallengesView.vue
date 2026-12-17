@@ -343,14 +343,10 @@ onMounted(async () => {
 .head::before {
   inset: 0 0 0 auto;
   height: 100%;
-  aspect-ratio: 2172 / 470;
+  aspect-ratio: 2172 / 468;
   max-width: min(100% - 20rem, 78.75rem);
   background: url('../charcoal-journey.webp') right center / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
-}
-/* Calm the art in light mode so it sits with the teal UI; dark mode keeps the shared night tint. */
-:root:not([data-theme='dark']) .head::before {
-  filter: saturate(0.62) contrast(0.9) brightness(1.03);
 }
 .head h2,
 .head p {
@@ -771,6 +767,15 @@ kbd {
   border-color: var(--accent-bright);
   box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-bright);
   background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--surface);
+}
+@media (min-width: 100rem) {
+  .head {
+    min-height: clamp(13.7rem, 18vw - 4.3rem, 20rem);
+  }
+  .head::before {
+    max-width: calc(100% - 20rem);
+    mask-image: linear-gradient(to right, transparent, #0009 10%, black 22%);
+  }
 }
 @media (min-width: 110rem) {
   .name {
