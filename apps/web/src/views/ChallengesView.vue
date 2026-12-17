@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practice/judge'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
-import { yourWork, type WorkItem } from '../workspace/yourWork.ts'
+import { bestLabel, bestTitle, yourWork, type WorkItem } from '../workspace/yourWork.ts'
 import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
 import HelpTags from '../components/HelpTags.vue'
 import { shortcut } from '../shell/platform.ts'
@@ -292,11 +292,11 @@ onMounted(async () => {
                   <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
                   <span v-for="t in e.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="t" class="tag">{{ t === 'ef-core' ? 'EF Core' : t.replaceAll('-', ' ') }}</span>
                 </span>
-                <span class="state" :data-s="status(e).kind" :data-testid="`status-${e.id}`">
+                <span class="state" :data-s="status(e).kind" :data-testid="`status-${e.id}`" :title="status(e).kind === 'tried' && status(e).best !== null ? bestTitle(status(e).best!) : undefined">
                   <template v-if="status(e).kind === 'solved'">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Solved
                   </template>
-                  <template v-else-if="status(e).kind === 'tried'">{{ status(e).best === null ? 'In progress' : `Best ${status(e).best}` }}</template>
+                  <template v-else-if="status(e).kind === 'tried'">{{ status(e).best === null ? 'In progress' : bestLabel(status(e).best!) }}</template>
                   <!-- Not started is the usual case: said to screen readers, quiet on screen, so Solved and Best stand out. -->
                   <span v-else class="visually-hidden">Not started</span>
                 </span>

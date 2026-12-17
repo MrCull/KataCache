@@ -2,7 +2,7 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import { loadIndex, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
-import { workLabel, yourWork, type YourWork } from '../workspace/yourWork.ts'
+import { bestTitle, workLabel, yourWork, type YourWork } from '../workspace/yourWork.ts'
 import ChallengeIcon from '../components/ChallengeIcon.vue'
 import { siteConfig } from '../config.ts'
 import { buildBackup, isEmptyPlan, parseBackup, planImport, type MergePlan } from '../storage/backup.ts'
@@ -105,7 +105,7 @@ async function importProgress(event: Event) {
           <ChallengeIcon :icon="i.entry.icon" :topic="i.entry.topics[0]" />
           <RouterLink :to="`/solve/${i.entry.id}/${i.language}`" class="name">{{ i.entry.title }}</RouterLink>
           <span class="lang">{{ LANGUAGE_NAMES[i.language] }}</span>
-          <span class="state" :class="{ 'status-ok': i.best === 100 && !i.changed, muted: i.state !== 'scored' }" data-testid="work-state">{{ workLabel(i) }}</span>
+          <span class="state" :class="{ 'status-ok': i.best === 100 && !i.changed, muted: i.state !== 'scored' }" :title="i.state === 'scored' && i.best !== 100 ? bestTitle(i.best!) : undefined" data-testid="work-state">{{ workLabel(i) }}</span>
         </li>
       </ul>
     </section>

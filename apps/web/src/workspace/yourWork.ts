@@ -90,5 +90,12 @@ export function workLabel(item: WorkItem): string {
   if (item.best === 100) return item.changed ? 'Changed since solve' : 'Solved'
   if (item.state === 'draft') return 'Not run yet'
   if (item.state === 'compile') return "Didn't compile yet"
-  return `Best ${item.best}`
+  return bestLabel(item.best!)
 }
+
+/**
+ * A best score is the share of tests the best run passed (floor of 100 × passed / total),
+ * so it reads as a percentage, with a tooltip saying so wherever it shows.
+ */
+export const bestLabel = (best: number): string => `Best ${best}%`
+export const bestTitle = (best: number): string => `Your best run passed ${best}% of the tests`

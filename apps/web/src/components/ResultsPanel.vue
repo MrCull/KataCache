@@ -4,6 +4,7 @@ import { usingFix, type CaseVerdict, type ClassEntry, type Parameter, type Query
 import { runStatus } from '../workspace/runStatus.ts'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
+import { bestLabel, bestTitle } from '../workspace/yourWork.ts'
 import CallTable from './CallTable.vue'
 import DatasetTables from './query/DatasetTables.vue'
 import QueryCompare from './query/QueryCompare.vue'
@@ -141,7 +142,7 @@ async function viewSql(caseId: string) {
         <template v-if="lastRun.best === 100"> · </template>
         <template v-if="lastRun.attempt.outcome === 'compile-error'">Your last run didn't compile</template>
         <template v-else>Last run {{ lastRun.attempt.passed }}/{{ lastRun.attempt.total }}</template>
-        <template v-if="lastRun.best !== null && lastRun.best !== 100"> · Best {{ lastRun.best }}</template>
+        <template v-if="lastRun.best !== null && lastRun.best !== 100"> · <span :title="bestTitle(lastRun.best)">{{ bestLabel(lastRun.best) }}</span></template>
       </p>
       <p v-if="lastRun.changed" class="changed" data-testid="last-run-changed">Code changed since your last run.</p>
       <ol v-if="lastRun.attempt.cases.length" class="ticks" aria-label="Tests in your last run">
