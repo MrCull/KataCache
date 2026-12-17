@@ -1,6 +1,6 @@
 import type { ChallengeMeta, TestCase } from './challenge.ts'
 import { judgeClassCase } from './classes.ts'
-import { checkRows, parseQueryReport, queryContractProblem } from './query.ts'
+import { checkRows, isSqlLabReport, parseQueryReport, parseSqlReport, queryContractProblem, sqlContractProblem, sqlRows } from './query.ts'
 import { scalingNote, type ScalingNote } from './scaling.ts'
 import { checkValue, parseType, type ValueType } from './types.ts'
 
@@ -59,6 +59,17 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
     case 'not-run':
       return { ...base, ...shared, verdict: report.outcome }
     case 'returned': {
+      if (meta.entry.kind === 'query' && isSqlLabReport(report.value)) {
+        const lab = parseSqlReport(report.value)
+        if (typeof lab === 'string') return { ...base, ...shared, verdict: 'invalid-output', detail: lab }
+        const contract = sqlContractProblem(lab.statements)
+        if (contract) return { ...base, ...shared, verdict: 'wrong-answer', detail: contract }
+        const mapped = sqlRows(meta.entry.model, meta.entry.returns, lab)
+        if ('problem' in mapped) return { ...base, ...shared, verdict: 'invalid-output', actual: mapped.rows, detail: mapped.problem }
+        return deepEqual(tc.expected, mapped.rows)
+          ? { ...base, ...shared, verdict: 'passed', actual: mapped.rows }
+          : { ...base, ...shared, verdict: 'wrong-answer', actual: mapped.rows, detail: 'Result: the rows differ from the expected rows.' }
+      }
       if (meta.entry.kind === 'query') {
         const lab = parseQueryReport(report.value)
         if (typeof lab === 'string') return { ...base, ...shared, verdict: 'invalid-output', detail: lab }

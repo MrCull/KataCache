@@ -91,9 +91,9 @@ export function scaffoldFiles(opts: ScaffoldOptions): Record<string, string> {
     'problem.md': `# ${opts.title}\n\nTODO: the precise contract. Say what to return, give the bounds and the empty case, say whether inputs may be changed, and aim for a complexity. Two short worked examples.\n`,
     'hints.md': '1. TODO: a gentle nudge.\n2. TODO: name the key idea.\n3. TODO: nearly the approach.\n',
     'explanation.md': 'TODO: the approach, its time and space complexity, and the common mistakes the tests catch.\n',
-    'reference/solution.cs': todo(code.csharp, 'TODO: reference solution'),
-    'reference/solution.js': todo(code.javascript, 'TODO: reference solution'),
-    'reference/solution.ts': todo(code.typescript, 'TODO: reference solution'),
+    'reference/solution.cs': todo(code.csharp!, 'TODO: reference solution'),
+    'reference/solution.js': todo(code.javascript!, 'TODO: reference solution'),
+    'reference/solution.ts': todo(code.typescript!, 'TODO: reference solution'),
   }
 }
 

@@ -23,6 +23,7 @@ for (const language of ['JavaScript', 'TypeScript', 'C#']) {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Welcome, new apprentice.')
     await expect(dialog).toContainText('Which path will you walk?')
+    await expect(dialog.getByRole('button', { name: 'SQL' })).toHaveCount(0)
     await dialog.getByRole('button', { name: language, exact: true }).click()
     await expect(dialog).toContainText('Tutorial · Step 2 of 3')
     await dialog.getByRole('button', { name: /max/i }).click()

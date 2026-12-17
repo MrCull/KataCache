@@ -39,8 +39,8 @@ const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
 /** Languages that can run today. */
-const RUNNABLE: Language[] = ['csharp', 'javascript', 'typescript']
-const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', typescript: 'ts' }
+const RUNNABLE: Language[] = ['csharp', 'javascript', 'sql', 'typescript']
+const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', sql: 'sql', typescript: 'ts' }
 
 type Load =
   | { kind: 'loading' }
@@ -188,7 +188,7 @@ async function open() {
       if (opening !== request) return
       replay.value = !!intro && (intro.replay || !!draft || !!progress || attempts.length > 0)
       // Touch editors execute JS directly, so use the JS-compatible TS signature there.
-      lessonCode.value = intro?.choice === undefined ? undefined : example(lang, intro.choice, usePlainEditor)
+      lessonCode.value = intro?.choice === undefined ? undefined : example(intro.language, intro.choice, usePlainEditor)
       loadedCode = lessonCode.value ?? (replay.value ? undefined : draft?.source) ?? starterFor(loaded.meta, lang, style)
       // Older builds saved the starter on any keystroke: that isn't work in progress.
       if (!replay.value && draft && draft.source.trim() !== '' && isStarter(loaded.meta, lang, draft.source)) void deleteDraft(key).then(refreshResume)
@@ -489,7 +489,7 @@ function switchLanguage(next: Language) {
           </span>
         </div>
         <p v-if="lesson && unchanged && state.kind === 'complete' && state.result.score < 100" class="retry" role="status">Look closer. Try again.</p>
-        <p v-if="usePlainEditor" class="phone-note">
+        <p v-if="usePlainEditor && language !== 'sql'" class="phone-note">
           {{ language === 'typescript' ? 'Autocomplete and type checking are available on desktop.' : 'Autocomplete is available on desktop.' }}
         </p>
         <PlainEditor

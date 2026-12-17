@@ -16,7 +16,8 @@
   ],
   "icon": "map-pin",
   "languages": [
-    "csharp"
+    "csharp",
+    "sql"
   ],
   "entry": {
     "kind": "query",

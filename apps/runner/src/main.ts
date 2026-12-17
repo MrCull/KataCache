@@ -74,7 +74,7 @@ function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFail
 }
 
 /** C# needs a cold .NET + Roslyn load (up to 30 s in the brief) on top of the suite limit. */
-const COLD_LOAD_MS = { javascript: 0, csharp: 30_000 } as const
+const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, sql: 0 } as const
 
 function csWorker(): Worker {
   warmCs ??= { worker: new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' }), runs: 0 }
@@ -86,7 +86,9 @@ function startRun(request: ExecuteRequest) {
   const worker =
     request.language === 'csharp'
       ? csWorker()
-      : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+      : request.language === 'sql'
+        ? new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' })
+        : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
   const run: ActiveRun = {
     runId: request.runId,
     language: request.language,

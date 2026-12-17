@@ -13,6 +13,7 @@
   "dependencies": {
     "@practice/js-exec": "*",
     "@practice/judge": "*",
+    "@practice/sql-exec": "*",
     "lucide": "^1.91.0"
   }
 }

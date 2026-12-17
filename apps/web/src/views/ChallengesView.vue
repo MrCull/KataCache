@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { useRoute, useRouter } from 'vue-router'
 import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practice/judge'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
-import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
+import { LANGUAGE_NAMES, LANGUAGE_ORDER, openingLanguage } from '../content/languages.ts'
 import { bestLabel, bestTitle, yourWork, type WorkItem } from '../workspace/yourWork.ts'
 import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
 import IntroductionDialog from '../components/IntroductionDialog.vue'
@@ -103,9 +103,9 @@ const groups = computed(() =>
   DIFFICULTIES.map((d) => ({ difficulty: d, entries: results.value.filter((e) => e.difficulty === d) })).filter((g) => g.entries.length),
 )
 
-/** Where a challenge opens: the language being practised, or its first language if it doesn't offer that one. */
+/** Where a challenge opens: the language being practised, or the first it offers in site order. */
 function linkLanguage(e: IndexEntry): Language {
-  return e.languages.includes(practising.value) ? practising.value : e.languages[0]!
+  return openingLanguage(e.languages, practising.value)
 }
 
 type Status = { kind: 'solved' | 'tried' | 'new'; best: number | null }

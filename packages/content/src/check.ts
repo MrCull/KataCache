@@ -1,6 +1,8 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
-import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, declarationsFor, findBannedUse, judgeCase, judgeSuite, parseType, runShape, scalingMessage, scalingNote, starterFor, type CaseReport, type ScalingNote, type SuiteResult, type ValueType } from '@practice/judge'
+import { runSqlCase } from '@practice/sql-exec'
+import initSqlJs, { type SqlJsStatic } from 'sql.js'
+import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, sqlSetup, declarationsFor, findBannedUse, judgeCase, judgeSuite, parseType, runShape, scalingMessage, scalingNote, starterFor, type CaseReport, type ScalingNote, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 import { compileTypeScript } from './typescript.ts'
 
@@ -93,6 +95,19 @@ export async function scalingOf(challenge: LoadedChallenge, js: string): Promise
   return { note: scalingNote(scaling, verdicts), failed: verdicts.filter((v) => v.verdict !== 'passed').map((v) => `${v.caseId} (${v.verdict})`) }
 }
 
+let sqlPromise: Promise<SqlJsStatic> | null = null
+const sqlJs = () => (sqlPromise ??= initSqlJs())
+
+/** Runs every case of a query lab on sql.js, the engine the browser runner uses for SQL. */
+export async function runSqlSuite(challenge: LoadedChallenge, source: string): Promise<SuiteResult> {
+  const { entry } = challenge.meta
+  if (entry.kind !== 'query') throw new Error('SQL runs only on query labs')
+  const SQL = await sqlJs()
+  const setup = sqlSetup(entry.model)
+  const reports: CaseReport[] = challenge.cases.map((tc) => ({ caseId: tc.id, stdout: '', durationMs: 0, ...runSqlCase(SQL, setup, tc.args[0], source) }))
+  return judgeSuite(challenge.meta, challenge.cases, reports)
+}
+
 function describeFailures(result: SuiteResult): string {
   return result.cases
     .filter((c) => c.verdict !== 'passed')
@@ -117,6 +132,7 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
   for (const language of challenge.meta.languages) {
     const source = challenge.references[language]!
     if (language === 'javascript') pass('JavaScript reference', await runJsSuite(challenge, source))
+    else if (language === 'sql') pass('SQL reference', await runSqlSuite(challenge, source))
     else if (language === 'typescript') {
       const { js, diagnostics } = compileTypeScript(source, declarationsFor(challenge.meta))
       if (!js) lines.push({ level: 'error', message: `${id}: TypeScript reference does not compile – ${diagnostics.join('; ')}` })
@@ -136,8 +152,24 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
         lines.push({ level: 'error', message: `${id}: line ${at + 1} of the C# ${label} starter is ${starter[at]!.length} characters, over ${CS_SIGNATURE_WIDTH}, so the editor clips it` })
     }
   }
-  // Query labs are C# only: their starters, references and checks/*.cs all run in challenge:check:csharp.
-  if (challenge.meta.entry.kind === 'query') return lines
+  // A query lab's C# starters, reference and checks/*.cs run in challenge:check:csharp. Its SQL ones run here.
+  if (challenge.meta.entry.kind === 'query') {
+    if (!challenge.meta.languages.includes('sql')) return lines
+    const starter = await runSqlSuite(challenge, starterFor(challenge.meta, 'sql'))
+    if (starter.cases.some((c) => c.verdict === 'error')) lines.push({ level: 'error', message: `${id}: the SQL starter does not run – ${describeFailures(starter)}` })
+    if (starter.score === 100) lines.push({ level: 'error', message: `${id}: the SQL starter already passes every case` })
+    for (const accepted of challenge.acceptedSql) {
+      const result = await runSqlSuite(challenge, accepted.source)
+      if (result.score === 100) lines.push({ level: 'ok', message: `${id}: ${accepted.file} passes ${result.passed}/${result.total}` })
+      else lines.push({ level: 'error', message: `${id}: ${accepted.file} should pass but fails – ${describeFailures(result)}` })
+    }
+    for (const wrong of challenge.wrongSql) {
+      const result = await runSqlSuite(challenge, wrong.source)
+      if (result.score === 100) lines.push({ level: 'error', message: `${id}: ${wrong.file} passes every case, so the tests miss that mistake` })
+      else lines.push({ level: 'ok', message: `${id}: ${wrong.file} is caught by ${result.cases.filter((c) => c.verdict !== 'passed').map((c) => c.caseId).join(', ')}` })
+    }
+    return lines
+  }
 
   // Generated starters, in every style, must compile and run as written but must not already solve the problem.
   // A class has one starter, whatever the style.

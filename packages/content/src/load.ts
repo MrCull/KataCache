@@ -28,15 +28,35 @@ export type LoadedChallenge = {
   /** The same for C# (`checks/*.cs`), run by challenge:check:csharp. */
   wrongCs: { file: string; source: string }[]
   acceptedCs: { file: string; source: string }[]
+  /** The same for SQL (`checks/*.sql`), on query labs. */
+  wrongSql: { file: string; source: string }[]
+  acceptedSql: { file: string; source: string }[]
+  /** A language's own problem, hints and explanation (`problem.sql.md` and so on), where its wording differs from the main files'. */
+  texts: Partial<Record<Language, LanguageText>>
 }
+
+export type LanguageText = { problem: string; hints: string[]; explanation: string }
+
+/**
+ * Languages whose learners need their own wording. A query lab's main files
+ * describe the EF Core task, so its SQL version needs `problem.sql.md`,
+ * `hints.sql.md` and `explanation.sql.md`.
+ */
+const OWN_TEXT: readonly Language[] = ['sql']
 
 export type LoadResult = { challenge: LoadedChallenge | null; problems: (Problem & { file: string })[] }
 
 const REFERENCE_FILES: Record<Language, string> = {
   csharp: 'solution.cs',
   javascript: 'solution.js',
+  sql: 'solution.sql',
   typescript: 'solution.ts',
 }
+
+const TEXT_FILES = ['problem', 'hints', 'explanation'] as const
+
+/** The language each kind of check file is written in. */
+const CHECK_LANGUAGES = { js: 'javascript', cs: 'csharp', sql: 'sql' } as const satisfies Record<string, Language>
 
 const RAW_HTML = /<\/?[a-z][a-z0-9-]*(\s[^>]*)?>/i
 
@@ -101,7 +121,9 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   add('cases.json', caseProblems)
 
   const markdown: Record<string, string> = {}
-  for (const file of ['problem.md', 'hints.md', 'explanation.md']) {
+  const ownText = OWN_TEXT.filter((l) => meta.languages.includes(l) && meta.languages.length > 1)
+  const textFiles = [...TEXT_FILES.map((f) => `${f}.md`), ...ownText.flatMap((l) => TEXT_FILES.map((f) => `${f}.${l}.md`))]
+  for (const file of textFiles) {
     const text = await readText(join(dir, file))
     if (text === null || !text.trim()) add(file, [{ path: '$', message: 'is required and must not be empty' }])
     else if (RAW_HTML.test(text)) add(file, [{ path: '$', message: 'must not contain raw HTML' }])
@@ -120,6 +142,8 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   const accepted: LoadedChallenge['accepted'] = []
   const wrongCs: LoadedChallenge['wrongCs'] = []
   const acceptedCs: LoadedChallenge['acceptedCs'] = []
+  const wrongSql: LoadedChallenge['wrongSql'] = []
+  const acceptedSql: LoadedChallenge['acceptedSql'] = []
   const slow: LoadedChallenge['slow'] = []
   const checksDir = join(dir, 'checks')
   if ((await stat(checksDir).catch(() => null))?.isDirectory()) {
@@ -129,17 +153,22 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
         else slow.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
         continue
       }
-      const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|cs)$/.exec(name)
-      const list = !match ? null : match[2] === 'js' ? (match[1] === 'wrong' ? wrong : accepted) : match[1] === 'wrong' ? wrongCs : acceptedCs
-      if (match?.[2] === 'cs' && !meta.languages.includes('csharp')) add(`checks/${name}`, [{ path: '$', message: 'needs "csharp" in languages' }])
-      else if (match?.[2] === 'js' && !meta.languages.includes('javascript')) add(`checks/${name}`, [{ path: '$', message: 'needs "javascript" in languages' }])
-      else if (list) list.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
-      else add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs, accepted-<name>.js|cs or slow-<name>.js' }])
+      const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|cs|sql)$/.exec(name)
+      if (!match) {
+        add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs|sql, accepted-<name>.js|cs|sql or slow-<name>.js' }])
+        continue
+      }
+      const kind = match[1] as 'wrong' | 'accepted'
+      const extension = match[2] as keyof typeof CHECK_LANGUAGES
+      const lists = { js: { wrong, accepted }, cs: { wrong: wrongCs, accepted: acceptedCs }, sql: { wrong: wrongSql, accepted: acceptedSql } }
+      const language = CHECK_LANGUAGES[extension]
+      if (!meta.languages.includes(language)) add(`checks/${name}`, [{ path: '$', message: `needs "${language}" in languages` }])
+      else lists[extension][kind].push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
     }
   }
 
   // Scaffolds are full of TODO markers; refuse them until they're filled in.
-  for (const file of ['challenge.json', 'cases.json', 'problem.md', 'hints.md', 'explanation.md', 'reference/solution.cs', 'reference/solution.js', 'reference/solution.ts']) {
+  for (const file of ['challenge.json', 'cases.json', ...textFiles, ...Object.values(REFERENCE_FILES).map((f) => `reference/${f}`)]) {
     const text = await readText(join(dir, file))
     if (text && /\bTODO\b|"todo-|"todo"/i.test(text)) add(file, [{ path: '$', message: 'still contains TODO placeholders' }])
   }
@@ -147,6 +176,12 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   if (problems.length || !cases) return { challenge: null, problems }
   const hints = parseHints(markdown['hints.md']!)
   if (hints.length === 0) add('hints.md', [{ path: '$', message: 'must be a numbered list of hints' }])
+  const texts: LoadedChallenge['texts'] = {}
+  for (const language of ownText) {
+    const own = parseHints(markdown[`hints.${language}.md`]!)
+    if (own.length === 0) add(`hints.${language}.md`, [{ path: '$', message: 'must be a numbered list of hints' }])
+    texts[language] = { problem: markdown[`problem.${language}.md`]!, hints: own, explanation: markdown[`explanation.${language}.md`]! }
+  }
   if (problems.length) return { challenge: null, problems }
   return {
     challenge: {
@@ -162,6 +197,9 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
       slow,
       wrongCs,
       acceptedCs,
+      wrongSql,
+      acceptedSql,
+      texts,
     },
     problems,
   }
