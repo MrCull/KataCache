@@ -51,6 +51,15 @@ describe('completion stats', () => {
   const submit = (prev: { progress: Progress | undefined; activity: Activity | undefined }, id: string, score: number, ms: number) =>
     settleSubmission(prev, attempt(id, score, 5), effort(ms))
 
+  it('credits a tutorial pass without setting a time to beat', () => {
+    const solved = settleSubmission({ progress: undefined, activity: undefined }, attempt('intro', 100, 1), { ...effort(300), automatic: true })
+    expect(solved.progress.firstPassId).toBe('intro')
+    expect(solved.progress.fastestSolveMs).toBeUndefined()
+    expect(solved.completion?.personalBest).toBe(false)
+    const timed = submit({ progress: solved.progress, activity: undefined }, 'manual', 100, 5000)
+    expect(timed.progress.fastestSolveMs).toBe(5000)
+  })
+
   it('times the first solve from the activity before it', () => {
     let activity = addEffort(undefined, key, effort(60_000))
     const failed = submit({ progress: undefined, activity }, 'a', 80, 30_000)

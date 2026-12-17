@@ -6,6 +6,8 @@ import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
 import { bestLabel, bestTitle, yourWork, type WorkItem } from '../workspace/yourWork.ts'
 import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
+import IntroductionDialog from '../components/IntroductionDialog.vue'
+import { introId } from '../workspace/introduction.ts'
 import HelpTags from '../components/HelpTags.vue'
 import { shortcut } from '../shell/platform.ts'
 import { rememberCatalogue, savedScroll } from '../shell/catalogueLink.ts'
@@ -50,6 +52,12 @@ const loading = ref(true)
 const practising = ref<Language>('javascript')
 const view = ref<View>('list')
 /** Prompt for a language until a choice is saved. */
+const introduction = ref(false)
+async function dismiss() {
+  // Finish saving before returning to the catalogue, even on an immediate reload.
+  await setSetting('introSeen', true).catch(() => undefined)
+  introduction.value = false
+}
 const firstVisit = ref(true)
 const groupsEl = ref<HTMLElement>()
 
@@ -178,6 +186,10 @@ onMounted(async () => {
       practising.value = pref as Language
       firstVisit.value = false
     }
+    introduction.value = firstVisit.value && route.fullPath === '/challenges'
+      && index.challenges.some(e => e.id === introId)
+      && !records.progress.length && !records.drafts.length && !records.attempts.length
+      && !records.settings.some(s => s.key === 'introSeen' && s.value)
     if (savedView === 'list' || savedView === 'cards') view.value = savedView
   } catch (e) {
     error.value = (e as Error).message
@@ -194,6 +206,7 @@ onMounted(async () => {
 
 <template>
   <div class="catalogue-page" :data-layout="view">
+    <IntroductionDialog v-if="introduction" @dismiss="dismiss" @choose="choose" />
     <header class="head ridge" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
       <h2 v-if="firstVisit">Which language do you want to practise?</h2>
@@ -297,7 +310,7 @@ onMounted(async () => {
                   <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
                   <span v-for="t in e.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="t" class="tag">{{ t === 'ef-core' ? 'EF Core' : t.replaceAll('-', ' ') }}</span>
                 </span>
-                <span class="state" :data-s="status(e).kind" :data-testid="`status-${e.id}`" :title="status(e).kind === 'tried' && status(e).best !== null ? bestTitle(status(e).best!) : undefined">
+                <span class="state" :class="{ partial: status(e).best !== null }" :data-s="status(e).kind" :data-testid="`status-${e.id}`" :title="status(e).kind === 'tried' && status(e).best !== null ? bestTitle(status(e).best!) : undefined">
                   <template v-if="status(e).kind === 'solved'">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Solved
                   </template>
@@ -330,14 +343,10 @@ onMounted(async () => {
 .head::before {
   inset: 0 0 0 auto;
   height: 100%;
-  aspect-ratio: 1536 / 335;
+  aspect-ratio: 2172 / 468;
   max-width: min(100% - 20rem, 78.75rem);
   background: url('../charcoal-journey.webp') right center / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
-}
-/* Calm the art in light mode so it sits with the teal UI; dark mode keeps the shared night tint. */
-:root:not([data-theme='dark']) .head::before {
-  filter: saturate(0.62) contrast(0.9) brightness(1.03);
 }
 .head h2,
 .head p {
@@ -636,6 +645,8 @@ kbd {
   font-weight: 600;
   white-space: nowrap;
 }
+.state[data-s='tried'] { color: var(--muted); }
+.state.partial[data-s='tried'] { color: var(--partial); }
 .state[data-s='solved'] {
   color: var(--ok);
 }
@@ -662,8 +673,21 @@ kbd {
   background: var(--border);
   gap: 1px;
 }
-[data-layout='list'] .group:not([data-difficulty='warm-up']) .item:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+@media (min-width: 85rem) {
+  [data-layout='list'] .group:not([data-difficulty='warm-up']) .list {
+    border: none;
+    background: none;
+    box-shadow: none;
+    gap: 0 1rem;
+    overflow: visible;
+  }
+  [data-layout='list'] .group:not([data-difficulty='warm-up']) .item {
+    overflow: clip;
+    border: 1px solid var(--border);
+    border-top: none;
+    &:nth-child(-n+2) { border-top: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+    &:nth-last-child(-n+2) { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+  }
 }
 .row:hover,
 .row:focus-within {
@@ -743,6 +767,15 @@ kbd {
   border-color: var(--accent-bright);
   box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-bright);
   background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--surface);
+}
+@media (min-width: 100rem) {
+  .head {
+    min-height: clamp(13.7rem, 18vw - 4.3rem, 20rem);
+  }
+  .head::before {
+    max-width: calc(100% - 20rem);
+    mask-image: linear-gradient(to right, transparent, #0009 10%, black 22%);
+  }
 }
 @media (min-width: 110rem) {
   .name {

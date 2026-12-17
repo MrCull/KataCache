@@ -17,6 +17,7 @@ const pages = [
 test('every page loads cleanly and shows its heading', async ({ page }) => {
   for (const { path, heading } of pages) {
     await page.goto(path)
+    if (path === '/challenges') await page.getByRole('button', { name: 'I know the way.' }).click()
     await expect(page.getByRole('heading', { name: heading, level: 1 }), path).toBeVisible()
     await expect(page.getByTestId('build-version'), path).toBeVisible()
   }

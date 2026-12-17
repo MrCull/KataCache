@@ -26,11 +26,18 @@ export async function findEntry(id: string): Promise<IndexEntry | undefined> {
   return (await loadIndex()).challenges.find((c) => c.id === id)
 }
 
-/** The next challenge in catalogue order that offers this language, or null after the last. */
-export function nextChallenge(entries: IndexEntry[], id: string, language: Language): IndexEntry | null {
-  const at = entries.findIndex((e) => e.id === id)
-  if (at < 0) return null
-  return entries.slice(at + 1).find((e) => e.languages.includes(language)) ?? null
+/** Continue in catalogue order, wrapping to unfinished work. Offer a step up alongside a warm-up. */
+export function suggestions(entries: IndexEntry[], current: IndexEntry, language: Language,
+  records: readonly { challengeId: string; revision: number; language: Language; best: number }[]) {
+  const at = entries.findIndex(e => e.id === current.id)
+  const remaining = [...entries.slice(at + 1), ...entries.slice(0, at)].filter(e =>
+    e.languages.includes(language) && !records.some(p => p.language === language && p.challengeId === e.id && p.revision === e.revision && p.best === 100))
+  const warm = current.difficulty === 'warm-up'
+  const nextWarmUp = warm ? remaining.find(e => e.difficulty === 'warm-up') : null
+  const next = nextWarmUp ?? remaining[0] ?? null
+  const alternative = remaining.find(e => e !== next && (warm ? e.difficulty === 'easy' : e.difficulty !== next?.difficulty))
+    ?? remaining.find(e => e !== next) ?? null
+  return { next, alternative, milestone: !records.some(p => p.best === 100) || !remaining.some(e => e.difficulty === current.difficulty) }
 }
 
 export type TopicMatch = { entry: IndexEntry; topic: string }

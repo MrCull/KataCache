@@ -160,7 +160,7 @@ describe('solve page', () => {
     expect(w.find('[data-testid=last-run-changed]').exists()).toBe(false)
     expect(w.get('[data-testid=last-run]').text()).toContain('example-1')
     expect(w.find('[data-testid=compare-reference]').exists()).toBe(true)
-    expect(w.get('[data-testid=best-score]').text()).toBe('Best 100%')
+    expect(w.get('[data-testid=best-score]').text()).toBe('✓ Solved')
 
     await w.get('[data-testid=plain-editor]').setValue('export function pairSum() { return [] }\n')
     expect(w.get('[data-testid=last-run-changed]').text()).toBe('Code changed since your last run.')

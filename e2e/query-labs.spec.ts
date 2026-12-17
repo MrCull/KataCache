@@ -33,6 +33,8 @@ test.describe('EF Core query labs', () => {
     const top = (await editor.boundingBox())!.y
     await page.getByTestId('run-tests').click()
     await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 90_000 })
+    await page.getByRole('button', { name: 'Back to code' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     expect((await editor.boundingBox())!.y).toBe(top)
     const toolbar = page.getByRole('toolbar', { name: 'Run controls' })
     expect(await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)

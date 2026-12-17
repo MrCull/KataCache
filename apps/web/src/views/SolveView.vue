@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { LANGUAGES, csharpHarness, csharpNeedsEfCore, entryParameters, declarationsFor, isStarter, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
-import { findEntry, loadIndex, loadPack, nextChallenge, topicMatch, type TopicMatch, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
+import { findEntry, loadIndex, loadPack, suggestions, topicMatch, type TopicMatch, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import ProblemPane from '../components/ProblemPane.vue'
 import NamespaceMenu from '../components/NamespaceMenu.vue'
 import ResultsPanel from '../components/ResultsPanel.vue'
@@ -19,6 +19,7 @@ import PlainEditor from '../editor/PlainEditor.vue'
 import { pathFor, pathProgress, type PathProgress } from '../content/paths.ts'
 import { allProgress, attemptsFor, clearActivity, deleteDraft, getDraft, getProgress, getSetting, recordHelp, requestPersistence, setSetting, type Attempt, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
+import { example, takeLesson } from '../workspace/introduction.ts'
 import { useRun } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
@@ -59,6 +60,11 @@ const { state, resultSource, savedSource, run, stop, clear, busy } = useRun()
 /** Active solve time (docs/decisions/2026-12-13-completion-stats.md). */
 const clock = activeClock()
 const next = shallowRef<IndexEntry | null>(null)
+const alternative = shallowRef<IndexEntry | null>(null)
+const milestone = ref(false)
+const replay = ref(false)
+const lessonCode = ref<string>()
+const lesson = ref(false)
 const related = shallowRef<TopicMatch | null>(null)
 /** Wide screens: the editor's share of the height it splits with Results (docs/decisions/2026-12-16-results-beside-the-code.md). */
 const savedSplit = ref<number>()
@@ -111,7 +117,7 @@ const runnable = computed(
   () => knownLanguage.value && declared.value.includes(language.value) && RUNNABLE.includes(language.value),
 )
 const banned = computed(() => pack.value?.meta.bannedNamespaces ?? [])
-const draftKey = computed<DraftKey | null>(() => (pack.value ? [pack.value.meta.id, pack.value.meta.revision, language.value] : null))
+const draftKey = computed<DraftKey | null>(() => (pack.value && !replay.value ? [pack.value.meta.id, pack.value.meta.revision, language.value] : null))
 /** The untouched starter isn't saved as a draft, so Progress lists only real work. An emptied editor is kept. */
 const untouched = (code: string) => pack.value !== null && code.trim() !== '' && isStarter(pack.value.meta, language.value, code)
 const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDraft } = useDraft(draftKey, clock, untouched)
@@ -137,19 +143,25 @@ const unchanged = computed(() => savedSource.value === source.value)
 /** Before this visit's first run, Results summarise the last saved one. */
 const lastRun = computed(() => (lastAttempt.value ? { attempt: lastAttempt.value, best: best.value, changed: lastAttempt.value.source !== source.value } : null))
 const modelUri = computed(() =>
-  pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/solution.${EXTENSIONS[language.value] ?? 'js'}` : '',
+  pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/${replay.value ? 'practice' : 'solution'}.${EXTENSIONS[language.value] ?? 'js'}` : '',
 )
 
 let opening = 0
 async function open() {
   const request = ++opening
   const { id, language: requested } = props
+  const sameChallenge = pack.value?.meta.id === id
+  const intro = takeLesson(id, requested)
   const saving = flush()
   clear()
   load.value = { kind: 'loading' }
   await saving
   if (opening !== request) return
   void refreshResume()
+  replay.value = false
+  lesson.value = !!intro
+  lessonCode.value = undefined
+  if (!sameChallenge) pane.value = intro ? 'code' : 'problem'
   expanded.value = false
   lastAttempt.value = null
   editorReady.value = false
@@ -161,7 +173,10 @@ async function open() {
     const [loaded, index, records] = await Promise.all([loadPack(entry), loadIndex(), allProgress()])
     if (opening !== request) return
     const lang = requested as Language
-    next.value = nextChallenge(index.challenges, entry.id, lang)
+    const options = suggestions(index.challenges, entry, lang, records)
+    next.value = options.next
+    alternative.value = options.alternative
+    milestone.value = options.milestone
     const onPath = pathFor(index.paths, entry.id, requested)
     path.value = onPath ? pathProgress(onPath, index.challenges, records) : null
     related.value = onPath ? null : topicMatch(index.challenges, entry, lang, next.value, records)
@@ -170,17 +185,21 @@ async function open() {
       const key: DraftKey = [loaded.meta.id, loaded.meta.revision, lang]
       const [draft, progress, attempts, style] = await Promise.all([getDraft(key), getProgress(key), attemptsFor(key), preferredStyle(lang)])
       if (opening !== request) return
-      loadedCode = draft?.source ?? starterFor(loaded.meta, lang, style)
+      replay.value = !!intro && (intro.replay || !!draft || !!progress || attempts.length > 0)
+      // Touch editors execute JS directly, so use the JS-compatible TS signature there.
+      lessonCode.value = intro?.choice === undefined ? undefined : example(lang, intro.choice, usePlainEditor)
+      loadedCode = lessonCode.value ?? (replay.value ? undefined : draft?.source) ?? starterFor(loaded.meta, lang, style)
       // Older builds saved the starter on any keystroke: that isn't work in progress.
-      if (draft && draft.source.trim() !== '' && isStarter(loaded.meta, lang, draft.source)) void deleteDraft(key).then(refreshResume)
-      best.value = scoredBest(progress, attempts)
-      lastAttempt.value = attempts[0] ?? null
+      if (!replay.value && draft && draft.source.trim() !== '' && isStarter(loaded.meta, lang, draft.source)) void deleteDraft(key).then(refreshResume)
+      best.value = replay.value ? null : scoredBest(progress, attempts)
+      lastAttempt.value = replay.value ? null : attempts[0] ?? null
     }
     loadedDraft(loadedCode)
     load.value = { kind: 'ready', entry, pack: loaded, language: lang }
     if (loaded.meta.languages.includes(lang)) document.title = challengeTitle(entry, lang)
     clock.restart()
-    if (runnable.value) {
+    if (lessonCode.value && !replay.value) void persist()
+    if (runnable.value && !replay.value) {
       void setSetting('preferredLanguage', props.language)
       void rememberOpened({ id: entry.id, language: props.language as Language, title: entry.title })
       void runner().catch(() => undefined) // warm the runner while the learner reads
@@ -191,6 +210,15 @@ async function open() {
     if (opening === request) load.value = { kind: 'error', message: (e as Error).message }
   }
 }
+
+// Wait for Monaco's compiler (or the plain editor) and never auto-run an edit.
+watch(() => lessonCode.value && (editorReady.value || usePlainEditor) && load.value.kind === 'ready', (ready, _, clean) => {
+  if (!ready) return
+  const timer = window.setTimeout(() => {
+    if (source.value === lessonCode.value && state.value.kind === 'idle') go()
+  }, 650)
+  clean(() => clearTimeout(timer))
+}, { flush: 'post' })
 
 watch(() => [props.id, props.language], open, { immediate: true })
 
@@ -204,6 +232,8 @@ async function reset() {
   if (!pack.value || !draftKey.value) return
   if (!confirm('Replace your code with the starter? Your current code will be lost.')) return
   track('code_reset', { challenge_id: pack.value.meta.id, language: language.value })
+  lessonCode.value = undefined
+  lesson.value = false
   await deleteDraft(draftKey.value)
   await clearActivity(draftKey.value)
   clock.restart()
@@ -216,8 +246,19 @@ function chooseStyle(style: FunctionStyle) {
   const next = switchStyle(source.value, pack.value.meta, language.value, style, (message) => confirm(message))
   if (next === null) return
   track('function_style', { language: language.value, style })
-  void rememberStyle(language.value, style)
-  if (next !== source.value) onChange(next)
+  if (!replay.value) void rememberStyle(language.value, style)
+  if (next !== source.value) edit(next)
+}
+
+function edit(code: string) {
+  if (replay.value) source.value = code
+  else onChange(code)
+}
+
+function reviewTests() {
+  const header = resultsBox.value?.querySelector('header')
+  header?.scrollIntoView({ block: 'start' })
+  header?.focus({ preventScroll: true })
 }
 
 function go() {
@@ -228,6 +269,7 @@ function go() {
   // A first look at the untouched starter isn't an attempt: it isn't scored, and Run stays on.
   const scored = !isStarter(current.pack.meta, language.value, source.value)
   clock.tick()
+  const automatic = lessonCode.value === source.value
   void run({
     pack: current.pack,
     packHash: current.entry.pack,
@@ -235,15 +277,21 @@ function go() {
     source: source.value,
     compile: async () => {
       if (editor && 'compile' in editor) return editor.compile()
-      return { js: source.value, diagnostics: [] } // plain editor: JS runs as typed; TS needs the desktop editor (C# never gets here)
+      return { js: source.value, diagnostics: [] }
     },
-    effort: { activeMs: scored ? clock.take() : 0, runs: 0 },
+    replay: replay.value,
+    effort: { activeMs: scored ? clock.take() : 0, runs: 0, automatic },
     scored,
     onRecorded: (b, scoredRun) => {
+      if (current !== load.value) return
       if (scoredRun) best.value = b
       void refreshStreak()
       void refreshResume()
     },
+  }).then(() => {
+    if (current === load.value && automatic && !stale.value && state.value.kind === 'complete' && state.value.result.score < 100) {
+      editorRef.value?.focus()
+    }
   })
 }
 
@@ -318,7 +366,7 @@ function switchLanguage(next: Language) {
           <span v-for="topic in load.entry.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="topic" class="topic">
             {{ topic === 'ef-core' ? 'EF Core' : topic.replaceAll('-', ' ') }}
           </span>
-          <span v-if="best !== null" class="best" :title="bestTitle(best)" data-testid="best-score">{{ bestLabel(best) }}</span>
+          <span v-if="best !== null" class="best" :class="{ partial: best < 100 }" :title="bestTitle(best)" data-testid="best-score">{{ bestLabel(best) }}</span>
           <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">
             {{ path.path.title }}: step {{ pathStep }} of {{ path.steps.length }}
           </RouterLink>
@@ -370,7 +418,7 @@ function switchLanguage(next: Language) {
       @commit="(v) => void setSetting('problemShare', v)"
     />
 
-    <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded }" aria-label="Code">
+    <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded, lesson, passed: unchanged && state.kind === 'complete' && state.completion }" aria-label="Code">
       <template v-if="!knownLanguage || !declared.includes(language)">
         <p role="alert">This challenge isn't available in “{{ language }}”.</p>
         <p>Try <RouterLink v-for="l in declared" :key="l" :to="`/solve/${id}/${l}`" class="lang-link">{{ LANGUAGE_NAMES[l] }}</RouterLink>.</p>
@@ -428,6 +476,7 @@ function switchLanguage(next: Language) {
             </span>
           </span>
         </div>
+        <p v-if="lesson && unchanged && state.kind === 'complete' && state.result.score < 100" class="retry" role="status">Look closer. Try again.</p>
         <p v-if="usePlainEditor" class="phone-note">
           {{ language === 'typescript' ? 'Autocomplete and type checking are available on desktop.' : 'Autocomplete is available on desktop.' }}
         </p>
@@ -436,7 +485,7 @@ function switchLanguage(next: Language) {
           ref="editorRef"
           :value="source"
           :language="language"
-          @change="onChange"
+          @change="edit"
           @run="go"
         />
         <div v-else ref="editorBox" class="editor-box" :style="{ flexGrow: split }">
@@ -453,13 +502,13 @@ function switchLanguage(next: Language) {
             :csharp-ef-core="csharpNeedsEfCore(load.pack.meta)"
             class="editor"
             @ready="editorReady = true"
-            @change="onChange"
+            @change="edit"
             @run="go"
           />
         </div>
         <!-- Below the editor: tools that change the code, and the save status, on one row whose height the buttons set, so the status never moves the code. -->
         <div class="code-footer">
-          <button type="button" class="reset" :disabled="busy()" @click="reset">
+          <button v-if="!replay" type="button" class="reset" :disabled="busy()" @click="reset">
             <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M4 10a8 8 0 1 1 1 7" /></svg>
             Reset
           </button>
@@ -481,7 +530,7 @@ function switchLanguage(next: Language) {
           </button>
           <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">
             <svg v-if="saveState === 'saved'" class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-            {{ saveText }}
+            {{ replay ? "Practice only · Changes won’t be saved" : saveText }}
           </p>
         </div>
         <SplitHandle
@@ -531,6 +580,7 @@ function switchLanguage(next: Language) {
                 :language="language"
                 :language-name="LANGUAGE_NAMES[language]"
                 :next="next"
+                :alternative="alternative"
                 :related="related"
                 :path="path ? { title: path.path.title, next: pathNext } : null"
                 :challenge-id="load.pack.meta.id"
@@ -542,13 +592,19 @@ function switchLanguage(next: Language) {
               <CompletionPanel
                 v-if="state.kind === 'complete' && state.completion"
                 :completion="state.completion"
+                :title="load.entry.title"
+                :milestone="milestone"
+                :untimed="replay || resultSource === lessonCode"
+                :celebrate="!stale"
                 :language="language"
                 :language-name="LANGUAGE_NAMES[language]"
                 :next="next"
+                :alternative="alternative"
                 :related="related"
                 :path="path ? { title: path.path.title, next: pathNext } : null"
                 :challenge-id="load.pack.meta.id"
                 :other-languages="load.pack.meta.languages.filter((l) => l !== language)"
+                @review="reviewTests"
                 @compare="compare"
               />
             </template>
@@ -1076,5 +1132,19 @@ button:disabled {
   .ws-lang :deep(.language-badge) {
     display: none;
   }
+}
+
+.best.partial { color: var(--partial); }
+.retry { margin: 0; padding: .7rem 1rem; background: var(--surface-2); color: var(--partial); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .lesson :is(.editor-box, .plain-editor) { animation: highlight .65s; }
+  .lesson .run-actions { animation: highlight .65s .6s; }
+  .lesson .retry { animation: highlight .8s; }
+  @keyframes highlight { 45% { outline: 3px solid var(--accent-bright); outline-offset: -3px; } }
+}
+@media (max-width: 900px) {
+  .code.passed .run-actions { display: none; }
+  .code.passed .editor-box { height: 9rem; min-height: 0; }
+  .code.passed :deep(textarea) { min-height: 9rem; }
 }
 </style>

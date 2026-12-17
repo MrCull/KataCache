@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { nextChallenge, search, topicMatch, type IndexEntry } from './catalogue.ts'
+import { suggestions, search, topicMatch, type IndexEntry } from './catalogue.ts'
 import { loadAll } from '../../../../packages/content/src/load.ts'
 
 const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
@@ -17,20 +17,21 @@ const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
   pack: `${id}.json`,
 })
 
-describe('nextChallenge', () => {
-  const entries = [entry('a', ['csharp', 'javascript']), entry('b', ['javascript']), entry('c', ['csharp', 'javascript'])]
+describe('suggestions', () => {
+  const warm = { ...entry('b', ['javascript']), difficulty: 'warm-up' as const }
+  const other = { ...warm, id: 'a' }
+  const easy = entry('easy', ['javascript'])
+  const entries = [other, warm, entry('cs', ['csharp']), easy]
+  const done = (challengeId: string) => ({ challengeId, revision: 1, language: 'javascript' as const, best: 100 })
 
-  it('is the next one in catalogue order', () => {
-    expect(nextChallenge(entries, 'a', 'javascript')?.id).toBe('b')
+  it('wraps to a warm-up and also offers an easy challenge in the same language', () => {
+    expect(suggestions(entries, warm, 'javascript', [])).toEqual({ next: other, alternative: easy, milestone: true })
+    expect(suggestions(entries, other, 'javascript', [done('easy')])).toEqual({ next: warm, alternative: null, milestone: false })
   })
 
-  it('skips challenges without the language', () => {
-    expect(nextChallenge(entries, 'a', 'csharp')?.id).toBe('c')
-  })
-
-  it('is null after the last one, or for an unknown id', () => {
-    expect(nextChallenge(entries, 'c', 'javascript')).toBeNull()
-    expect(nextChallenge(entries, 'zzz', 'javascript')).toBeNull()
+  it('skips solved challenges and never recommends the same one twice', () => {
+    expect(suggestions(entries, warm, 'javascript', [done('a')])).toEqual({ next: easy, alternative: null, milestone: true })
+    expect(suggestions(entries, warm, 'javascript', [done('a'), done('easy')])).toEqual({ next: null, alternative: null, milestone: true })
   })
 })
 

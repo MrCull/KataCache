@@ -9,3 +9,5 @@ A playtest of the live e6f54b7 build (desktop Chrome) edited Biggest value, left
 - **Best counts only runs that reached the tests.** Compile errors are still saved as attempts. Progress already holds best 0 for some challenges that only ever failed to compile, so Best is worked out on read: no Best until an attempt was scored. Nothing is migrated.
 
 Trade-off: Continue and Progress now read every attempt as well as drafts and progress, on each page change. Attempts are capped at 20 a challenge and language, so this stays small.
+
+Updated in part on 17 December 2026 by [first challenge and next steps](2026-12-17-first-challenge.md).

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IntroductionDialog from '../components/IntroductionDialog.vue'
 import { onMounted, ref, shallowRef } from 'vue'
 import { loadIndex, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
@@ -82,6 +83,7 @@ async function importProgress(event: Event) {
   }
 }
 
+const replay = ref(false)
 const resetMessage = ref<string | null>(null)
 
 /**
@@ -111,6 +113,8 @@ async function resetProgress() {
       </template>
     </p>
   </header>
+  <button @click="replay = true">Replay introduction</button>
+  <IntroductionDialog v-if="replay" replay @dismiss="replay = false" />
 
   <!-- What you've done comes first, with a way back into each challenge (docs/decisions/2026-12-16-catalogue-and-progress-hierarchy.md). -->
   <template v-if="work">
@@ -125,7 +129,7 @@ async function resetProgress() {
           <ChallengeIcon :icon="i.entry.icon" :topic="i.entry.topics[0]" />
           <RouterLink :to="`/solve/${i.entry.id}/${i.language}`" class="name">{{ i.entry.title }}</RouterLink>
           <span class="lang">{{ LANGUAGE_NAMES[i.language] }}</span>
-          <span class="state" :class="{ 'status-ok': i.best === 100 && !i.changed, muted: i.state !== 'scored' }" :title="i.state === 'scored' && i.best !== 100 ? bestTitle(i.best!) : undefined" data-testid="work-state">{{ workLabel(i) }}</span>
+          <span class="state" :class="{ 'partial-score': i.best !== null && i.best < 100, 'status-ok': i.best === 100 && !i.changed, muted: i.state !== 'scored' }" :title="i.state === 'scored' && i.best !== 100 ? bestTitle(i.best!) : undefined" data-testid="work-state">{{ workLabel(i) }}</span>
         </li>
       </ul>
     </section>

@@ -6,3 +6,5 @@
 - **Storage:** a new `activity` store keyed like drafts (schema version 2), updated in the same transaction as the attempt and progress on submit. Everything stays on the device. No speed is compared across devices or people (`07-progress.md`).
 
 Reversed in part on 14 December 2026: there is one Run tests button and one runs count, with no separate submits ([one Run tests button](2026-12-14-one-run-button.md)).
+
+Updated in part on 17 December 2026 by [first challenge and next steps](2026-12-17-first-challenge.md).

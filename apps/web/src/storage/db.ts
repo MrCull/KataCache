@@ -82,7 +82,7 @@ export type Help = 'hint' | 'solution'
 /** A local date (YYYY-MM-DD) on which the learner passed every test at least once: the day streak counts these. */
 export type PassDay = { day: string }
 
-export type Effort = Pick<Activity, 'activeMs' | 'runs'>
+export type Effort = Pick<Activity, 'activeMs' | 'runs'> & { automatic?: boolean }
 
 /** What the learner sees after a run that passes every test. */
 export type Completion = Effort & {
@@ -256,6 +256,11 @@ export function settleSubmission(
   const earlier = previous.progress?.fastestSolveMs
   if (activity.solvedUtc) {
     return { progress, activity, completion: { ...stats, firstPass, personalBest: false, fastestMs: earlier ?? activity.activeMs, repeat: true } }
+  }
+  // The introductory example counts for progress and streaks, but isn't a timed solve.
+  if (effort.automatic) {
+    activity = { ...activity, solvedUtc: attempt.submittedUtc }
+    return { progress, activity, completion: { ...stats, firstPass, personalBest: false, fastestMs: earlier ?? 0, repeat: false } }
   }
   const personalBest = earlier === undefined || activity.activeMs < earlier
   const fastestMs = personalBest ? activity.activeMs : earlier
