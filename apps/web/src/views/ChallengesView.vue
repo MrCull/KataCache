@@ -13,8 +13,8 @@ import ChallengeIcon from '../components/ChallengeIcon.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import PathCard from '../components/PathCard.vue'
-import ProtoBanner from '../proto-banner/ProtoBanner.vue'
-const protoBanner = new URLSearchParams(location.search).get('banner')
+// Prototype only: compare tones of the banner art with ?banner=muted|teal|mist|ink|fit
+const protoTone = new URLSearchParams(location.search).get('banner')
 import { pathProgress, type GuidedPath } from '../content/paths.ts'
 
 const route = useRoute()
@@ -196,8 +196,7 @@ onMounted(async () => {
 
 <template>
   <div class="catalogue-page" :data-layout="view">
-    <header :class="['head ridge', protoBanner && protoBanner !== 'charcoal' && protoBanner !== 'soft' ? 'proto' : '', protoBanner === 'soft' ? 'soft' : '']" :data-testid="firstVisit ? 'welcome' : undefined">
-      <ProtoBanner v-if="protoBanner && protoBanner !== 'charcoal' && protoBanner !== 'soft'" />
+    <header :class="['head ridge', protoTone && 'tone', protoTone && `t-${protoTone}`]" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
       <h2 v-if="firstVisit">Which language do you want to practise?</h2>
       <p v-else>Choose a language to practise in your browser.</p>
@@ -319,20 +318,24 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.head.proto::before { content: none; }
-.head.soft::before {
+/* Prototype: keep the art's shape (no stretching) and fade it in more gently. */
+.head.tone::before {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1536 / 335;
+  max-width: calc(100% - 20rem);
   background-size: cover;
-  filter: saturate(0.62) contrast(0.92) brightness(1.04);
-  opacity: 0.9;
-  mask-image: linear-gradient(to right, transparent, black 32%);
+  background-position: right center;
+  mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
 }
-[data-theme='dark'] .head.soft::before {
-  filter: saturate(0.5) brightness(0.55) contrast(0.95);
-  opacity: 0.95;
-}
-@media (max-width: 55rem) {
-  .head.soft::before { mask-image: linear-gradient(black 85%, transparent); }
-}
+.head.t-muted::before { background-image: url('../proto-banner/cj-muted-light.webp'); }
+[data-theme='dark'] .head.t-muted::before { background-image: url('../proto-banner/cj-muted-dark.webp'); filter: none; }
+.head.t-teal::before { background-image: url('../proto-banner/cj-teal-light.webp'); }
+[data-theme='dark'] .head.t-teal::before { background-image: url('../proto-banner/cj-teal-dark.webp'); filter: none; }
+.head.t-mist::before { background-image: url('../proto-banner/cj-mist-light.webp'); }
+[data-theme='dark'] .head.t-mist::before { background-image: url('../proto-banner/cj-mist-dark.webp'); filter: none; }
+.head.t-ink::before { background-image: url('../proto-banner/cj-ink-light.webp'); }
+[data-theme='dark'] .head.t-ink::before { background-image: url('../proto-banner/cj-ink-dark.webp'); filter: none; }
 .head {
   display: flex;
   flex-direction: column;
@@ -823,6 +826,11 @@ kbd {
     aspect-ratio: 4.28;
     margin: 0 -0.875rem 0.3125rem;
     mask-image: linear-gradient(black 91%, transparent);
+  }
+  .head.tone::before {
+    height: auto;
+    max-width: none;
+    mask-image: linear-gradient(black 85%, transparent);
   }
   .head h1 {
     font-size: 1.65rem;
