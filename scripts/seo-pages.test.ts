@@ -13,7 +13,7 @@ const index: ContentIndex = {
   challenges: [entry('pair-sum', { title: 'Pair sum', aliases: ['two sum'] }), entry('order-totals', { track: 'query-labs', languages: ['csharp'] })],
   paths: [],
 }
-const packs = new Map(index.challenges.map((e) => [e.id, { problem: `# ${e.title}\n\nUse <script>alert(1)</script> & co.` } as ChallengePack]))
+const packs = new Map(index.challenges.map((e) => [e.id, { problem: `# ${e.title}\n\nUse <script>alert(1)</script> & co.`, starters: { csharp: 'int[] PairSum() { }', javascript: 'function pairSum() {\n}', typescript: '' } } as ChallengePack]))
 const pages = seoPages(TEMPLATE, index, packs)
 const page = (path: string) => pages.find((p) => p.path === path)?.html ?? ''
 
@@ -29,7 +29,7 @@ describe('static pages for crawlers', () => {
     const html = page('/solve/pair-sum/csharp/index.html')
     expect(html).toContain('<title>Pair sum (two sum) in C# | KataCache</title>')
     expect(html).toContain('<link rel="canonical" href="https://kata-cache.com/solve/pair-sum/csharp" />')
-    expect(html).toContain('<meta name="description" content="Summary of pair-sum. A free easy C# coding challenge on arrays.')
+    expect(html).toContain('<meta name="description" content="Summary of pair-sum. A free C# coding challenge on arrays (easy level).')
     expect(html).toContain('<meta property="og:image" content="https://kata-cache.com/og.png" />')
     expect(html).toContain('<a href="/solve/pair-sum/javascript">JavaScript</a>')
     expect(html.match(/<title>/g)).toHaveLength(1)
@@ -41,6 +41,7 @@ describe('static pages for crawlers', () => {
     expect(html).toContain('<h1>Pair sum</h1>')
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; co.')
     expect(html).not.toContain('<script>alert')
+    expect(html).toContain('<h2>Starter code</h2><pre><code>function pairSum() {\n}</code></pre>')
     expect(html).toContain('<script type="module" src="/assets/main.js"></script>')
   })
 
@@ -48,7 +49,7 @@ describe('static pages for crawlers', () => {
     const html = page('/solve/pair-sum/javascript/index.html')
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as { '@type': string })
     expect(blocks.map((b) => b['@type'])).toEqual(['LearningResource', 'BreadcrumbList'])
-    const evil = seoPages(TEMPLATE, { ...index, challenges: [entry('x', { title: '</script><b>' })] }, new Map([['x', { problem: '' } as unknown as ChallengePack]]))
+    const evil = seoPages(TEMPLATE, { ...index, challenges: [entry('x', { title: '</script><b>' })] }, new Map([['x', { problem: '', starters: { csharp: '', javascript: '', typescript: '' } } as unknown as ChallengePack]]))
     expect(evil[2]!.html).not.toContain('</script><b>')
   })
 

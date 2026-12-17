@@ -16,4 +16,8 @@ router.afterEach((to) => {
   const title = PAGE_TITLES[String(to.name)]
   if (title) document.title = title
 })
-createApp(App).use(router).mount('#app')
+// Mount once the first route (and its lazy view) has resolved, so the first render
+// already has the right header and page width and nothing jumps (layout shift is a
+// Core Web Vitals score). A failed navigation still mounts, to show the error.
+const app = createApp(App).use(router)
+void router.isReady().catch(() => undefined).then(() => app.mount('#app'))

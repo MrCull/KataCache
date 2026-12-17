@@ -123,6 +123,7 @@ function challengePage(template: string, entry: IndexEntry, pack: ChallengePack,
   const others = languagesOf(entry).filter((l) => l !== language)
   const body = `<main id="main"><nav aria-label="Breadcrumb"><a href="/challenges">Challenges</a></nav><article>`
     + md.render(pack.problem)
+    + `<h2>Starter code</h2><pre><code>${escapeHtml(pack.starters[language])}</code></pre>`
     + `<p>${escapeHtml(entry.difficulty.replace('-', ' '))} · ${escapeHtml(LANGUAGE_NAMES[language])}`
     + `${entry.topics.length ? ` · ${entry.topics.map((t) => escapeHtml(t.replaceAll('-', ' '))).join(', ')}` : ''}</p>`
     + (others.length ? `<p>Also in ${others.map((l) => `<a href="${solvePath(entry.id, l)}">${LANGUAGE_NAMES[l]}</a>`).join(', ')}</p>` : '')

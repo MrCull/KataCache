@@ -256,6 +256,8 @@ main {
   padding: var(--space);
   max-width: 72rem;
   margin: 0 auto;
+  /* Keeps the footer below the fold while a page loads its content, so it never jumps down into view. */
+  min-height: calc(100dvh - var(--nav-height));
 }
 main[data-width='browse'] {
   max-width: var(--browse-width);

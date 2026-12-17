@@ -26,10 +26,9 @@ export function challengeTitle(entry: Pick<IndexEntry, 'title' | 'aliases'>, lan
 }
 
 export function challengeDescription(entry: Pick<IndexEntry, 'summary' | 'difficulty' | 'topics'>, language: Language): string {
-  const level = entry.difficulty === 'warm-up' ? 'warm-up' : entry.difficulty
   const topics = entry.topics.filter((t) => t !== 'warm-up').map((t) => (t === 'ef-core' ? 'EF Core' : t.replaceAll('-', ' ')))
   const about = topics.length ? ` on ${topics.slice(0, 3).join(', ')}` : ''
-  return `${entry.summary} A free ${level} ${LANGUAGE_NAMES[language]} coding challenge${about}. Solve it in your browser and run the tests, no sign-up.`
+  return `${entry.summary} A free ${LANGUAGE_NAMES[language]} coding challenge${about} (${entry.difficulty} level). Solve it in your browser and run the tests, no sign-up.`
 }
 
 /** Titles of the pages that aren't a challenge. The solve page sets its own once the challenge loads. */

@@ -34,3 +34,21 @@ test.describe('without JavaScript, as most AI crawlers see it', () => {
     await expect(page.getByRole('link', { name: 'Pair sum', exact: true })).toBeVisible()
   })
 })
+
+// Layout shift is a Core Web Vitals score, and Google counts above 0.1 as poor.
+// A challenge page once scored 0.93: the header and footer jumped as the page loaded.
+test('a challenge page and the catalogue load without layout shift', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { shift: number }
+    w.shift = 0
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.shift += e.value
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+  for (const path of ['/solve/pair-sum/javascript', '/challenges']) {
+    await page.goto(path)
+    await expect(page.getByTestId('build-version')).toBeAttached()
+    await page.waitForTimeout(1500)
+    expect(await page.evaluate(() => (window as unknown as { shift: number }).shift), path).toBeLessThan(0.1)
+  }
+})
