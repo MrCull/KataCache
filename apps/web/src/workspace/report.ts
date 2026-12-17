@@ -1,7 +1,8 @@
 import type { CaseVerdict, Language } from '@practice/judge'
+import { siteConfig } from '../config.ts'
 
 /** Where "Report a problem" files issues. */
-export const ISSUES_URL = 'https://github.com/MrCull/KataCache/issues/new'
+export const ISSUES_URL = `${siteConfig.repoUrl}/issues/new`
 
 /** GitHub drops very long prefilled URLs, so values and code are cut to fit. */
 const VALUE_LIMIT = 400

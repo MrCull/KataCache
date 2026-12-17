@@ -18,6 +18,7 @@ describe('app shell', () => {
     // Diagnostics sit in the footer, out of the main nav.
     expect(w.get('nav[aria-label=Main]').text()).not.toContain('Diagnostics')
     expect(w.get('[data-testid=diagnostics-link]').attributes('href')).toBe('/diagnostics')
+    expect(w.get('[data-testid=repo-link]').attributes('href')).toBe('https://github.com/MrCull/KataCache')
     w.unmount()
   })
 })
