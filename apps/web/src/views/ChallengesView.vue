@@ -333,7 +333,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: clamp(10.375rem, 13.7vw, 15rem);
+  min-height: clamp(11rem, 16.5vw, 17rem);
   padding-block: 1.125rem;
 }
 /*
@@ -343,9 +343,9 @@ onMounted(async () => {
 .head::before {
   inset: 0 0 0 auto;
   height: 100%;
-  aspect-ratio: 2172 / 468;
+  aspect-ratio: 2172 / 570;
   max-width: min(100% - 20rem, 78.75rem);
-  background: url('../charcoal-journey.webp') right center / cover no-repeat;
+  background: url('../charcoal-journey.webp') right 72% / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
 }
 .head h2,
@@ -770,7 +770,7 @@ kbd {
 }
 @media (min-width: 100rem) {
   .head {
-    min-height: clamp(13.7rem, 18vw - 4.3rem, 20rem);
+    min-height: clamp(16.5rem, 22vw - 5.5rem, 24rem);
   }
   .head::before {
     max-width: calc(100% - 20rem);
@@ -844,6 +844,7 @@ kbd {
   .head::before {
     position: relative;
     order: -1;
+    aspect-ratio: 3;
     height: auto;
     max-width: none;
     margin: 0 -0.875rem 0.3125rem;
