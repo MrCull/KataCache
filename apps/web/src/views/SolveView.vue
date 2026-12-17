@@ -593,7 +593,6 @@ function switchLanguage(next: Language) {
                 v-if="state.kind === 'complete' && state.completion"
                 :completion="state.completion"
                 :title="load.entry.title"
-                :total="state.result.total"
                 :milestone="milestone"
                 :untimed="replay || resultSource === lessonCode"
                 :celebrate="!stale"

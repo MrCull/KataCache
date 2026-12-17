@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
-const props = defineProps<{ panel: HTMLElement | undefined; title: string; total: number; milestone: boolean }>()
+const props = defineProps<{ panel: HTMLElement | undefined; title: string; milestone: boolean }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const dialog = ref<HTMLDialogElement>()
 const summit = ref<HTMLImageElement>()
@@ -43,7 +43,7 @@ async function dismiss() {
       <img ref="summit" class="summit" src="../summit.webp" width="1260" height="420" alt="The apprentice reaches the summit of Mount Fuji at sunrise." />
       <div class="caption">
         <h2 id="win-title">Challenge solved!</h2>
-        {{ title }} · {{ total }} of {{ total }} tests passed
+        {{ title }}
         <slot />
         <footer>
           <button @click="dismiss">Back to code</button>

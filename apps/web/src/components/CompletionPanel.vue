@@ -11,7 +11,6 @@ import NextActions from './NextActions.vue'
 defineProps<{
   completion: Completion
   title?: string
-  total?: number
   alternative?: IndexEntry | null
   celebrate?: boolean
   milestone?: boolean
@@ -38,7 +37,7 @@ const dismissed = ref(false)
       <span v-if="completion.personalBest && !completion.firstPass" class="pb" data-testid="personal-best">New personal best</span>
       <HelpTags :hint-used="completion.hintUsed" :solution-revealed="completion.solutionRevealed" />
     </h3>
-    <div v-if="total">All {{ total }} tests passed · {{ languageName }}</div>
+    <div v-if="title">{{ title }} · {{ languageName }}</div>
     <NextActions
       :language="language"
       :language-name="languageName"
@@ -75,7 +74,7 @@ const dismissed = ref(false)
     </NextActions>
     <SolvedDialog
       v-if="celebrate && !dismissed && completion.firstPass && !completion.repeat"
-      :panel="panel" :title="title ?? ''" :total="total ?? 0" :milestone="!!milestone"
+      :panel="panel" :title="title ?? ''" :milestone="!!milestone"
       @dismiss="dismissed = true"
     >
       <NextActions

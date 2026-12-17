@@ -26,7 +26,7 @@ test('on a phone the problem comes first, then a plain editor that runs code', a
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
   // The next choices take over until the learner edits again.
   const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('10 of 10 tests passed')
+  await expect(dialog).toContainText('Challenge solved!')
   await dialog.getByRole('button', { name: 'Back to code' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByTestId('next-challenge')).toBeInViewport()
