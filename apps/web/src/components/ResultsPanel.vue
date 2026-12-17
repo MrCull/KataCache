@@ -17,6 +17,8 @@ const props = defineProps<{
   state: RunState
   testCount?: number
   elapsed?: number
+  /** How far along the run looks, from runProgress: front-loaded so a long first load doesn't read as a long wait. */
+  progress?: number | null
   unchanged?: boolean
   parameters: Parameter[]
   query?: QueryEntry | undefined
@@ -165,10 +167,10 @@ async function viewSql(caseId: string) {
       <div class="stage">
         <span class="spinner" aria-hidden="true"></span>
         <strong role="status" :data-testid="state.kind === 'compiling' && state.stage ? 'loading-csharp' : 'run-stage'">{{ busyText }}</strong>
-        <span class="timer" aria-hidden="true">{{ elapsed ?? 0 }}s</span>
+        <span v-if="progress != null" class="timer" aria-hidden="true">{{ progress }}%</span>
       </div>
       <div class="meter" aria-hidden="true">
-        <span v-if="state.kind === 'running' && state.done" :style="{ width: (100 * state.done / state.total) + '%' }"></span>
+        <span v-if="progress != null" class="fill" :style="{ width: progress + '%' }"></span>
         <span v-else class="indeterminate"></span>
       </div>
       <p v-if="state.kind === 'running' && query && !state.done" class="muted">Running your query against the first SQLite dataset.</p>
@@ -392,6 +394,9 @@ h2 .glyph {
   height: 100%;
   background: var(--accent-bright);
   border-radius: inherit;
+}
+.fill {
+  transition: width 0.25s linear;
 }
 .indeterminate {
   width: 35%;

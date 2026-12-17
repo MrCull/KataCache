@@ -29,6 +29,7 @@ import { catalogueLink } from '../shell/catalogueLink.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
 import { runStatus } from '../workspace/runStatus.ts'
+import { runProgress } from '../workspace/runProgress.ts'
 import { runner } from '../runner/session.ts'
 import { track } from '../analytics.ts'
 
@@ -117,16 +118,18 @@ const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDra
 const failing = computed(() => (state.value.kind === 'complete' ? firstFailing(state.value.result.cases) : null))
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
 const status = computed(() => runStatus(state.value))
-const elapsed = ref(0)
+const elapsedMs = ref(0)
+const elapsed = computed(() => Math.floor(elapsedMs.value / 1000))
 watch(busy, (running, _, onCleanup) => {
   if (!running) return
   const start = performance.now()
-  elapsed.value = 0
+  elapsedMs.value = 0
   const timer = window.setInterval(() => {
-    elapsed.value = Math.floor((performance.now() - start) / 1000)
-  }, 1000)
+    elapsedMs.value = performance.now() - start
+  }, 250)
   onCleanup(() => clearInterval(timer))
 })
+const progress = computed(() => runProgress(state.value, elapsedMs.value))
 const exampleIds = computed(() => pack.value?.cases.filter((c) => c.group === 'example').map((c) => c.id) ?? [])
 /** This exact code has already been tested and saved: running it again would only repeat the attempt. */
 const unchanged = computed(() => savedSource.value === source.value)
@@ -418,7 +421,7 @@ function switchLanguage(next: Language) {
                 @click="showResults"
               >
                 <template v-if="stale && !busy()">Code changed<span v-if="state.kind === 'complete'" class="previous"> · Last run {{ state.result.passed }}/{{ state.result.total }}</span></template>
-                <template v-else>{{ status.text }}<span v-if="busy()"> · {{ elapsed }}s</span></template>
+                <template v-else>{{ status.text }}<span v-if="progress !== null"> · {{ progress }}%</span></template>
               </button>
             </span>
           </span>
@@ -492,6 +495,7 @@ function switchLanguage(next: Language) {
             :state="state"
             :test-count="load.pack.cases.length"
             :elapsed="elapsed"
+            :progress="progress"
             :unchanged="unchanged && !busy()"
             :parameters="entryParameters(load.pack.meta)"
             :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"

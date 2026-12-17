@@ -66,7 +66,7 @@ test('running the untouched C# starter loads C#, shows real results, scores noth
   await expect.poll(() => editorText(page)).toContain('return [];')
   await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('loading-csharp')).toHaveText(/Loading C#|Compiling C#/)
-  await expect(page.getByTestId('run-status')).toHaveText(/C#.*· \d+s/)
+  await expect(page.getByTestId('run-status')).toHaveText(/C#.*· \d+%/)
   await expect(page.getByTestId('run-summary')).toContainText('of 10 tests', { timeout: 60_000 })
   await expect(page.getByTestId('run-summary')).not.toContainText('Score')
   await expect(page.getByTestId('starter-unscored')).toBeVisible()
