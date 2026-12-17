@@ -1,11 +1,12 @@
 import type { ChallengeMeta, TestCase } from './challenge.ts'
 import { judgeClassCase } from './classes.ts'
 import { checkRows, parseQueryReport, queryContractProblem } from './query.ts'
+import { scalingNote, type ScalingNote } from './scaling.ts'
 import { checkValue, parseType, type ValueType } from './types.ts'
 
 /** What the runner reported for one case. Treated as untrusted. */
 export type CaseReport =
-  | { caseId: string; outcome: 'returned'; value: unknown; stdout: string; durationMs: number }
+  | { caseId: string; outcome: 'returned'; value: unknown; stdout: string; durationMs: number; steps?: number }
   | { caseId: string; outcome: 'threw'; error: string; stdout: string; durationMs: number }
   | { caseId: string; outcome: 'timeout' | 'memory' | 'not-run'; stdout: string; durationMs: number }
 
@@ -25,9 +26,12 @@ export type CaseVerdict = {
   failedCall?: number
   stdout: string
   durationMs: number
+  /** JavaScript and TypeScript: how much work the call did, for the scaling note. */
+  steps?: number
 }
 
-export type SuiteResult = { passed: number; total: number; score: number; cases: CaseVerdict[] }
+/** `scaling`: present only when the work grew clearly faster than the statement's goal. Never affects the score. */
+export type SuiteResult = { passed: number; total: number; score: number; cases: CaseVerdict[]; scaling?: ScalingNote }
 
 /** Structural equality on JSON-like values (key order in objects doesn't matter). Distinguishes -0 from 0 only via JSON (it doesn't). */
 export function deepEqual(a: unknown, b: unknown): boolean {
@@ -45,7 +49,8 @@ const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'obje
 export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport | undefined): CaseVerdict {
   const base = { caseId: tc.id, args: tc.args, expected: tc.expected }
   if (!report || report.caseId !== tc.id) return { ...base, verdict: 'not-run', stdout: '', durationMs: 0 }
-  const shared = { stdout: report.stdout, durationMs: report.durationMs }
+  const steps = report.outcome === 'returned' && report.steps !== undefined ? { steps: report.steps } : {}
+  const shared = { stdout: report.stdout, durationMs: report.durationMs, ...steps }
   switch (report.outcome) {
     case 'threw':
       return { ...base, ...shared, verdict: 'error', detail: report.error }
@@ -61,7 +66,7 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
         const sql = lab.commands
         const shape = checkRows(meta.entry.model, meta.entry.returns, rows)
         if (shape) return { ...base, ...shared, verdict: 'invalid-output', actual: rows, sql, detail: shape }
-        const contract = queryContractProblem(lab)
+        const contract = queryContractProblem(lab, meta.entry.returnsList === true)
         if (contract) return { ...base, ...shared, verdict: 'wrong-answer', actual: rows, sql, detail: contract }
         const ok = deepEqual(tc.expected, rows)
         return ok
@@ -91,7 +96,9 @@ export function judgeSuite(meta: ChallengeMeta, cases: TestCase[], reports: Case
   for (const r of reports) if (!byId.has(r.caseId)) byId.set(r.caseId, r)
   const verdicts = cases.map((tc) => judgeCase(meta, tc, byId.get(tc.id)))
   const passed = verdicts.filter((v) => v.verdict === 'passed').length
-  return { passed, total: cases.length, score: scoreOf(passed, cases.length), cases: verdicts }
+  const result: SuiteResult = { passed, total: cases.length, score: scoreOf(passed, cases.length), cases: verdicts }
+  const scaling = scalingNote(meta.scaling, verdicts)
+  return scaling ? { ...result, scaling } : result
 }
 
 export function scoreOf(passed: number, total: number): number {

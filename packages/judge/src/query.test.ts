@@ -100,6 +100,18 @@ describe('query lab judging', () => {
     expect(judgeOne({ rows, provider: EF, commands: [SQL, SQL] }).detail).toMatch(/2 ran/)
     expect(judgeOne({ rows, provider: EF, commands: [] }).detail).toMatch(/none ran/)
   })
+  it('lets a list lab return a list, but still fails more than one command and names N+1', () => {
+    const listLab = { ...lab, entry: { ...(lab.entry as QueryEntry), returnsList: true as const } }
+    const judge = (value: unknown) =>
+      judgeSuite(listLab, cases.slice(0, 1), [{ caseId: 'a', outcome: 'returned', value, stdout: '', durationMs: 1 }]).cases[0]!
+    expect(judge({ rows, provider: 'list', commands: [SQL] }).verdict).toBe('passed')
+    const nPlusOne = judge({ rows, provider: 'list', commands: [SQL, SQL, SQL] })
+    expect(nPlusOne.verdict).toBe('wrong-answer')
+    expect(nPlusOne.detail).toBe("Query contract: expected exactly one SQL command, but 3 ran. A query inside a loop runs once for every row: that's the N+1 problem.")
+    // A query lab still insists on the query itself, and doesn't guess at N+1.
+    expect(judgeOne({ rows, provider: 'list', commands: [SQL] }).detail).toMatch(/in memory/)
+    expect(judgeOne({ rows, provider: EF, commands: [SQL, SQL] }).detail).not.toMatch(/N\+1/)
+  })
   it('reports an unexpected report shape as invalid output', () => {
     expect(judgeOne(rows).verdict).toBe('invalid-output')
     expect(judgeOne({ rows: [{ customerId: 'one', totalPence: 1 }], provider: EF, commands: [SQL] }).verdict).toBe('invalid-output')
@@ -129,6 +141,14 @@ describe('query lab C#', () => {
       'using System;\nusing System.Linq;\n\n// Choose the set to start from: db.Customers or db.Orders.\n// Then build each row: .Select(row => new CustomerSpend\n// {\n//     CustomerId = 0,\n//     TotalPence = 0,\n// })\npublic IQueryable<CustomerSpend> HighestSpenders(\n    ShopContext db)\n{\n    // Your code here\n    throw new NotImplementedException();\n}\n',
     )
     expect(starterFor(choose, 'csharp', 'arrow')).toContain('    ShopContext db) =>\n    throw new NotImplementedException(); // Your code here\n')
+  })
+  it('starts a list lab with a List method that ends with ToList()', () => {
+    const listLab = { ...lab, entry: { ...(lab.entry as QueryEntry), returnsList: true as const } }
+    expect(starterFor(listLab, 'csharp')).toBe(
+      'using System;\nusing System.Collections.Generic;\nusing System.Linq;\n\npublic List<CustomerSpend> HighestSpenders(\n    ShopContext db)\n{\n    // Your code here\n    return db.Customers\n        .Select(row => new CustomerSpend\n        {\n            CustomerId = 0,\n            TotalPence = 0,\n        })\n        .ToList();\n}\n',
+    )
+    expect(validateMeta(listLab).problems).toEqual([])
+    expect(validateMeta({ ...lab, entry: { ...lab.entry, returnsList: false } }).problems.map((p) => p.path)).toEqual(['$.entry.returnsList'])
   })
   it('accepts only one of the model’s sets, or null, as the set to start from', () => {
     const problems = (entry: object) => validateMeta({ ...lab, entry: { ...lab.entry, ...entry } }).problems.map((p) => p.path)

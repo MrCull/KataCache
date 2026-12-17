@@ -23,6 +23,8 @@ export type LoadedChallenge = {
   wrong: { file: string; source: string }[]
   /** Other correct JS solutions (e.g. the natural recursive one) that must also pass every case. */
   accepted: { file: string; source: string }[]
+  /** Correct but too slow JS solutions that the scaling note must flag (challenges with `scaling` only). */
+  slow: { file: string; source: string }[]
   /** The same for C# (`checks/*.cs`), run by challenge:check:csharp. */
   wrongCs: { file: string; source: string }[]
   acceptedCs: { file: string; source: string }[]
@@ -118,15 +120,21 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   const accepted: LoadedChallenge['accepted'] = []
   const wrongCs: LoadedChallenge['wrongCs'] = []
   const acceptedCs: LoadedChallenge['acceptedCs'] = []
+  const slow: LoadedChallenge['slow'] = []
   const checksDir = join(dir, 'checks')
   if ((await stat(checksDir).catch(() => null))?.isDirectory()) {
     for (const name of (await readdir(checksDir)).sort()) {
+      if (/^slow-[a-z0-9-]+\.js$/.test(name)) {
+        if (!meta.scaling) add(`checks/${name}`, [{ path: '$', message: 'needs "scaling" in challenge.json' }])
+        else slow.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
+        continue
+      }
       const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|cs)$/.exec(name)
       const list = !match ? null : match[2] === 'js' ? (match[1] === 'wrong' ? wrong : accepted) : match[1] === 'wrong' ? wrongCs : acceptedCs
       if (match?.[2] === 'cs' && !meta.languages.includes('csharp')) add(`checks/${name}`, [{ path: '$', message: 'needs "csharp" in languages' }])
       else if (match?.[2] === 'js' && !meta.languages.includes('javascript')) add(`checks/${name}`, [{ path: '$', message: 'needs "javascript" in languages' }])
       else if (list) list.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
-      else add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs or accepted-<name>.js|cs' }])
+      else add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs, accepted-<name>.js|cs or slow-<name>.js' }])
     }
   }
 
@@ -151,6 +159,7 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
       references,
       wrong,
       accepted,
+      slow,
       wrongCs,
       acceptedCs,
     },

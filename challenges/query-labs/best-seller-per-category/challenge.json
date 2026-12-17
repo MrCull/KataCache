@@ -9,7 +9,7 @@
     "top 1 per group",
     "greatest n per group"
   ],
-  "difficulty": "hard",
+  "difficulty": "boss",
   "topics": [
     "ef-core",
     "grouping",

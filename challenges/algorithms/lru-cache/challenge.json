@@ -9,7 +9,7 @@
     "least recently used cache",
     "lru"
   ],
-  "difficulty": "medium",
+  "difficulty": "hard",
   "topics": [
     "design",
     "linked-lists",

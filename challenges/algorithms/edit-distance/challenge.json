@@ -10,7 +10,7 @@
     "edit distance",
     "string distance"
   ],
-  "difficulty": "medium",
+  "difficulty": "hard",
   "topics": [
     "strings",
     "dynamic-programming"

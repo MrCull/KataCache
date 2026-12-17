@@ -69,6 +69,20 @@ describe('runCase', () => {
     expect(noReturn.outcome === 'threw' && noReturn.error).toContain('returned undefined')
   })
 
+  it('counts steps the same way every run, and only for the call itself', () => {
+    const quadratic = 'export function solve(n) { let c = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) c++; return c }'
+    const steps = (n: number) => {
+      const out = run(quadratic, [n], 10_000)
+      return out.outcome === 'returned' ? out.steps : -1
+    }
+    expect(steps(400)).toBe(steps(400))
+    // Doubling n quadruples the work.
+    expect(steps(800) / steps(400)).toBeCloseTo(4, 0)
+    // Loading the module isn't counted: only the call is.
+    const heavyLoad = run('for (let i = 0; i < 1e6; i++) {}\nexport function solve() { return 1 }')
+    expect(heavyLoad).toMatchObject({ outcome: 'returned', steps: 0 })
+  })
+
   it('awaits async solutions', () => {
     expect(run('export async function solve(x) { await null; return x * 2 }', [21])).toMatchObject({
       outcome: 'returned',

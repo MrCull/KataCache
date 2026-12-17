@@ -57,11 +57,21 @@ export type CaseRun = {
 }
 
 export type CaseOutcome =
-  | { outcome: 'returned'; value: unknown; stdout: string; durationMs: number }
+  /** `steps`: see STEP_SIZE. Counts only the call to the learner's code, not loading it or moving values across. */
+  | { outcome: 'returned'; value: unknown; stdout: string; durationMs: number; steps: number }
   | { outcome: 'threw'; error: string; stdout: string; durationMs: number }
   | { outcome: 'timeout' | 'memory'; stdout: string; durationMs: number }
 
 const MAX_ERROR_CHARS = 4000
+
+/**
+ * One step is one call of the engine's interrupt handler. QuickJS calls it
+ * about every 10,000 loop iterations and function calls, so a step count is
+ * the same on every device and every run (docs/decisions/2026-12-17-scaling-note.md).
+ * Work done inside built-ins (`includes`, `slice`, spread) isn't counted:
+ * a count can miss work, but never invents it.
+ */
+export const STEP_SIZE = 10_000
 
 /**
  * Constructs the learner's class and makes each call in order, inside the VM.
@@ -162,7 +172,12 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
   const runtime = quickjs.newRuntime()
   runtime.setMemoryLimit(run.limits.memoryBytes)
   runtime.setMaxStackSize(run.limits.stackBytes)
-  runtime.setInterruptHandler(() => Date.now() > run.limits.deadline)
+  let counting = false
+  let steps = 0
+  runtime.setInterruptHandler(() => {
+    if (counting) steps++
+    return Date.now() > run.limits.deadline
+  })
   const ctx = runtime.newContext()
   const handles: QuickJSHandle[] = []
   const keep = (h: QuickJSHandle) => (handles.push(h), h)
@@ -205,6 +220,7 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     const decodeArgs = keep(ctx.getProp(codec, 'decodeArgs'))
     const args = keep(ctx.unwrapResult(ctx.callFunction(decodeArgs, ctx.undefined, argsJson)))
     let called
+    counting = true
     if (run.classEntry) {
       const driver = keep(ctx.unwrapResult(ctx.evalCode(CLASS_DRIVER, 'calls.js')))
       const voids = keep(ctx.unwrapResult(ctx.evalCode(JSON.stringify(run.classEntry.voidMethods), 'voids.js')))
@@ -233,6 +249,7 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     }
     if (state.type === 'rejected') return fail(dumpAndDispose(ctx, state.error))
     if (state.type === 'fulfilled' && state.value !== result) result = keep(state.value)
+    counting = false
 
     // Serialise inside the VM so the host never walks guest objects.
     const serialise = keep(
@@ -249,7 +266,7 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
       return { outcome: 'threw', error: `${run.entry} returned undefined. Did you forget a return statement?`, stdout: output.toString(), durationMs: elapsed() }
     }
     clean = true
-    return { outcome: 'returned', value, stdout: output.toString(), durationMs: elapsed() }
+    return { outcome: 'returned', value, stdout: output.toString(), durationMs: elapsed(), steps }
   } catch (error) {
     return fail(error)
   } finally {

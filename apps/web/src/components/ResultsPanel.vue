@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
+import { scalingMessage, usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
 import { runStatus } from '../workspace/runStatus.ts'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
@@ -210,6 +210,10 @@ async function viewSql(caseId: string) {
         <template v-if="sqlCase">
           · <button type="button" class="link" data-testid="view-sql" @click="viewSql(sqlCase)">View SQL</button>
         </template>
+      </p>
+      <!-- Only when the work grew clearly faster than the statement's goal (docs/decisions/2026-12-17-scaling-note.md). -->
+      <p v-if="state.result.scaling" class="scaling" role="note" data-testid="scaling-note">
+        <strong>Scaling.</strong> {{ scalingMessage(state.result.scaling) }}
       </p>
       <p v-if="state.unscored" class="muted" data-testid="starter-unscored">This is the starter code, so this run wasn't scored. Write your solution and run again.</p>
       <slot name="solved" />
@@ -422,6 +426,13 @@ h2 .glyph {
   padding: 0.2rem 0.5rem;
   border-left: 3px solid var(--accent);
   background: var(--surface);
+}
+.scaling {
+  margin: 0.5rem 0 0;
+  padding: 0.3rem 0.6rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  font-size: 0.9rem;
 }
 .ticks {
   display: flex;

@@ -9,7 +9,7 @@
     "word dictionary with wildcards",
     "add and search words"
   ],
-  "difficulty": "medium",
+  "difficulty": "hard",
   "topics": [
     "design",
     "tries",

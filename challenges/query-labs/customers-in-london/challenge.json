@@ -8,7 +8,7 @@
   "aliases": [
     "where and order by"
   ],
-  "difficulty": "easy",
+  "difficulty": "basics",
   "topics": [
     "ef-core",
     "filtering",

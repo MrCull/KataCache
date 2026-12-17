@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "orders-per-customer",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "Orders per customer",
+  "summary": "Count each customer's orders in one query, not one query per customer: the N+1 problem.",
+  "aliases": [
+    "n+1",
+    "n plus one",
+    "select n+1"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "ef-core",
+    "n-plus-one",
+    "aggregation"
+  ],
+  "icon": "repeat",
+  "languages": [
+    "csharp"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "ordersPerCustomer",
+    "model": "store-v1",
+    "returns": "CustomerOrderCount",
+    "startFrom": "Customers",
+    "returnsList": true
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

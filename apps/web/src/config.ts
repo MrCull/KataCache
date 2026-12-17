@@ -4,6 +4,7 @@
  */
 export const siteConfig = {
   displayName: 'KataCache',
+  repoUrl: 'https://github.com/MrCull/KataCache',
   runnerOrigin: __RUNNER_ORIGIN__,
   build: __APP_BUILD__,
   builtAt: __APP_BUILT_AT__,

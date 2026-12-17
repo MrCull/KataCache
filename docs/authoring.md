@@ -24,7 +24,14 @@ Starter code for every language comes from the signature in `challenge.json`, so
 
 Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https://lucide.dev/icons) name, such as `"coins"`. The checker rejects names Lucide doesn't have. Without one, the challenge gets its main topic's icon. Its colour always comes from its first topic, set once per topic in `packages/content/src/topics.ts`, so add a new topic there.
 
-Use `--difficulty warm-up` only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
+Difficulty runs `warm-up`, `basics`, `easy`, `medium`, `hard`, `boss`, judged by the insight needed more than the code's length:
+
+- `warm-up`: only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
+- `basics`: one well-known idea with nothing tricky, such as a hash set or a single pass.
+- `easy`: one standard technique or structure, applied directly.
+- `medium`: a technique you have to recognise, or several combined.
+- `hard`: a non-obvious insight, or a design with several moving parts.
+- `boss`: the hardest problems, which need the insight and careful edge cases together. Don't promote a challenge here to fill the tier.
 
 C# references start with their own `using` lines, as a learner's code does. Nothing is imported implicitly, and the C# starter has only `using System;`.
 
@@ -41,6 +48,8 @@ A query lab lives under `challenges/query-labs/<id>/`, is C# only, and has a `qu
 ```
 
 The learner writes `public IQueryable<CustomerSpend> HighestSpenders(ShopContext db)`. `startFrom` is the `DbSet` the starter's placeholder query starts from. Name it when the brief does (`"Products"` for a page of products), so the scaffold never points at the wrong table. Use `null` when choosing the source is part of the exercise: the starter then lists the sets to choose from and throws until the learner writes the query. Models and their result types are defined, and reviewed, in `packages/judge/src/query.ts`. Each case's `args` is one dataset for the model (for `shop-v1`: `{ "customers": [{ "id", "name" }], "orders": [{ "id", "customerId", "status", "totalPence" }] }`) and `expected` is the rows in order, as objects with camelCase keys. `store-v1` adds products and order lines: `{ "customers": [{ "id", "name", "city" }], "products": [{ "id", "name", "category", "pricePence" }], "orders": [{ "id", "customerId", "status" }], "orderLines": [{ "id", "orderId", "productId", "quantity", "unitPricePence" }] }`. Datasets are checked against the model's schema (types, enum values, unique keys, foreign keys that exist), so a bad case fails `challenge:check` with its path. A case passes when EF Core's own query ran as exactly one `SELECT` and returned those rows; every case shows the learner the SQL.
+
+A **list lab** adds `"returnsList": true` to the entry. The learner then writes `public List<CustomerOrderCount> OrdersPerCustomer(StoreContext db)` and may load data and loop in C#, but materialising the result must still run exactly one `SELECT`. Every command the method runs is counted, so a query inside a loop fails with the N+1 explanation. Use it only to teach mistakes that a method returning a query can't make, such as N+1 (see `orders-per-customer`); otherwise keep the `IQueryable` signature, which also catches filtering in memory.
 
 Put the mistakes learners make in `checks/wrong-*.cs` and other correct queries in `checks/accepted-*.cs`, written like a learner's code. `npm run challenge:check:csharp` runs them. Vary insertion order in the datasets, and include an empty result. SQLite returns `GROUP BY` rows in key order, so a tie-break by ascending ID passes without any `ORDER BY`: when a lab breaks ties, pick an order the database won't produce by accident (by name, or by ID descending), and put a query without the tie-break in `checks/wrong-*.cs`.
 
@@ -98,6 +107,7 @@ A case may make up to 20,000 calls, but keep the whole `cases.json` well under 2
 - Markdown must not contain raw HTML.
 - Every reference solution must pass every case. The generated starter must compile and must *not* pass every case. Each `checks/wrong-*.js` or `checks/wrong-*.cs` must fail at least one case, and each `checks/accepted-*.js` or `checks/accepted-*.cs` (another correct approach, such as the natural recursive one) must pass every case.
 - No list or tree in a case may be longer or deeper than 1,000 (the recursion budget).
+- With `scaling` in challenge.json, the references and each `checks/accepted-*.js` must not get the scaling note, and there must be at least one `checks/slow-*.js` (correct but too slow) that does. See Scaling note below.
 - `provenance` is `original`, or `adapted` with an `https://` source and notes. The licence must be MIT or CC-BY-4.0. Never copy text, examples or tests from interview sites.
 
 ## Engine limits to design around
@@ -125,3 +135,18 @@ npm run content:build                    # what the web app loads (also part of 
 JavaScript and TypeScript references run on QuickJS, the same engine learners' code runs on in the browser. TypeScript is strictly type-checked first. C# references and C# checks run with `npm run challenge:check:csharp`, which needs the .NET SDK.
 
 For large or structured cases, generate the JSON with the helpers in `packages/content/src/cases.ts`: `encodeTree`, `chainTree`, `fullTree`, and `seededInts` for reproducible random data. Don't hand-write a 1,000-node tree.
+
+## Scaling note
+
+When the statement asks for a complexity ("Aim for O(n) time"), you can opt in to the scaling note: JavaScript and TypeScript runs then tell the learner when their work grows clearly faster than the goal (see `docs/decisions/2026-12-17-scaling-note.md`). It never changes the score. Add to challenge.json:
+
+```json
+"scaling": { "goal": "n", "small": { "case": "growth-250-random", "n": 250 }, "large": { "case": "growth-2000-random", "n": 2000 } }
+```
+
+- `goal` is `log n`, `n`, `n log n` or `n^2`.
+- `small` and `large` name two `submit` cases with the same kind of input, and `n` is each one's input size. `large.n` must be at least 4 times `small.n`. 8 times is better.
+- Make the input adversarial, so the slow approach does all its work: Next warmer day uses temperatures that never get warmer, so scanning ahead never stops early.
+- Size the large case so a slow solution makes about 2 million loop iterations (200 steps): too few and the note stays silent, too many and the slow solution may time out. Put both cases before the challenge's biggest cases, so a slow solution reaches them before the time limit.
+- Add a `checks/slow-<name>.js`: a correct but too slow solution. `npm run challenge:check` shows how much its work grew, and fails if it doesn't get the note.
+- The note can't see work done inside built-ins (`includes`, `slice`, spread), so don't write a slow check that hides its loop there.

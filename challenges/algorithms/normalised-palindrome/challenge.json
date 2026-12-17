@@ -9,7 +9,7 @@
     "valid palindrome",
     "palindrome check"
   ],
-  "difficulty": "easy",
+  "difficulty": "basics",
   "topics": [
     "strings",
     "two-pointers"

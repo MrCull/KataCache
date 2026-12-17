@@ -5,4 +5,4 @@ Each entry of `meetings` is a pair `[start, end]` with `start < end`. A meeting 
 - `[[9,12],[10,11],[11,14],[13,15]]` returns `2`. At most two meetings are running at any moment.
 - `[[1,5],[5,8],[8,9]]` returns `1`: each meeting starts as the one before ends.
 
-The list holds 0 to 10,000 meetings in any order, and every time is between 0 and 1,000,000,000. No meetings need no rooms. You may change `meetings`. Aim for O(n log n) time.
+The list holds 0 to 10,000 meetings in any order, and every time is between 0 and 1,000,000,000. No meetings need no rooms. You may change `meetings`. Aim for O(n log n) time. In JavaScript and TypeScript, if your solution's work grows clearly faster than that, the results add a note. It doesn't change your score.

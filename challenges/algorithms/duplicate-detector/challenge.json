@@ -9,7 +9,7 @@
     "contains duplicate",
     "repeated value"
   ],
-  "difficulty": "easy",
+  "difficulty": "basics",
   "topics": [
     "arrays",
     "hashing"

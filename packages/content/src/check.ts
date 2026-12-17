@@ -1,6 +1,6 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
-import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, declarationsFor, findBannedUse, judgeSuite, parseType, runShape, starterFor, type CaseReport, type SuiteResult, type ValueType } from '@practice/judge'
+import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, declarationsFor, findBannedUse, judgeCase, judgeSuite, parseType, runShape, scalingMessage, scalingNote, starterFor, type CaseReport, type ScalingNote, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
 import { compileTypeScript } from './typescript.ts'
 
@@ -77,6 +77,20 @@ export async function runJsSuite(challenge: LoadedChallenge, js: string): Promis
     reports.push({ caseId: tc.id, ...out } as CaseReport)
   }
   return judgeSuite(challenge.meta, challenge.cases, reports)
+}
+
+/** Runs just the two scaling cases and returns the note they'd give, or null (no note, or a case failed). */
+export async function scalingOf(challenge: LoadedChallenge, js: string): Promise<{ note: ScalingNote | null; failed: string[] }> {
+  const { scaling } = challenge.meta
+  if (!scaling) return { note: null, failed: [] }
+  const module = await quickjs()
+  const deadline = Date.now() + SUITE_MS
+  const verdicts = [scaling.small.case, scaling.large.case].map((id) => {
+    const tc = challenge.cases.find((c) => c.id === id)!
+    const out = runCase(module, { ...runShape(challenge.meta), source: js, args: tc.args, limits: { ...DEFAULT_LIMITS, deadline } })
+    return judgeCase(challenge.meta, tc, { caseId: tc.id, ...out } as CaseReport)
+  })
+  return { note: scalingNote(scaling, verdicts), failed: verdicts.filter((v) => v.verdict !== 'passed').map((v) => `${v.caseId} (${v.verdict})`) }
 }
 
 function describeFailures(result: SuiteResult): string {
@@ -156,6 +170,27 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     const result = await runJsSuite(challenge, accepted.source)
     if (result.score === 100) lines.push({ level: 'ok', message: `${id}: ${accepted.file} passes ${result.passed}/${result.total}` })
     else lines.push({ level: 'error', message: `${id}: ${accepted.file} should pass but fails – ${describeFailures(result)}` })
+  }
+
+  // Scaling: correct solutions must stay silent, and each slow-*.js must be flagged.
+  if (challenge.meta.scaling) {
+    const quiet: { file: string; js: string | null }[] = [
+      { file: 'reference/solution.js', js: challenge.references.javascript ?? null },
+      { file: 'reference/solution.ts', js: challenge.references.typescript ? compileTypeScript(challenge.references.typescript, declarationsFor(challenge.meta)).js : null },
+      ...challenge.accepted.map((a) => ({ file: a.file, js: a.source })),
+    ]
+    for (const { file, js } of quiet) {
+      if (!js) continue
+      const { note } = await scalingOf(challenge, js)
+      if (note) lines.push({ level: 'error', message: `${id}: ${file} gets the scaling note, but it meets the goal – ${scalingMessage(note)}` })
+    }
+    if (challenge.slow.length === 0) lines.push({ level: 'error', message: `${id}: has "scaling" but no checks/slow-*.js to show the note catches a slow solution` })
+    for (const slow of challenge.slow) {
+      const { note, failed } = await scalingOf(challenge, slow.source)
+      if (failed.length) lines.push({ level: 'error', message: `${id}: ${slow.file} must pass the scaling cases, but fails ${failed.join(', ')}` })
+      else if (!note) lines.push({ level: 'error', message: `${id}: ${slow.file} doesn't get the scaling note; make the scaling cases bigger or more adversarial` })
+      else lines.push({ level: 'ok', message: `${id}: ${slow.file} gets the scaling note (work grew ${Math.round(note.workGrowth)}× for ${note.inputGrowth}× the input)` })
+    }
   }
 
   // Each deliberately wrong solution must be caught by at least one case.

@@ -94,13 +94,14 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
     // object initialiser naming every field, so the learner sees how to build the result type,
     // but each field is a blank value, which gives none of the query away. When choosing the
     // set is part of the exercise, the starter names the sets instead and throws until written.
-    const { name, model, returns, startFrom } = meta.entry
+    const { name, model, returns, startFrom, returnsList } = meta.entry
     const { context, schema } = queryModel(model)
     // The context always goes on its own line, so every lab's signature wraps the same way and
     // none is clipped, and one operator and one field a line, so a Where or OrderBy goes on its own line.
-    const signature = `public IQueryable<${returns}> ${pascal(name)}(\n    ${context} db)`
+    // A list lab returns a List, so its placeholder ends with ToList().
+    const signature = `public ${returnsList ? 'List' : 'IQueryable'}<${returns}> ${pascal(name)}(\n    ${context} db)`
     const columns = queryDtoColumns(model, returns).map((c) => `${c.name} = ${c.type === 'string' ? '""' : '0'},`)
-    const usings = 'using System;\nusing System.Linq;'
+    const usings = returnsList ? 'using System;\nusing System.Collections.Generic;\nusing System.Linq;' : 'using System;\nusing System.Linq;'
     if (startFrom === null) {
       const sets = schema.tables.map((t) => `db.${t.set}`)
       const choices = sets.length === 1 ? sets[0]! : `${sets.slice(0, -1).join(', ')} or ${sets.at(-1)}`
@@ -113,7 +114,7 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
       ].join('\n')
       return csStarter(usings, `${guide}\n${signature}`, 'throw new NotImplementedException()', style, { throws: true })
     }
-    const query = `db.${startFrom}\n    .Select(row => new ${returns}\n    {\n${columns.map((c) => `        ${c}`).join('\n')}\n    })`
+    const query = `db.${startFrom}\n    .Select(row => new ${returns}\n    {\n${columns.map((c) => `        ${c}`).join('\n')}\n    })${returnsList ? '\n    .ToList()' : ''}`
     return csStarter(usings, signature, query, style)
   }
   // A class has no function style: it's the same starter either way.
