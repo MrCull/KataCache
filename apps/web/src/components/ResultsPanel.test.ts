@@ -118,4 +118,16 @@ describe('results', () => {
     expect(w.get('[data-testid=run-summary]').text().replace(/\s+/g, ' ')).toBe('✗ Passed 0 of 1 tests')
     expect(w.get('[data-testid=starter-unscored]').text()).toBe("This is the starter code, so this run wasn't scored. Write your solution and run again.")
   })
+
+  it('shows the scaling note only when the run has one', async () => {
+    const cases = [verdict('basic', true)]
+    const result = { passed: 1, total: 1, score: 100, cases }
+    const w = mount(ResultsPanel, { props: { ...props, state: { kind: 'complete', result } } })
+    expect(w.find('[data-testid=scaling-note]').exists()).toBe(false)
+    const scaling = { goal: 'n' as const, inputGrowth: 8, workGrowth: 64, goalGrowth: 8, power: 2 }
+    await w.setProps({ state: { kind: 'complete', result: { ...result, scaling } } })
+    expect(w.get('[data-testid=scaling-note]').text().replace(/\s+/g, ' ')).toBe(
+      "Scaling. Your solution's work grew about 64× when the input grew 8×, which is how n² grows. The goal is O(n), which allows about 8×. This note doesn't change your score.",
+    )
+  })
 })

@@ -82,6 +82,13 @@ describe('execution events', () => {
     expect(parseExecutionEvent({ ...result, outcome: 'timeout' })).toBeNull()
     expect(parseExecutionEvent({ ...result, outcome: 'passed' })).toBeNull()
   })
+  it('accepts a step count only on a returned result', () => {
+    expect(parseExecutionEvent({ ...result, steps: 12 })).toEqual({ ...result, steps: 12 })
+    expect(parseExecutionEvent({ ...result, steps: -1 })).toBeNull()
+    expect(parseExecutionEvent({ ...result, steps: 1.5 })).toBeNull()
+    const { value: _v, ...rest } = result
+    expect(parseExecutionEvent({ ...rest, outcome: 'timeout', steps: 3 })).toBeNull()
+  })
   it('requires an error string for thrown cases', () => {
     const { value: _v, ...rest } = result
     expect(parseExecutionEvent({ ...rest, outcome: 'threw', error: 'TypeError: x' })?.kind).toBe('caseResult')

@@ -1,6 +1,7 @@
 import { classCaseProblem, validateClassEntry, voidMethods, type ClassEntry } from './classes.ts'
 import { checkRows, queryModel, validateDataset, QUERY_MODELS, type QueryModelId } from './query.ts'
 import { isNamespace } from './usings.ts'
+import { MIN_SIZE_RATIO, SCALING_GOALS, type Scaling } from './scaling.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
 
 export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
@@ -52,6 +53,11 @@ export type ChallengeMeta = {
   icon?: string
   /** C# namespaces learners may not use here, e.g. `System.Linq` for "implement it yourself". */
   bannedNamespaces?: string[]
+  /**
+   * Opt-in scaling note (scaling.ts): the statement's complexity goal and two
+   * cases with the same kind of input at two sizes. Function challenges only.
+   */
+  scaling?: Scaling
   provenance:
     | { kind: 'original'; licence: string }
     | { kind: 'adapted'; licence: string; source: string; notes: string }
@@ -110,7 +116,7 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
   c.keys('$', value, [
     'schemaVersion', 'id', 'revision', 'track', 'title', 'summary', 'aliases', 'difficulty',
     'topics', 'languages', 'entry', 'comparison', 'provenance',
-  ], ['bannedNamespaces', 'icon'])
+  ], ['bannedNamespaces', 'icon', 'scaling'])
   if (value.schemaVersion !== 1) c.add('$.schemaVersion', 'must be 1')
   if (c.string('$.id', value.id, { max: 64, pattern: ID }) && folderId && value.id !== folderId)
     c.add('$.id', `must match its folder name "${folderId}"`)
@@ -183,6 +189,8 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
       })
   }
 
+  if (value.scaling !== undefined) validateScaling(c, value.scaling, isRec(entry) && entry.kind === 'function')
+
   const prov = value.provenance
   if (isRec(prov)) {
     if (prov.kind === 'original') c.keys('$.provenance', prov, ['kind', 'licence'])
@@ -195,6 +203,28 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
   } else c.add('$.provenance', 'must be an object')
 
   return { meta: c.problems.length ? null : (value as ChallengeMeta), problems: c.problems }
+}
+
+function validateScaling(c: Collector, scaling: unknown, isFunction: boolean) {
+  if (!isFunction) return c.add('$.scaling', 'is only for function challenges')
+  if (!isRec(scaling)) return c.add('$.scaling', 'must be an object')
+  c.keys('$.scaling', scaling, ['goal', 'small', 'large'])
+  c.oneOf('$.scaling.goal', scaling.goal, SCALING_GOALS)
+  const sizes: number[] = []
+  for (const key of ['small', 'large'] as const) {
+    const size = scaling[key]
+    const path = `$.scaling.${key}`
+    if (!isRec(size)) {
+      c.add(path, 'must be an object')
+      continue
+    }
+    c.keys(path, size, ['case', 'n'])
+    c.string(`${path}.case`, size.case, { max: 64, pattern: ID })
+    if (!Number.isSafeInteger(size.n) || (size.n as number) < 2) c.add(`${path}.n`, 'must be an integer of at least 2')
+    else sizes.push(size.n as number)
+  }
+  if (sizes.length === 2 && sizes[1]! < MIN_SIZE_RATIO * sizes[0]!)
+    c.add('$.scaling.large.n', `must be at least ${MIN_SIZE_RATIO} times small.n, so the two sizes are far enough apart to measure`)
 }
 
 /** Validates cases.json against a valid challenge's signature. */
@@ -241,6 +271,14 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
     const problem = checkValue(returnType!, tc.expected, `${path}.expected`)
     if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
   })
+  if (meta.scaling) {
+    for (const key of ['small', 'large'] as const) {
+      const id = meta.scaling[key].case
+      const tc = value.find((t) => isRec(t) && t.id === id) as Rec | undefined
+      if (!tc) c.add('$', `has no case "${id}", which challenge.json names as scaling.${key}`)
+      else if (tc.group !== 'submit') c.add('$', `case "${id}" (scaling.${key}) must be in the "submit" group`)
+    }
+  }
   if (examples < 2) c.add('$', 'needs at least two cases in the "example" group')
   if (value.length - examples < 8) c.add('$', 'needs at least eight cases in the "submit" group')
   return { cases: c.problems.length ? null : (value as TestCase[]), problems: c.problems }

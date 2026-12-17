@@ -36,6 +36,17 @@
   "comparison": {
     "kind": "exact"
   },
+  "scaling": {
+    "goal": "n^2",
+    "small": {
+      "case": "growth-75-random",
+      "n": 75
+    },
+    "large": {
+      "case": "growth-300-random",
+      "n": 300
+    }
+  },
   "provenance": {
     "kind": "original",
     "licence": "MIT"
