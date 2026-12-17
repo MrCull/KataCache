@@ -14,9 +14,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # On main: skips the tests when this exact tree already passed them on a PR from this repo,
+  # which the PR's `test` job records as a `tested-tree-<tree sha>` artifact. Any doubt (no
+  # record, an API error, main moved since the PR ran) runs every test as before.
+  already-tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          skip=false
+          if tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha) &&
+            runs=$(gh api "repos/$REPO/actions/artifacts?name=tested-tree-$tree&per_page=100" \
+              --jq "[.artifacts[] | select(.workflow_run.head_repository_id == $REPO_ID) | .workflow_run.id] | unique | join(\" \")") &&
+            [ -n "$runs" ]; then
+            skip=true
+            echo "::notice::Tree $tree already passed every check in run(s) $runs, so this run skips the tests."
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
   # Fast checks that need no build. e2e and csharp run beside it, not after it.
   checks:
-    if: github.event.action != 'closed'
+    needs: already-tested
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.already-tested.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,7 +67,8 @@ jobs:
   # One job per browser (each runner has 2 Playwright workers). Chromium only for now;
   # Firefox and WebKit come back before launch (issue 56, docs/decisions/2026-12-14-chromium-only-ci.md).
   e2e:
-    if: github.event.action != 'closed'
+    needs: already-tested
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.already-tested.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -76,23 +108,47 @@ jobs:
           path: test-results/
           retention-days: 7
 
-  # The required status check: passes only when the checks and every e2e job passed.
+  # The required status check: passes only when checks, every e2e job and csharp passed
+  # (or, on main, when `already-tested` found this tree passed them on its PR).
   test:
-    needs: [checks, e2e]
+    needs: [already-tested, checks, e2e, csharp]
     if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
+          ALREADY_TESTED: ${{ needs.already-tested.outputs.skip }}
           CHECKS: ${{ needs.checks.result }}
           E2E: ${{ needs.e2e.result }}
+          CSHARP: ${{ needs.csharp.result }}
         run: |
-          echo "checks: $CHECKS, e2e: $E2E"
-          [ "$CHECKS" = success ] && [ "$E2E" = success ]
+          echo "already tested: ${ALREADY_TESTED:-n/a}, checks: $CHECKS, e2e: $E2E, csharp: $CSHARP"
+          [ "$ALREADY_TESTED" = true ] ||
+            { [ "$CHECKS" = success ] && [ "$E2E" = success ] && [ "$CSHARP" = success ]; }
+      # Records the tested tree (the PR merged into main as it stood) for `already-tested`.
+      # This job must finish before auto-merge, so the record exists when main's run looks.
+      - id: tree
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
+          echo "sha=$tree" >> "$GITHUB_OUTPUT"
+          echo "$SHA" > tested-tree.txt
+      - if: steps.tree.outputs.sha
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-tree-${{ steps.tree.outputs.sha }}
+          path: tested-tree.txt
+          retention-days: 7
+          overwrite: true
 
   # C# references: built and run with the .NET SDK.
   csharp:
-    if: github.event.action != 'closed'
+    needs: already-tested
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.already-tested.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -142,10 +198,11 @@ jobs:
       production: false
     secrets: inherit
 
-  # Production deploys only once everything passed.
+  # Production deploys only once everything passed. `!cancelled()` because a skipped
+  # ancestor (the tests, when `already-tested` skips them) would otherwise skip this too.
   deploy:
-    needs: [test, csharp, deploy-gate]
-    if: needs.deploy-gate.outputs.deploy == 'true' && github.event_name == 'push'
+    needs: [test, deploy-gate]
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.deploy-gate.outputs.deploy == 'true' && github.event_name == 'push' }}
     permissions:
       contents: read
     uses: ./.github/workflows/deploy.yml
@@ -156,7 +213,7 @@ jobs:
   # Solves one challenge per runtime on kata-cache.com once production has deployed.
   smoke:
     needs: deploy
-    if: needs.deploy.result == 'success'
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
