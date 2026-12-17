@@ -5,6 +5,7 @@ import { webConfig } from '../../scripts/swa-config.ts'
 import { cloudflareBeacon, parseBeaconToken } from '../../scripts/cloudflare-beacon.ts'
 import { parseMeasurementId } from '../../scripts/google-analytics.ts'
 import { parseOriginRule } from '../../packages/contracts/src/origins.ts'
+import { seoPagesPlugin } from '../../scripts/seo-pages.ts'
 
 // Exact origin of the runner site. Defaults suit local development and the
 // e2e harness, which serve the app on localhost:5173 and the runner on
@@ -29,6 +30,8 @@ export default defineConfig({
   plugins: [
     vue(),
     cloudflareBeacon(beaconToken),
+    // Static pages, sitemap, robots.txt and llms.txt for crawlers (docs/decisions/2026-12-17-search-visibility.md).
+    seoPagesPlugin(),
     emitSwaConfig(() => webConfig({ runnerOrigin, analytics: beaconToken !== undefined, google: gaId !== undefined })),
   ],
 })

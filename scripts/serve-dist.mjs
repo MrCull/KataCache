@@ -40,6 +40,7 @@ const MIME = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml',
   '.wasm': 'application/wasm',
   '.webmanifest': 'application/manifest+json',
   ...(config.mimeTypes ?? {}),

@@ -1,9 +1,7 @@
-/**
- * The one place the product name lives. Routes, storage keys and package
- * names are deliberately brand-neutral so a rename never loses saved work.
- */
+import { siteName } from './site.ts'
+
 export const siteConfig = {
-  displayName: 'KataCache',
+  displayName: siteName,
   repoUrl: 'https://github.com/MrCull/KataCache',
   runnerOrigin: __RUNNER_ORIGIN__,
   build: __APP_BUILD__,

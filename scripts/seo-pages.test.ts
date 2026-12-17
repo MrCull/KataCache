@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import type { ChallengePack, ContentIndex, IndexEntry } from '../packages/content/src/format.ts'
+import { llmsTxt, robots, seoPages, sitemap } from './seo-pages.ts'
+
+const TEMPLATE = '<!doctype html><html><head><title>KataCache</title><script type="module" src="/assets/main.js"></script></head><body><div id="app"></div></body></html>'
+
+const entry = (id: string, over: Partial<IndexEntry> = {}): IndexEntry => ({
+  id, revision: 1, track: 'algorithms', title: `Title ${id}`, summary: `Summary of ${id}.`, aliases: [], difficulty: 'easy',
+  topics: ['arrays'], languages: ['csharp', 'javascript'], icon: { name: 'x', hue: 0, node: [] }, pack: `packs/${id}.json`, ...over,
+})
+const index: ContentIndex = {
+  format: 1,
+  challenges: [entry('pair-sum', { title: 'Pair sum', aliases: ['two sum'] }), entry('order-totals', { track: 'query-labs', languages: ['csharp'] })],
+  paths: [],
+}
+const packs = new Map(index.challenges.map((e) => [e.id, { problem: `# ${e.title}\n\nUse <script>alert(1)</script> & co.` } as ChallengePack]))
+const pages = seoPages(TEMPLATE, index, packs)
+const page = (path: string) => pages.find((p) => p.path === path)?.html ?? ''
+
+describe('static pages for crawlers', () => {
+  it('writes the catalogue and one page per challenge language, JavaScript first', () => {
+    expect(pages.map((p) => p.path)).toEqual([
+      '/index.html', '/challenges/index.html',
+      '/solve/pair-sum/javascript/index.html', '/solve/pair-sum/csharp/index.html', '/solve/order-totals/csharp/index.html',
+    ])
+  })
+
+  it('gives each challenge page its own title, description, canonical URL and social card', () => {
+    const html = page('/solve/pair-sum/csharp/index.html')
+    expect(html).toContain('<title>Pair sum (two sum) in C# | KataCache</title>')
+    expect(html).toContain('<link rel="canonical" href="https://kata-cache.com/solve/pair-sum/csharp" />')
+    expect(html).toContain('<meta name="description" content="Summary of pair-sum. A free easy C# coding challenge on arrays.')
+    expect(html).toContain('<meta property="og:image" content="https://kata-cache.com/og.png" />')
+    expect(html).toContain('<a href="/solve/pair-sum/javascript">JavaScript</a>')
+    expect(html.match(/<title>/g)).toHaveLength(1)
+  })
+
+  it('puts the problem statement in #app with raw HTML escaped', () => {
+    const html = page('/solve/pair-sum/javascript/index.html')
+    expect(html).toContain('<div id="app"><main id="main">')
+    expect(html).toContain('<h1>Pair sum</h1>')
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; co.')
+    expect(html).not.toContain('<script>alert')
+    expect(html).toContain('<script type="module" src="/assets/main.js"></script>')
+  })
+
+  it('writes structured data that parses and cannot close its script element', () => {
+    const html = page('/solve/pair-sum/javascript/index.html')
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as { '@type': string })
+    expect(blocks.map((b) => b['@type'])).toEqual(['LearningResource', 'BreadcrumbList'])
+    const evil = seoPages(TEMPLATE, { ...index, challenges: [entry('x', { title: '</script><b>' })] }, new Map([['x', { problem: '' } as unknown as ChallengePack]]))
+    expect(evil[2]!.html).not.toContain('</script><b>')
+  })
+
+  it('links every challenge from the catalogue, which / and /challenges share', () => {
+    const html = page('/index.html')
+    expect(html).toBe(page('/challenges/index.html'))
+    expect(html).toContain('<link rel="canonical" href="https://kata-cache.com/challenges" />')
+    expect(html).toContain('<a href="/solve/pair-sum/javascript">Pair sum</a>')
+    expect(html).toContain('<a href="/solve/order-totals/csharp">Title order-totals</a>')
+    expect(html).toContain('<h2>EF Core query labs</h2>')
+  })
+
+  it('fails the build if index.html no longer has the markers it fills', () => {
+    expect(() => seoPages('<html></html>', index, packs)).toThrow(/title/)
+  })
+})
+
+describe('sitemap, robots.txt and llms.txt', () => {
+  it('lists every public page in the sitemap', () => {
+    const xml = sitemap(index)
+    expect(xml.match(/<loc>/g)).toHaveLength(4)
+    expect(xml).toContain('<loc>https://kata-cache.com/solve/order-totals/csharp</loc>')
+  })
+
+  it('keeps crawlers off the private pages and points them at the sitemap', () => {
+    expect(robots()).toContain('Disallow: /progress\n')
+    expect(robots()).toContain('Sitemap: https://kata-cache.com/sitemap.xml')
+    expect(robots()).not.toMatch(/Disallow: \/\n/)
+  })
+
+  it('summarises every challenge in llms.txt', () => {
+    const text = llmsTxt(index)
+    expect(text.startsWith('# KataCache\n\n> ')).toBe(true)
+    expect(text).toContain('- [Pair sum](https://kata-cache.com/solve/pair-sum/javascript): Summary of pair-sum. Also known as two sum. Difficulty: easy. Languages: JavaScript, C#.')
+  })
+})
