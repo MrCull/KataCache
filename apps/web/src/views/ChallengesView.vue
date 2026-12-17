@@ -768,6 +768,15 @@ kbd {
   box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-bright);
   background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--surface);
 }
+@media (min-width: 100rem) {
+  .head {
+    min-height: clamp(13.7rem, 18vw - 4.3rem, 20rem);
+  }
+  .head::before {
+    max-width: calc(100% - 20rem);
+    mask-image: linear-gradient(to right, transparent, #0009 10%, black 22%);
+  }
+}
 @media (min-width: 110rem) {
   .name {
     font-size: 1.17rem;
