@@ -480,3 +480,91 @@ export function queryContractProblem(report: QueryReport, returnsList = false): 
   if (!/^\s*SELECT\b/i.test(report.commands[0]!)) return 'Query contract: the one SQL command must be a SELECT.'
   return null
 }
+
+/** How a C# type is stored in SQLite, as EF Core's SQLite provider creates it. */
+export const SQL_TYPES: Record<string, string> = { int: 'INTEGER', long: 'INTEGER', string: 'TEXT' }
+
+/** A schema column's SQLite type, as the Data tab shows it to SQL learners. */
+export const sqlType = (column: SchemaTable['columns'][number]): string => (column.values ? 'TEXT' : SQL_TYPES[column.type]!)
+
+const sqlName = (name: string) => `"${name}"`
+
+/**
+ * The model as SQL learners meet it: the same tables and columns EF Core creates
+ * (tables named after the DbSets, columns after the properties, enums as text),
+ * and how each dataset key seeds them. Shared by the runner and `challenge:check`.
+ */
+export function sqlSetup(model: QueryModelId): { schema: string; tables: { table: string; key: string; columns: { column: string; key: string }[] }[] } {
+  const { tables } = MODELS[model].schema
+  const schema = tables
+    .map((t) => {
+      const columns = t.columns.map((c) => {
+        const type = sqlType(c)
+        const references = c.references?.split('.')
+        return `  ${sqlName(c.name)} ${type} NOT NULL${c.key === 'primary' ? ' PRIMARY KEY' : ''}${references ? ` REFERENCES ${sqlName(references[0]!)} (${sqlName(references[1]!)})` : ''}`
+      })
+      return `CREATE TABLE ${sqlName(t.set)} (\n${columns.join(',\n')}\n);`
+    })
+    .join('\n')
+  return {
+    schema,
+    tables: tables.map((t) => ({ table: t.set, key: jsonKey(t.set), columns: t.columns.map((c) => ({ column: c.name, key: jsonKey(c.name) })) })),
+  }
+}
+
+/** What the SQL worker reports for one case: every statement the learner wrote, and the columns and rows of the one that ran. */
+export type SqlLabReport = { columns: string[]; rows: unknown[][]; statements: string[] }
+
+/** True when a report came from the SQL worker rather than the C# harness. */
+export const isSqlLabReport = (v: unknown): v is Rec => isRec(v) && Object.hasOwn(v, 'statements')
+
+/** Checks the shape of what the SQL worker reported. Returns the report, or a problem. */
+export function parseSqlReport(value: unknown): SqlLabReport | string {
+  const bad = 'the SQL runner returned an unexpected shape'
+  if (!isSqlLabReport(value) || !Array.isArray(value.columns) || !Array.isArray(value.rows) || !Array.isArray(value.statements)) return bad
+  if (!value.columns.every((c) => typeof c === 'string') || !value.statements.every((s) => typeof s === 'string')) return bad
+  if (!value.rows.every((r) => Array.isArray(r) && r.length === (value.columns as unknown[]).length)) return bad
+  return { columns: value.columns as string[], rows: value.rows as unknown[][], statements: value.statements as string[] }
+}
+
+/** The SQL contract: exactly one statement, and it reads rows. Null when met, otherwise why not. */
+export function sqlContractProblem(statements: string[]): string | null {
+  if (statements.length === 0) return 'Query contract: write one SELECT. There is no SQL statement to run yet.'
+  if (statements.length > 1)
+    return `Query contract: write exactly one SQL statement, but there are ${statements.length}. Each semicolon ends a statement, so join them into one SELECT.`
+  const first = statements[0]!.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').trimStart()
+  if (!/^(SELECT|WITH)\b/i.test(first)) return 'Query contract: the statement must be a SELECT (or a WITH … SELECT).'
+  return null
+}
+
+const SQL_KIND: Record<Column['type'], string> = { int32: 'a whole number', int64: 'a whole number', string: 'text' }
+
+/**
+ * Maps the SQL rows onto the result type's columns, by position: names don't
+ * matter, so `COUNT(*)` needs no alias. Returns the rows as the judge compares
+ * them (camelCase keys), or a problem and the rows keyed by the learner's columns.
+ */
+export function sqlRows(model: QueryModelId, dto: string, report: SqlLabReport): { rows: Rec[] } | { problem: string; rows: Rec[] } {
+  const columns = MODELS[model].dtos[dto]!
+  const raw = report.rows.map((r) => Object.fromEntries(report.columns.map((c, i) => [c, r[i]])))
+  const names = (list: string[]) => list.join(', ')
+  if (report.columns.length !== columns.length) {
+    const expected = columns.map((c) => c.name)
+    return {
+      problem: `Result: expected ${columns.length} ${columns.length === 1 ? 'column' : 'columns'} (${names(expected)}), in that order, but the query returned ${report.columns.length} (${names(report.columns)}).`,
+      rows: raw,
+    }
+  }
+  for (const [i, row] of report.rows.entries()) {
+    for (const [j, c] of columns.entries()) {
+      const v = row[j]
+      const ok = c.type === 'string' ? typeof v === 'string' : c.type === 'int32' ? Number.isInteger(v) && Math.abs(v as number) <= 2 ** 31 : Number.isSafeInteger(v)
+      if (!ok)
+        return {
+          problem: `Result: row ${i + 1}, column ${j + 1} (${c.name}) should be ${SQL_KIND[c.type]}, but it is ${v === null ? 'NULL' : JSON.stringify(v)}.`,
+          rows: raw,
+        }
+    }
+  }
+  return { rows: report.rows.map((r) => Object.fromEntries(columns.map((c, j) => [key(c.name), r[j]]))) }
+}

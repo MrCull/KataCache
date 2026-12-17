@@ -2,7 +2,7 @@
 import type { Language } from '@practice/judge'
 
 defineProps<{ language: Language }>()
-const LABELS: Record<Language, string> = { csharp: 'C#', javascript: 'JS', typescript: 'TS' }
+const LABELS: Record<Language, string> = { csharp: 'C#', javascript: 'JS', sql: 'SQL', typescript: 'TS' }
 </script>
 
 <template>
@@ -27,6 +27,11 @@ const LABELS: Record<Language, string> = { csharp: 'C#', javascript: 'JS', types
 [data-l='javascript'] {
   background: #f7df1e;
   color: #1a1a1a;
+}
+[data-l='sql'] {
+  background: #0f6fa8;
+  color: #fff;
+  letter-spacing: -0.06em;
 }
 [data-l='typescript'] {
   background: #3178c6;

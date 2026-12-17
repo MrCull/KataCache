@@ -83,7 +83,7 @@ describe('catalogue', () => {
     const { wrapper } = await mountCatalogue()
     const welcome = wrapper.get('[data-testid=welcome]')
     expect(welcome.text()).toContain('Which language do you want to practise?')
-    expect(welcome.findAll('[role=radio]').map((r) => r.text())).toEqual(['JSJavaScript', 'TSTypeScript', 'C#C#'])
+    expect(welcome.findAll('[role=radio]').map((r) => r.text())).toEqual(['JSJavaScript', 'TSTypeScript', 'SQLSQL', 'C#C#'])
 
     await welcome.get('[data-lang=csharp]').trigger('click')
 

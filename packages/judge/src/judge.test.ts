@@ -134,10 +134,10 @@ describe('judgeSuite', () => {
 
 describe('starters', () => {
   it('generates idiomatic signatures for each language', () => {
-    const s = starters(meta)
+    const s = starters({ ...meta, languages: ['javascript', 'typescript', 'csharp'] })
     expect(s.typescript).toContain('export function pairSum(numbers: number[], target: number): number[]')
     expect(s.javascript).toContain('@param {number[]} numbers')
     expect(s.csharp).toContain('public int[] PairSum(int[] numbers, int target)')
-    expect(s.csharp.startsWith('using System;\n\n')).toBe(true)
+    expect(s.csharp!.startsWith('using System;\n\n')).toBe(true)
   })
 })

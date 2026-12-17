@@ -32,6 +32,7 @@ export const FUNCTION_STYLES: Record<Language, readonly StyleOption[]> = {
     { style: 'standard', label: 'method', description: 'A method with a block body: public T Name(…) { … }' },
     { style: 'arrow', label: '=> lambda', description: 'An expression-bodied method: public T Name(…) => …;' },
   ],
+  sql: [{ style: 'standard', label: 'query', description: 'One SELECT statement' }],
 }
 
 export function defaultStyle(language: Language): FunctionStyle {
@@ -50,15 +51,34 @@ export const CS_TODO = `throw new NotImplementedException(); ${TODO}`
 /** Longer C# signatures put their parameters on the next line, so the editor's default width shows them whole. No line of a starter may be longer (`challenge:check`). */
 export const CS_SIGNATURE_WIDTH = 66
 
-/** A `//` comment, wrapped at the starter width. */
-function wrapComment(text: string): string[] {
+/** A line comment (`//`, or `--` in SQL), wrapped at the starter width. */
+function wrapComment(text: string, marker = '//'): string[] {
   const lines: string[] = []
   for (const word of text.split(' ')) {
     const last = lines.at(-1)
     if (last !== undefined && `${last} ${word}`.length <= CS_SIGNATURE_WIDTH) lines[lines.length - 1] = `${last} ${word}`
-    else lines.push(`// ${word}`)
+    else lines.push(`${marker} ${word}`)
   }
   return lines
+}
+
+/**
+ * SQL starter for a query lab: one SELECT that names every result column, in
+ * order, with a blank value, so it runs as written and gives none of the query
+ * away. It reads from the table the brief names; when choosing the table is part
+ * of the exercise, it lists the tables instead and selects one blank row.
+ */
+function sqlStarter(entry: Extract<ChallengeMeta['entry'], { kind: 'query' }>): string {
+  const { model, returns, startFrom } = entry
+  const columns = queryDtoColumns(model, returns)
+  const guide = wrapComment(`Columns, in order: ${columns.map((c) => c.name).join(', ')}.`, '--')
+  if (startFrom === null) {
+    const tables = queryModel(model).schema.tables.map((t) => t.set)
+    const choices = tables.length === 1 ? tables[0]! : `${tables.slice(0, -1).join(', ')} or ${tables.at(-1)}`
+    guide.push(...wrapComment(`Choose the table to start from: ${choices}.`, '--'))
+  }
+  const select = columns.map((c, i) => `  ${c.type === 'string' ? "''" : '0'} AS ${c.name}${i < columns.length - 1 ? ',' : ''}`)
+  return `${guide.join('\n')}\nSELECT\n${select.join('\n')}${startFrom === null ? '' : `\nFROM ${startFrom}`};\n`
 }
 
 /** `public T Name(params)`, with the parameters on their own line when the signature is long. */
@@ -87,8 +107,12 @@ function csStarter(usings: string, signature: string, result: string, style: Fun
  * first run shows which tests fail rather than a compile error.
  */
 export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
+  if (language === 'sql') {
+    if (meta.entry.kind !== 'query') throw new Error('SQL is only for query labs')
+    return sqlStarter(meta.entry)
+  }
   if (meta.entry.kind === 'query') {
-    // Query labs are C# only (validateMeta enforces it), so every language gets the C# starter.
+    // Every other language gets the C# starter: a query lab offers only C# and SQL (validateMeta enforces it).
     // LINQ's IQueryable operators live in System.Linq. The placeholder is a real EF Core query
     // from the set the brief names, so the first run shows its SQL and rows. The row is an
     // object initialiser naming every field, so the learner sees how to build the result type,
@@ -152,11 +176,7 @@ export function isStarter(meta: ChallengeMeta, language: Language, source: strin
   return code === '' || FUNCTION_STYLES[language].some(({ style }) => code === starterFor(meta, language, style).trim())
 }
 
-/** Starter code in each language's default style, generated from the signature, so authors write none by default. */
-export function starters(meta: ChallengeMeta): Record<Language, string> {
-  return {
-    javascript: starterFor(meta, 'javascript'),
-    typescript: starterFor(meta, 'typescript'),
-    csharp: starterFor(meta, 'csharp'),
-  }
+/** Starter code in each declared language's default style, generated from the signature, so authors write none by default. */
+export function starters(meta: ChallengeMeta): Partial<Record<Language, string>> {
+  return Object.fromEntries(meta.languages.map((l) => [l, starterFor(meta, l)]))
 }

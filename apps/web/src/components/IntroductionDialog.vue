@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import type { Language } from '@practice/judge'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
-import { expressions, introId, startLesson } from '../workspace/introduction.ts'
+import { expressions, introId, introLanguages, startLesson, type IntroLanguage } from '../workspace/introduction.ts'
 import LanguageBadge from './LanguageBadge.vue'
 
 const props = defineProps<{ replay?: boolean }>()
-const emit = defineEmits<{ dismiss: []; choose: [Language] }>()
+const emit = defineEmits<{ dismiss: []; choose: [IntroLanguage] }>()
 const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 const title = ref<HTMLElement>()
-const selected = ref<Language>()
+const selected = ref<IntroLanguage>()
+const languages = introLanguages(LANGUAGE_ORDER)
 onMounted(() => dialog.value?.showModal())
 
-function choose(language?: Language) {
+function choose(language?: IntroLanguage) {
   selected.value = language
   if (language) emit('choose', language)
   void nextTick(() => title.value?.focus())
@@ -38,7 +38,7 @@ function begin(choice?: 0 | 1) {
       <template v-if="!selected">
         <p>Which path will you walk?</p>
         <div class="langs">
-          <button v-for="language in LANGUAGE_ORDER" :key="language" @click="choose(language)">
+          <button v-for="language in languages" :key="language" @click="choose(language)">
             <LanguageBadge :language="language" />{{ LANGUAGE_NAMES[language] }}
           </button>
         </div>

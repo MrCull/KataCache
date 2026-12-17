@@ -6,7 +6,7 @@ import ResultRows from './ResultRows.vue'
 import SchemaDiagram from './SchemaDiagram.vue'
 
 /** A query lab's model and its example datasets, so the learner can see what there is to query. */
-const props = defineProps<{ entry: QueryEntry; examples: TestCase[] }>()
+const props = defineProps<{ entry: QueryEntry; examples: TestCase[]; sql?: boolean }>()
 const picked = ref(0)
 const example = computed(() => props.examples[picked.value])
 const label = (id: string) => id.replaceAll('-', ' ')
@@ -14,7 +14,7 @@ const label = (id: string) => id.replaceAll('-', ' ')
 
 <template>
   <h2>The data</h2>
-  <SchemaDiagram :model="entry.model" :returns="entry.returns" />
+  <SchemaDiagram :model="entry.model" :returns="entry.returns" :sql="sql" />
 
   <h2>Examples</h2>
   <div v-if="examples.length > 1" class="picker" role="tablist" aria-label="Example datasets">

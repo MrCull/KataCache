@@ -1,13 +1,15 @@
 import type { Language } from '@practice/judge'
 
 export const introId = 'biggest-value'
-export const expressions: Record<Language, readonly [string, string]> = {
+/** The introduction is an algorithm challenge, so SQL (query labs only) has no lesson. */
+export type IntroLanguage = Exclude<Language, 'sql'>
+export const expressions: Record<IntroLanguage, readonly [string, string]> = {
   javascript: ['Math.min(...numbers)', 'Math.max(...numbers)'],
   typescript: ['Math.min(...numbers)', 'Math.max(...numbers)'],
   csharp: ['numbers.Min()', 'numbers.Max()'],
 }
 
-export function example(language: Language, choice: 0 | 1, plain = false) {
+export function example(language: IntroLanguage, choice: 0 | 1, plain = false) {
   const body = 'return ' + expressions[language][choice] + ';'
   if (language === 'csharp') return 'using System.Linq;\n\npublic int BiggestValue(int[] numbers)\n{\n    ' + body + '\n}'
   const signature = language === 'typescript' && !plain ? '(numbers: number[]): number' : '(numbers)'
@@ -15,11 +17,13 @@ export function example(language: Language, choice: 0 | 1, plain = false) {
 }
 
 // A single navigation can start a lesson. URLs, history and reloads never run code.
-type Lesson = { language: Language; choice?: 0 | 1; replay: boolean }
+type Lesson = { language: IntroLanguage; choice?: 0 | 1; replay: boolean }
 let pending: Lesson | undefined
 export function startLesson(lesson: Lesson) {
   pending = lesson
 }
+
+export const introLanguages = (order: readonly Language[]) => order.filter((l): l is IntroLanguage => l in expressions)
 
 export function takeLesson(id: string, language: string) {
   const lesson = pending

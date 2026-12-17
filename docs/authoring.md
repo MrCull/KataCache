@@ -41,13 +41,24 @@ Content is also reviewed against [CODING_STANDARDS.md](../CODING_STANDARDS.md#ch
 
 ## Query labs (EF Core)
 
-A query lab lives under `challenges/query-labs/<id>/`, is C# only, and has a `query` entry instead of a function signature:
+A query lab lives under `challenges/query-labs/<id>/`, is written in C# (and may add SQL, below), and has a `query` entry instead of a function signature:
 
 ```json
 "entry": { "kind": "query", "name": "highestSpenders", "model": "shop-v1", "returns": "CustomerSpend", "startFrom": null }
 ```
 
 The learner writes `public IQueryable<CustomerSpend> HighestSpenders(ShopContext db)`. `startFrom` is the `DbSet` the starter's placeholder query starts from. Name it when the brief does (`"Products"` for a page of products), so the scaffold never points at the wrong table. Use `null` when choosing the source is part of the exercise: the starter then lists the sets to choose from and throws until the learner writes the query. Models and their result types are defined, and reviewed, in `packages/judge/src/query.ts`. Each case's `args` is one dataset for the model (for `shop-v1`: `{ "customers": [{ "id", "name" }], "orders": [{ "id", "customerId", "status", "totalPence" }] }`) and `expected` is the rows in order, as objects with camelCase keys. `store-v1` adds products and order lines: `{ "customers": [{ "id", "name", "city" }], "products": [{ "id", "name", "category", "pricePence" }], "orders": [{ "id", "customerId", "status" }], "orderLines": [{ "id", "orderId", "productId", "quantity", "unitPricePence" }] }`. Datasets are checked against the model's schema (types, enum values, unique keys, foreign keys that exist), so a bad case fails `challenge:check` with its path. A case passes when EF Core's own query ran as exactly one `SELECT` and returned those rows; every case shows the learner the SQL.
+
+### SQL on a query lab
+
+A lab whose task is "return these rows" can also offer plain SQL: add `"sql"` to its `languages` (`["csharp", "sql"]`). Labs about EF Core behaviour itself, such as N+1, stay C# only. The SQL learner writes one SQLite `SELECT` against the same model, datasets and expected rows, so `cases.json` doesn't change.
+
+- Tables and columns are named as EF Core creates them: tables after the `DbSet`s (`Customers`, `OrderLines`), columns after the properties (`CustomerId`, `TotalPence`), and enums as text (`'Paid'`). The schema is generated from the model in `query.ts`, so it never drifts from the C# version.
+- Result columns are matched **by position**: names and aliases don't matter, but the count and order do. Integers must come back whole, so a query that needs `AVG` must round or cast.
+- Exactly one statement may run, and it must be a `SELECT` (or `WITH … SELECT`). The database is read-only.
+- The starter is generated: a comment naming the columns in order, then a `SELECT` of blank values from `startFrom` (or no table, with the tables listed, when `startFrom` is `null`).
+- Write `reference/solution.sql`, and the SQL learner's own wording in `problem.sql.md`, `hints.sql.md` and `explanation.sql.md`. The main files describe the EF Core task; the checker refuses a lab offering both languages without all three. Say in `problem.sql.md` that the database is SQLite and read-only, and that columns are matched by position.
+- Put SQL mistakes in `checks/wrong-*.sql` and other correct queries in `checks/accepted-*.sql`. `npm run challenge:check` runs them on sql.js, the engine the browser uses. Good mistakes to catch: `LIKE` or `lower()` where the brief asks for an exact match (`=` on text is case-sensitive in SQLite, `LIKE` isn't), a missing tie-break, and columns in the wrong order.
 
 A **list lab** adds `"returnsList": true` to the entry. The learner then writes `public List<CustomerOrderCount> OrdersPerCustomer(StoreContext db)` and may load data and loop in C#, but materialising the result must still run exactly one `SELECT`. Every command the method runs is counted, so a query inside a loop fails with the N+1 explanation. Use it only to teach mistakes that a method returning a query can't make, such as N+1 (see `orders-per-customer`); otherwise keep the `IQueryable` signature, which also catches filtering in memory.
 

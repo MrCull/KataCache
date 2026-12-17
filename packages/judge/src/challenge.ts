@@ -4,7 +4,9 @@ import { isNamespace } from './usings.ts'
 import { MIN_SIZE_RATIO, SCALING_GOALS, type Scaling } from './scaling.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
 
-export const LANGUAGES = ['csharp', 'javascript', 'typescript'] as const
+export const LANGUAGES = ['csharp', 'javascript', 'sql', 'typescript'] as const
+/** The languages a query lab may offer: EF Core in C#, or plain SQL. */
+export const QUERY_LANGUAGES: readonly Language[] = ['csharp', 'sql']
 export type Language = (typeof LANGUAGES)[number]
 export const DIFFICULTIES = ['warm-up', 'basics', 'easy', 'medium', 'hard', 'boss'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
@@ -20,9 +22,10 @@ export type Parameter = { name: string; type: string }
 /** A function over plain values: every algorithms challenge. */
 export type FunctionEntry = { kind: 'function'; name: string; parameters: Parameter[]; returns: string }
 /**
- * An EF Core query lab (C# only): the learner's method takes the model's
- * DbContext and returns `IQueryable<returns>`, where `returns` is one of the
- * model's DTOs. Each case's single argument is a dataset to seed. See query.ts.
+ * A query lab. In C#, the learner's method takes the model's DbContext and
+ * returns `IQueryable<returns>`, where `returns` is one of the model's DTOs.
+ * In SQL, the learner writes one SELECT whose columns are that DTO's, in order.
+ * Each case's single argument is a dataset to seed. See query.ts.
  */
 export type QueryEntry = {
   kind: 'query'
@@ -140,6 +143,8 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
   } else c.add('$.languages', 'must be an array')
 
   const entry = value.entry
+  if (Array.isArray(value.languages) && value.languages.includes('sql') && !(isRec(entry) && entry.kind === 'query'))
+    c.add('$.languages', 'may list sql only for a query lab')
   if (isRec(entry) && entry.kind === 'query') {
     c.keys('$.entry', entry, ['kind', 'name', 'model', 'returns', 'startFrom'], ['returnsList'])
     if (entry.returnsList !== undefined && entry.returnsList !== true) c.add('$.entry.returnsList', 'must be true, or left out')
@@ -152,8 +157,8 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
       if (entry.startFrom !== null && !sets.includes(entry.startFrom as string))
         c.add('$.entry.startFrom', `must be one of ${sets.join(', ')}, or null when choosing the source is part of the exercise`)
     }
-    if (Array.isArray(value.languages) && (value.languages.length !== 1 || value.languages[0] !== 'csharp'))
-      c.add('$.languages', 'must be ["csharp"] for a query lab')
+    if (Array.isArray(value.languages) && !value.languages.every((l) => QUERY_LANGUAGES.includes(l as Language)))
+      c.add('$.languages', `may only list ${QUERY_LANGUAGES.join(' and ')} for a query lab`)
     if (value.track !== 'query-labs') c.add('$.track', 'must be "query-labs" for a query lab')
   } else if (isRec(entry) && entry.kind === 'class') {
     for (const p of validateClassEntry(entry)) c.add(p.path, p.message)

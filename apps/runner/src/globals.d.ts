@@ -5,3 +5,8 @@ declare module '@jitl/quickjs-wasmfile-release-sync/wasm?url' {
   const url: string
   export default url
 }
+
+declare module 'sql.js/dist/sql-wasm-browser.wasm?url' {
+  const url: string
+  export default url
+}
