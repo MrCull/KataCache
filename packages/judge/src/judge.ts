@@ -66,7 +66,7 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
         const sql = lab.commands
         const shape = checkRows(meta.entry.model, meta.entry.returns, rows)
         if (shape) return { ...base, ...shared, verdict: 'invalid-output', actual: rows, sql, detail: shape }
-        const contract = queryContractProblem(lab)
+        const contract = queryContractProblem(lab, meta.entry.returnsList === true)
         if (contract) return { ...base, ...shared, verdict: 'wrong-answer', actual: rows, sql, detail: contract }
         const ok = deepEqual(tc.expected, rows)
         return ok

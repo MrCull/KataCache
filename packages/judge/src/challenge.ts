@@ -34,6 +34,12 @@ export type QueryEntry = {
    * when choosing it is part of the exercise: the starter then lists the sets to choose from.
    */
   startFrom: string | null
+  /**
+   * A list lab: the method returns `List<returns>` and may load data itself, but
+   * must still run one SQL command. It teaches the N+1 problem, which a method
+   * that must return a query can't show (docs/brief/05-query-labs.md).
+   */
+  returnsList?: true
 }
 
 export type ChallengeMeta = {
@@ -135,7 +141,8 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
 
   const entry = value.entry
   if (isRec(entry) && entry.kind === 'query') {
-    c.keys('$.entry', entry, ['kind', 'name', 'model', 'returns', 'startFrom'])
+    c.keys('$.entry', entry, ['kind', 'name', 'model', 'returns', 'startFrom'], ['returnsList'])
+    if (entry.returnsList !== undefined && entry.returnsList !== true) c.add('$.entry.returnsList', 'must be true, or left out')
     c.string('$.entry.name', entry.name, { max: 64, pattern: IDENT })
     if (c.oneOf('$.entry.model', entry.model, QUERY_MODELS)) {
       const model = queryModel(entry.model)

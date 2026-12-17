@@ -1,0 +1,10 @@
+# 17 December 2026: an N+1 lab
+
+N+1 is the most common reason an EF Core app crawls: one query loads N rows, then a loop runs one more query for each. The query labs can't teach it, because their methods must return an `IQueryable`, and one returned query can't contain a loop (the brief, 05-query-labs, asks for a separate materialising harness for exactly this). The owner agreed to one lab, where extra queries fail and the queries that ran are shown.
+
+- **A list lab is a query lab with `"returnsList": true`.** The learner's method returns `List<Dto>` and can run any C#. The harness already counts every command from the moment it calls the learner's method, so it needed only to accept an `IEnumerable` and report `list` as the provider when the result isn't a query. Existing labs are unchanged: a method that returns a query still reports EF Core's provider, and returning a list from an `IQueryable` lab still fails the Query contract.
+- **The rule is the same as every lab: exactly one `SELECT`.** A list lab skips only the provider check. With more than one command, its message adds "A query inside a loop runs once for every row: that's the N+1 problem." Other labs don't add it, because two commands there are more likely a split query than a loop.
+- **The first lab is Orders per customer** (`store-v1`, a new `CustomerOrderCount` DTO): every customer with their order count, including 0. The statement shows a colleague's N+1 version that gets the right rows, so the learner sees why it fails and can check with View SQL. `Include` then counting in C# is accepted: it's one query, though it loads more rows than the projection.
+- **No "rows fetched vs returned" check.** It was considered for catching filtering in C#, but `Include` of a collection legitimately fetches more rows than it returns, so it would wrongly fail good code.
+
+Trade-off: a list lab can filter in memory after one broad query and still pass, which an `IQueryable` lab would catch. So list labs are only for lessons a query can't show.

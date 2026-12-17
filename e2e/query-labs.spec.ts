@@ -48,6 +48,23 @@ test.describe('EF Core query labs', () => {
     await expect(tie.getByTestId('dataset')).not.toHaveAttribute('open')
   })
 
+  test('the N+1 lab fails a query per customer, shows every command, then passes one query', async ({ page }) => {
+    test.setTimeout(4 * 60_000)
+    const lab = 'challenges/query-labs/orders-per-customer'
+    await page.goto('/solve/orders-per-customer/csharp')
+    await expect.poll(() => editorText(page)).toContain('public List<CustomerOrderCount> OrdersPerCustomer(')
+    await setCode(page, readFileSync(`${lab}/checks/wrong-n-plus-one.cs`, 'utf8'))
+    await page.getByTestId('run-tests').click()
+    await expect(page.getByTestId('run-summary')).toContainText('Passed 1 of 11', { timeout: 90_000 })
+    const small = page.getByTestId('case-small-store')
+    await expect(small.locator('pre.detail')).toContainText("but 7 ran. A query inside a loop runs once for every row: that's the N+1 problem.")
+    await expect(small.getByTestId('sql').locator('summary')).toHaveText('SQL (7 commands)')
+
+    await setCode(page, readFileSync(`${lab}/reference/solution.cs`, 'utf8'))
+    await page.getByTestId('run-tests').click()
+    await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 90_000 })
+  })
+
   test('loading the orders first fails the Query contract even though the rows are right', async ({ page }) => {
     test.setTimeout(3 * 60_000)
     await page.goto('/solve/highest-spending-customers/csharp')
