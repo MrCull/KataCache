@@ -3,7 +3,7 @@
 - **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions/` overrides it**: read it before changing scope, hosting, security headers or language order.
 - **Adding or editing a challenge:** `docs/authoring.md`.
 - **Reviewing a PR:** `CODING_STANDARDS.md` (judgement calls the checks can't make).
-- **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run challenge:check:csharp`, `npm run build:dotnet`, `npm run build`, then `npm run e2e`. CI runs the same checks in parallel jobs (`checks`, one `e2e` job per browser, for now Chromium only, `csharp`); the required `test` check passes only when `checks` and every `e2e` job pass.
+- **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run challenge:check:csharp`, `npm run build:dotnet`, `npm run build`, then `npm run e2e`. CI runs the same checks in parallel jobs (`checks`, one `e2e` job per browser, for now Chromium only, `csharp`); the required `test` check passes only when `checks`, every `e2e` job and `csharp` pass. On main they are skipped when the PR already passed them on the same tree (`docs/decisions/2026-12-17-main-skips-tested-trees.md`).
 - **Merging:** the owner merges nothing by hand. When you open a PR, review its diff against `CODING_STANDARDS.md` and fix what you find, then turn on squash auto-merge, so it merges once the required checks pass. Turn auto-merge on only for PRs you opened.
 
 ## Gotchas
