@@ -34,9 +34,9 @@ function begin(choice?: 0 | 1) {
     <div v-if="!selected" class="art"></div>
     <div class="words" :class="{ lesson: selected }">
       <div v-if="selected" class="top"><button @click="choose()">← Back</button>{{ LANGUAGE_NAMES[selected] }}</div>
-      <h2 id="intro-title" ref="title" tabindex="-1">{{ selected ? 'Biggest value' : 'Welcome, challenger.' }}</h2>
+      <h2 id="intro-title" ref="title" tabindex="-1">{{ selected ? 'Biggest value' : 'Welcome, new apprentice.' }}</h2>
       <template v-if="!selected">
-        <p>Choose your language.</p>
+        <p>Which path will you walk?</p>
         <div class="langs">
           <button v-for="language in LANGUAGE_ORDER" :key="language" @click="choose(language)">
             <LanguageBadge :language="language" />{{ LANGUAGE_NAMES[language] }}
@@ -53,7 +53,7 @@ function begin(choice?: 0 | 1) {
       </template>
       <footer>
         <button v-if="selected" @click="begin()">Write my own</button>
-        <button @click="emit('dismiss')">Skip introduction</button>
+        <button @click="emit('dismiss')">I know the way.</button>
       </footer>
     </div>
   </dialog>
@@ -61,12 +61,11 @@ function begin(choice?: 0 | 1) {
 
 <style scoped>
 .art {
-  height: clamp(110px, 32vw, 164px);
-  background: url('../charcoal-journey.webp') 67% center / cover;
-  filter: saturate(.62) contrast(.9) brightness(1.03);
-  mask-image: linear-gradient(black 74%, #000c 85%, transparent);
+  height: clamp(118px, 34vw, 182px);
+  background: url('../sensei.webp') center / cover;
+  mask-image: linear-gradient(black 82%, #000c 91%, transparent);
 }
-[data-theme='dark'] .art { filter: brightness(.66) hue-rotate(22deg); }
+[data-theme='dark'] .art { filter: brightness(.8); }
 .words { padding: 12px clamp(14px, 4vw, 32px) 22px; }
 h2 { font: normal clamp(26px, 7vw, 38px)/1.14 Georgia, serif; letter-spacing: -.03em; margin: 6px 0 9px; outline: none; }
 p { color: var(--muted); margin: 0 0 22px; }

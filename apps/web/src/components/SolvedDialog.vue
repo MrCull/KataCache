@@ -45,7 +45,10 @@ async function dismiss() {
         <h2 id="win-title">Challenge solved!</h2>
         {{ title }} · {{ total }} of {{ total }} tests passed
         <slot />
-        <button @click="dismiss">Back to code</button>
+        <footer>
+          <button @click="dismiss">Back to code</button>
+          <RouterLink to="/challenges">All challenges</RouterLink>
+        </footer>
       </div>
       <button class="close" aria-label="Close" @click="dismiss">×</button>
     </div>
@@ -76,7 +79,10 @@ dialog.journey::backdrop { transition: opacity .44s; }
 .caption { padding: 12px clamp(16px, 4vw, 30px) 20px; color: var(--muted); font-size: .94rem; }
 h2 { font: normal clamp(28px, 8vw, 39px)/1.15 Georgia, serif; letter-spacing: -.03em; margin: 0 0 6px; color: var(--text); }
 .caption :deep(.actions) { margin: 24px 0 15px; font-size: 1.06rem; }
-button { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; background: none; border: none; }
+footer { display: flex; justify-content: center; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+footer :is(a, button) { padding: .65rem 0; font: inherit; font-weight: 550; }
+footer :is(a, button):hover { color: var(--accent); }
+button, footer a { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; background: none; border: none; }
 .close { position: absolute; top: 12px; right: 12px; background: #fffef5ed; color: #183d3a; text-decoration: none; font-size: 22px; border-radius: 50%; width: 36px; height: 36px; padding: 0; }
 .festival { position: absolute; inset: -32px -12px; pointer-events: none; overflow: visible; }
 .firework { position: absolute; left: 4%; top: 10%; --delay: 0s; }

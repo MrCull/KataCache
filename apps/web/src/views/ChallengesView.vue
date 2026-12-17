@@ -53,9 +53,10 @@ const practising = ref<Language>('javascript')
 const view = ref<View>('list')
 /** Prompt for a language until a choice is saved. */
 const introduction = ref(false)
-function dismiss() {
+async function dismiss() {
+  // Finish saving before returning to the catalogue, even on an immediate reload.
+  await setSetting('introSeen', true).catch(() => undefined)
   introduction.value = false
-  void setSetting('introSeen', true)
 }
 const firstVisit = ref(true)
 const groupsEl = ref<HTMLElement>()
@@ -342,7 +343,7 @@ onMounted(async () => {
 .head::before {
   inset: 0 0 0 auto;
   height: 100%;
-  aspect-ratio: 1536 / 335;
+  aspect-ratio: 2172 / 470;
   max-width: min(100% - 20rem, 78.75rem);
   background: url('../charcoal-journey.webp') right center / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);

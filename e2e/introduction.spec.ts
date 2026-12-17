@@ -3,14 +3,15 @@ import { expect, test } from './fixtures.ts'
 
 test('skip sticks until a full reset', async ({ page }) => {
   await page.goto('/challenges')
-  await page.getByRole('button', { name: 'Skip introduction' }).click()
+  await page.getByRole('button', { name: 'I know the way.' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
   await expect(page.getByTestId('catalogue')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto('/progress')
   page.once('dialog', dialog => dialog.accept())
   await page.getByTestId('reset-progress').click()
-  await expect(page.getByRole('dialog')).toContainText('Welcome, challenger.')
+  await expect(page.getByRole('dialog')).toContainText('Welcome, new apprentice.')
 })
 
 for (const language of ['JavaScript', 'TypeScript', 'C#']) {
@@ -20,13 +21,21 @@ for (const language of ['JavaScript', 'TypeScript', 'C#']) {
     await page.setViewportSize(language === 'TypeScript' ? { width: 390, height: 844 } : { width: 1440, height: 860 })
     await page.goto('/challenges')
     const dialog = page.getByRole('dialog')
-    await expect(dialog).toContainText('Welcome, challenger.')
+    await expect(dialog).toContainText('Welcome, new apprentice.')
+    await expect(dialog).toContainText('Which path will you walk?')
     await dialog.getByRole('button', { name: language, exact: true }).click()
     await dialog.getByRole('button', { name: /max/i }).click()
     await expect(dialog).toContainText('10 of 10 tests passed', { timeout: 60000 })
-    await expect(dialog.getByRole('link')).toHaveCount(2)
-    await expect(dialog.getByRole('link').first()).toContainText('Reverse a string')
-    await expect(dialog.getByRole('link').last()).toContainText('Balanced brackets')
+    await expect(dialog.getByRole('link', { name: /Continue · Warm-up/ })).toContainText('Reverse a string')
+    await expect(dialog.getByRole('link', { name: /Skip Basics → Easy/ })).toContainText('Balanced brackets')
+    const catalogue = dialog.getByRole('link', { name: 'All challenges' })
+    await expect(catalogue).toHaveAttribute('href', '/challenges')
+    if (language === 'TypeScript') {
+      await catalogue.click()
+      await expect(page).toHaveURL(/\/challenges$/)
+      await expect(dialog).toHaveCount(0)
+      return
+    }
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(page.getByTestId('completion')).toBeInViewport()

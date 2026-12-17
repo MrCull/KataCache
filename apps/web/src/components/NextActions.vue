@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { Language } from '@practice/judge'
+import { computed } from 'vue'
+import { DIFFICULTIES, type Difficulty, type Language } from '@practice/judge'
 import type { IndexEntry, TopicMatch } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
 
 /** What to do after solving: the next challenge (or the path's next step), other languages, and the reference. */
-defineProps<{
+const props = defineProps<{
   alternative?: IndexEntry | null
   primaryOnly?: boolean
   languageName: string
@@ -19,6 +20,21 @@ defineProps<{
   otherLanguages: readonly Language[]
 }>()
 defineEmits<{ compare: [] }>()
+
+function level(difficulty: Difficulty) {
+  return difficulty[0]!.toUpperCase() + difficulty.slice(1)
+}
+
+// A second suggestion can wrap back to easier work when a level is complete.
+const alternativeLabel = computed(() => {
+  if (!props.next || !props.alternative) return ''
+  const from = DIFFICULTIES.indexOf(props.next.difficulty)
+  const to = DIFFICULTIES.indexOf(props.alternative.difficulty)
+  const target = level(props.alternative.difficulty)
+  if (to === from + 2) return `Skip ${level(DIFFICULTIES[from + 1]!)} → ${target}`
+  if (to > from) return `Skip ahead to ${target}`
+  return `Another option · ${target}`
+})
 </script>
 
 <template>
@@ -31,19 +47,20 @@ defineEmits<{ compare: [] }>()
       <RouterLink :to="catalogueLink" class="button" :data-testid="primaryOnly ? undefined : 'next-challenge'">Back to challenges</RouterLink>
     </template>
     <RouterLink v-else-if="next" :to="`/solve/${next.id}/${language}`" class="button primary" :data-testid="primaryOnly ? undefined : 'next-challenge'">
-      <small>{{ next.difficulty.replace('-', ' ') }}</small>{{ next.title }} <span>→</span>
+      <small>Continue · {{ level(next.difficulty) }}</small>{{ next.title }} <span>→</span>
     </RouterLink>
     <template v-else>
       <span>That was the last challenge in {{ languageName }}.</span>
       <RouterLink :to="catalogueLink" class="button" :data-testid="primaryOnly ? undefined : 'next-challenge'">Back to challenges</RouterLink>
     </template>
     <RouterLink v-if="!path && alternative" :to="`/solve/${alternative.id}/${language}`" class="button">
-      <small>{{ alternative.difficulty.replace('-', ' ') }}</small>{{ alternative.title }} <span>→</span>
+      <small>{{ alternativeLabel }}</small>{{ alternative.title }} <span>→</span>
     </RouterLink>
   </div>
   <div v-if="!primaryOnly" class="secondary">
     <slot name="review" />
     <button type="button" data-testid="compare-reference" @click="$emit('compare')">Compare solutions</button>
+    <RouterLink v-if="next && !path" to="/challenges">All challenges</RouterLink>
     <details v-if="related || otherLanguages.length || $slots.default">
       <summary>More</summary>
       <slot />
@@ -79,7 +96,7 @@ defineEmits<{ compare: [] }>()
 }
 .button:hover { box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
 .primary { background: var(--accent); color: var(--surface); }
-small { display: block; text-transform: capitalize; font-weight: 450; margin-bottom: 3px; }
+small { display: block; font-weight: 500; margin-bottom: 3px; }
 span { float: right; }
 .secondary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; font-size: .85rem; }
 button, summary, :slotted(button) { color: var(--accent); border: none; background: none; padding: .3rem 0; cursor: pointer; font: inherit; }
