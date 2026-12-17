@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import type { RunStageMessage } from '@practice/contracts'
-import { bannedMessage, csharpHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { bannedMessage, csharpHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, sqlSetup, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
@@ -18,7 +18,7 @@ export type RunState =
   | { kind: 'cancelled' }
   | { kind: 'failed'; message: string }
 
-export type RunLanguage = 'javascript' | 'typescript' | 'csharp'
+export type RunLanguage = 'javascript' | 'typescript' | 'csharp' | 'sql'
 
 type Recorded = { best: number; completion: Completion | null }
 
@@ -104,8 +104,12 @@ export function useRun() {
 
     state.value = { kind: 'compiling' }
     // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
-    let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp'>
-    if (opts.language === 'csharp') {
+    // SQL goes as written, with the lab's model to seed each case's database.
+    let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp' | 'sql'>
+    if (opts.language === 'sql') {
+      if (pack.meta.entry.kind !== 'query') throw new Error('SQL runs only on query labs')
+      program = { language: 'sql', source, sql: sqlSetup(pack.meta.entry.model) }
+    } else if (opts.language === 'csharp') {
       const banned = findBannedUse(source, pack.meta.bannedNamespaces ?? [])
       if (banned) return compileError([{ line: banned.line, column: banned.column, message: bannedMessage(banned.namespace) }])
       const wrapped = csharpSolution(source)

@@ -6,7 +6,7 @@ import { theme } from '../theme.ts'
 const props = defineProps<{
   modelUri: string
   wrapLines: boolean
-  language: 'csharp' | 'javascript' | 'typescript'
+  language: 'csharp' | 'javascript' | 'sql' | 'typescript'
   value: string
   declarations: string
   bannedNamespaces: readonly string[]

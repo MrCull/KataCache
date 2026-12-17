@@ -18,7 +18,7 @@ describe('execute requests', () => {
     expect(parseExecuteOrCancel(request)).toEqual(request)
   })
   it.each([
-    ['unknown language', { language: 'python' }],
+    ['unknown language', { language: 'cobol' }],
     ['bad entry name', { entry: 'f()' }],
     ['no cases', { cases: [] }],
     ['duplicate case ids', { cases: [{ caseId: 'a', args: [] }, { caseId: 'a', args: [] }] }],
@@ -49,6 +49,37 @@ describe('C# requests', () => {
     expect(parseExecuteOrCancel(ef)).toEqual(ef)
     expect(parseExecuteOrCancel({ ...cs, csharp: { ...cs.csharp, efCore: false } })).toBeNull()
     expect(parseExecuteOrCancel({ ...cs, csharp: { ...cs.csharp, efCore: 'yes' } })).toBeNull()
+  })
+})
+
+describe('SQL requests', () => {
+  const sql = {
+    ...request,
+    language: 'sql',
+    source: 'SELECT Id FROM Customers',
+    entry: 'customersInLondon',
+    cases: [{ caseId: 'a', args: [{ customers: [{ id: 1 }] }] }],
+    codecs: { params: ['json'], returns: 'json' },
+    sql: { schema: 'CREATE TABLE "Customers" ("Id" INTEGER NOT NULL PRIMARY KEY);', tables: [{ table: 'Customers', key: 'customers', columns: [{ column: 'Id', key: 'id' }] }] },
+  }
+  it('accepts a SQL request with its model', () => {
+    expect(parseExecuteOrCancel(sql)).toEqual(sql)
+  })
+  it('requires the model for SQL and forbids it for other languages', () => {
+    const { sql: _model, ...noModel } = sql
+    expect(parseExecuteOrCancel(noModel)).toBeNull()
+    expect(parseExecuteOrCancel({ ...request, sql: sql.sql })).toBeNull()
+  })
+  it.each([
+    ['a quoted table name', { tables: [{ ...sql.sql.tables[0], table: 'Customers"; DROP' }] }],
+    ['no tables', { tables: [] }],
+    ['a table with no columns', { tables: [{ ...sql.sql.tables[0], columns: [] }] }],
+    ['an unknown field', { ...sql.sql, seed: 'x' }],
+  ])('rejects a model with %s', (_label, patch) => {
+    expect(parseExecuteOrCancel({ ...sql, sql: { ...sql.sql, ...patch } })).toBeNull()
+  })
+  it('takes exactly one dataset per case', () => {
+    expect(parseExecuteOrCancel({ ...sql, cases: [{ caseId: 'a', args: [{}, {}] }], codecs: { params: ['json', 'json'], returns: 'json' } })).toBeNull()
   })
 })
 

@@ -16,7 +16,12 @@ export const EXEC_LIMITS = {
   maxJsonDepth: 32,
 } as const
 
-export type ExecLanguage = 'javascript' | 'csharp'
+export type ExecLanguage = 'javascript' | 'csharp' | 'sql'
+const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'sql']
+const isLanguage = (v: unknown): v is ExecLanguage => EXEC_LANGUAGES.includes(v as ExecLanguage)
+
+/** How a query lab's dataset (camelCase keys) seeds a table's columns. */
+export type SqlTableSeed = { table: string; key: string; columns: { column: string; key: string }[] }
 
 /** How a value crosses into the learner's code: plain JSON, or decoded into list/tree nodes. */
 export type WireCodec = 'json' | 'list' | 'tree'
@@ -27,7 +32,7 @@ export type ExecuteRequest = {
   protocolVersion: number
   runId: string
   language: ExecLanguage
-  /** JavaScript: a plain module (TS is checked and emitted by the app first). C#: solution.cs, already wrapped. */
+  /** JavaScript: a plain module (TS is checked and emitted by the app first). C#: solution.cs, already wrapped. SQL: the learner's query. */
   source: string
   entry: string
   cases: { caseId: string; args: unknown[] }[]
@@ -40,6 +45,8 @@ export type ExecuteRequest = {
    * `efCore` also compiles against EF Core and SQLite, for query labs; those references load on first use.
    */
   csharp?: { harness: string; lineOffset: number; efCore?: true }
+  /** SQL only: the query lab model's `CREATE TABLE` statements, and how each case's dataset seeds them, in order. */
+  sql?: { schema: string; tables: SqlTableSeed[] }
 }
 
 export type CompileDiagnostic = { line: number; column: number; message: string }
@@ -117,9 +124,9 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     return { kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   }
   if (value.kind !== 'execute') return null
-  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'classEntry', 'csharp'])) return null
-  const { runId, language, source, entry, cases, limits, codecs, classEntry, csharp } = value
-  if (!isId(runId) || (language !== 'javascript' && language !== 'csharp') || !isIdent(entry)) return null
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'classEntry', 'csharp', 'sql'])) return null
+  const { runId, language, source, entry, cases, limits, codecs, classEntry, csharp, sql } = value
+  if (!isId(runId) || !isLanguage(language) || !isIdent(entry)) return null
   if (typeof source !== 'string' || utf8(source) > EXEC_LIMITS.maxSourceBytes) return null
   if (!Array.isArray(cases) || cases.length === 0 || cases.length > EXEC_LIMITS.maxCases) return null
   const ids = new Set<string>()
@@ -154,6 +161,11 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     if (csharp.efCore !== undefined && csharp.efCore !== true) return null
     cs = { harness: csharp.harness, lineOffset: csharp.lineOffset, ...(csharp.efCore ? { efCore: true as const } : {}) }
   } else if (csharp !== undefined) return null
+  let seed: ExecuteRequest['sql']
+  if (language === 'sql') {
+    seed = parseSqlSeed(sql) ?? undefined
+    if (!seed || params.length !== 1) return null
+  } else if (sql !== undefined) return null
   return {
     kind: 'execute',
     protocolVersion: PROTOCOL_VERSION,
@@ -166,7 +178,29 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     codecs: { params: params as WireCodec[], returns: codecs.returns as WireCodec },
     ...(instance ? { classEntry: instance } : {}),
     ...(cs ? { csharp: cs } : {}),
+    ...(seed ? { sql: seed } : {}),
   }
+}
+
+const isName = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(v)
+
+function parseSqlSeed(value: unknown): ExecuteRequest['sql'] | null {
+  if (!isRec(value) || !hasOnly(value, ['schema', 'tables'])) return null
+  if (typeof value.schema !== 'string' || utf8(value.schema) > EXEC_LIMITS.maxSourceBytes) return null
+  const tables = value.tables
+  if (!Array.isArray(tables) || tables.length === 0 || tables.length > 32) return null
+  const parsed: SqlTableSeed[] = []
+  for (const t of tables) {
+    if (!isRec(t) || !hasOnly(t, ['table', 'key', 'columns']) || !isName(t.table) || !isName(t.key)) return null
+    if (!Array.isArray(t.columns) || t.columns.length === 0 || t.columns.length > 64) return null
+    const columns: SqlTableSeed['columns'] = []
+    for (const c of t.columns) {
+      if (!isRec(c) || !hasOnly(c, ['column', 'key']) || !isName(c.column) || !isName(c.key)) return null
+      columns.push({ column: c.column, key: c.key })
+    }
+    parsed.push({ table: t.table, key: t.key, columns })
+  }
+  return { schema: value.schema, tables: parsed }
 }
 
 const OUTCOMES: CaseOutcomeKind[] = ['returned', 'threw', 'timeout', 'memory', 'not-run']

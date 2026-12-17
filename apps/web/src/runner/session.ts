@@ -74,7 +74,7 @@ export function startRun(
   connection: RunnerConnection,
   request: {
     runId: string
-    language: 'javascript' | 'csharp'
+    language: ExecuteRequest['language']
     source: string
     entry: string
     cases: { caseId: string; args: unknown[] }[]
@@ -83,6 +83,8 @@ export function startRun(
     classEntry?: NonNullable<ExecuteRequest['classEntry']>
     /** C# only: the generated harness, the wrapper's line offset, and whether it needs EF Core. */
     csharp?: NonNullable<ExecuteRequest['csharp']>
+    /** SQL only: the query lab's model, to seed each case's database. */
+    sql?: NonNullable<ExecuteRequest['sql']>
   },
   onCase: (m: CaseResultMessage) => void,
   onStage?: (stage: RunStageMessage['stage']) => void,

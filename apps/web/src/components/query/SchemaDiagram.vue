@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { queryDtoColumns, queryModel, type QueryModelId } from '@practice/judge'
+import { SQL_TYPES, queryDtoColumns, queryModel, sqlType, type QueryModelId } from '@practice/judge'
 
 /**
  * The model as a diagram: one card per DbSet with its columns (keys marked) and
  * navigations, a line for each foreign key (1 at the key, a crow's foot at the
  * many end), and the result type the learner's query returns.
  */
-const props = defineProps<{ model: QueryModelId; returns: string }>()
+/** `sql`: show the tables as SQL learners query them (table names and SQLite types, no navigations). */
+const props = defineProps<{ model: QueryModelId; returns: string; sql?: boolean }>()
 
 const model = computed(() => queryModel(props.model))
 const dto = computed(() => queryDtoColumns(props.model, props.returns))
@@ -83,8 +84,8 @@ const refLabel = (references: string | undefined) => (references ? `→ ${refere
       </svg>
       <section v-for="t in model.schema.tables" :key="t.set" class="table" :aria-label="`Table ${t.set}`">
         <header>
-          <code class="set">db.{{ t.set }}</code>
-          <span class="entity">{{ t.entity }}</span>
+          <code class="set">{{ sql ? t.set : `db.${t.set}` }}</code>
+          <span v-if="!sql" class="entity">{{ t.entity }}</span>
         </header>
         <ul>
           <li v-for="c in t.columns" :key="c.name" :data-column="`${t.set}.${c.name}`">
@@ -92,10 +93,10 @@ const refLabel = (references: string | undefined) => (references ? `→ ${refere
               {{ c.key === 'primary' ? 'PK' : c.key === 'foreign' ? 'FK' : '' }}
             </span>
             <code class="name">{{ c.name }}</code>
-            <code class="type">{{ c.type }}</code>
+            <code class="type">{{ sql ? sqlType(c) : c.type }}</code>
             <span v-if="c.values" class="values">{{ c.values.join(' · ') }}</span>
           </li>
-          <li v-for="n in t.navigations" :key="n.name" class="nav" :title="`Navigation property: follow it in a query, e.g. ${t.entity.toLowerCase()}.${n.name}`">
+          <li v-for="n in sql ? [] : t.navigations" :key="n.name" class="nav" :title="`Navigation property: follow it in a query, e.g. ${t.entity.toLowerCase()}.${n.name}`">
             <span class="key">↪</span>
             <code class="name">{{ n.name }}</code>
             <code class="type">{{ n.type }}</code>
@@ -109,7 +110,11 @@ const refLabel = (references: string | undefined) => (references ? `→ ${refere
         <code>{{ r.from.set }}.{{ r.from.column }} = {{ r.to.set }}.{{ r.to.column }}</code>.
       </span>
     </figcaption>
-    <p class="returns">
+    <p v-if="sql" class="returns">
+      Your query returns these columns, in this order:
+      <code v-for="c in dto" :key="c.name" class="field">{{ c.name }} {{ SQL_TYPES[c.type] }}</code>
+    </p>
+    <p v-else class="returns">
       Your method returns <code>IQueryable&lt;{{ returns }}&gt;</code>:
       <code v-for="c in dto" :key="c.name" class="field">{{ c.type }} {{ c.name }}</code>
     </p>

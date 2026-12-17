@@ -13,7 +13,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import MarkdownIt from 'markdown-it'
 import type { Plugin } from 'vite'
-import type { ChallengePack, ContentIndex, IndexEntry } from '../packages/content/src/format.ts'
+import { textFor, type ChallengePack, type ContentIndex, type IndexEntry } from '../packages/content/src/format.ts'
 import type { Language } from '../packages/judge/src/challenge.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../apps/web/src/content/languages.ts'
 import { siteName } from '../apps/web/src/site.ts'
@@ -122,8 +122,8 @@ function challengePage(template: string, entry: IndexEntry, pack: ChallengePack,
   const description = challengeDescription(entry, language)
   const others = languagesOf(entry).filter((l) => l !== language)
   const body = `<main id="main"><nav aria-label="Breadcrumb"><a href="/challenges">Challenges</a></nav><article>`
-    + md.render(pack.problem)
-    + `<h2>Starter code</h2><pre><code>${escapeHtml(pack.starters[language])}</code></pre>`
+    + md.render(textFor(pack, language).problem)
+    + `<h2>Starter code</h2><pre><code>${escapeHtml(pack.starters[language] ?? '')}</code></pre>`
     + `<p>${escapeHtml(entry.difficulty.replace('-', ' '))} · ${escapeHtml(LANGUAGE_NAMES[language])}`
     + `${entry.topics.length ? ` · ${entry.topics.map((t) => escapeHtml(t.replaceAll('-', ' '))).join(', ')}` : ''}</p>`
     + (others.length ? `<p>Also in ${others.map((l) => `<a href="${solvePath(entry.id, l)}">${LANGUAGE_NAMES[l]}</a>`).join(', ')}</p>` : '')

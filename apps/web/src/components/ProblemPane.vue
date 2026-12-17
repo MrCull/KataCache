@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import type { Language } from '@practice/judge'
+import { textFor } from '@practice/content'
 import type { ChallengePack } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
 import MarkdownBlock from './MarkdownBlock.vue'
@@ -32,7 +33,9 @@ const tabEls = ref<HTMLButtonElement[]>([])
 
 const examples = computed(() => props.pack.cases.filter((c) => c.group === 'example'))
 /** The page already has the title as its h1; drop a duplicate leading "# Title" from the statement. */
-const statement = computed(() => props.pack.problem.replace(/^#\s+.*\n+/, ''))
+// A query lab's SQL version has its own wording, so nothing tells a SQL learner to call LINQ methods.
+const text = computed(() => textFor(props.pack, props.language))
+const statement = computed(() => text.value.problem.replace(/^#\s+.*\n+/, ''))
 const reference = computed(() => props.pack.references?.[props.language] ?? null)
 
 function select(next: Tab, focus = false) {
@@ -91,7 +94,7 @@ defineExpose({
         <path v-else-if="t.id === 'hints'" d="M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9ZM10 22h4" />
         <path v-else d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14" />
       </svg>
-      {{ t.label }}<template v-if="t.id === 'hints' && hintsShown"><span class="count" aria-hidden="true">{{ hintsShown }}/{{ pack.hints.length }}</span><span class="visually-hidden">, {{ hintsShown }} of {{ pack.hints.length }} revealed</span></template>
+      {{ t.label }}<template v-if="t.id === 'hints' && hintsShown"><span class="count" aria-hidden="true">{{ hintsShown }}/{{ text.hints.length }}</span><span class="visually-hidden">, {{ hintsShown }} of {{ text.hints.length }} revealed</span></template>
     </button>
   </div>
 
@@ -123,15 +126,15 @@ defineExpose({
   </div>
 
   <div v-if="pack.meta.entry.kind === 'query'" v-show="tab === 'data'" id="ppanel-data" role="tabpanel" aria-labelledby="ptab-data" class="panel">
-    <QueryData :entry="pack.meta.entry" :examples="examples" />
+    <QueryData :entry="pack.meta.entry" :examples="examples" :sql="language === 'sql'" />
   </div>
 
   <div v-show="tab === 'hints'" id="ppanel-hints" role="tabpanel" aria-labelledby="ptab-hints" class="panel">
     <p class="note">Hints come one at a time, gentlest first. Using one adds a "Hint used" tag to this solve. It never changes your score.</p>
     <ol v-if="hintsShown" class="hints" data-testid="hints">
-      <li v-for="h in pack.hints.slice(0, hintsShown)" :key="h"><MarkdownBlock :source="h" /></li>
+      <li v-for="h in text.hints.slice(0, hintsShown)" :key="h"><MarkdownBlock :source="h" /></li>
     </ol>
-    <button v-if="hintsShown < pack.hints.length" type="button" data-testid="next-hint" @click="nextHint">
+    <button v-if="hintsShown < text.hints.length" type="button" data-testid="next-hint" @click="nextHint">
       {{ hintsShown ? 'Show the next hint' : 'Show a hint' }}
     </button>
     <p v-else class="note">That's every hint. The Solutions tab has the full approach.</p>
@@ -162,7 +165,7 @@ defineExpose({
       <ReferenceCode v-if="reference" :source="reference" :language="language" :wrap="wrapLines !== false" :highlight="!!editorReady" />
       <p v-else class="note">There's no reference in {{ LANGUAGE_NAMES[language] }} yet.</p>
       <h2>How it works</h2>
-      <MarkdownBlock :source="pack.explanation" />
+      <MarkdownBlock :source="text.explanation" />
     </template>
   </div>
 </template>

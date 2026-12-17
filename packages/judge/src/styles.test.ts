@@ -4,6 +4,7 @@ import { FUNCTION_STYLES, isStarter, starterFor, starters } from './starters.ts'
 import { convertStyle, detectStyle } from './styles.ts'
 
 const meta = {
+  languages: ['javascript', 'typescript', 'csharp'],
   entry: {
     kind: 'function',
     name: 'pairSum',

@@ -1,6 +1,9 @@
 import type { Language } from '@practice/judge'
 
-export const LANGUAGE_NAMES: Record<Language, string> = { csharp: 'C#', javascript: 'JavaScript', typescript: 'TypeScript' }
+export const LANGUAGE_NAMES: Record<Language, string> = { csharp: 'C#', javascript: 'JavaScript', sql: 'SQL', typescript: 'TypeScript' }
 
-/** JavaScript first for newcomers (docs/decisions/2026-12-14-javascript-default.md). */
-export const LANGUAGE_ORDER: readonly Language[] = ['javascript', 'typescript', 'csharp']
+/**
+ * JavaScript first for newcomers (docs/decisions/2026-12-14-javascript-default.md). SQL comes before
+ * C#, so a query lab opens in SQL for a new visitor (docs/decisions/2026-12-17-sql-python-java.md).
+ */
+export const LANGUAGE_ORDER: readonly Language[] = ['javascript', 'typescript', 'sql', 'csharp']
