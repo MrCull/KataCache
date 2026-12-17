@@ -21,6 +21,10 @@ const CACHE_ROUTES = [
   { route: '/content/index.json', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/index.html', headers: { 'Cache-Control': 'no-cache' } },
+  // The static pages for crawlers (scripts/seo-pages.ts) name hashed assets too.
+  { route: '/challenges', headers: { 'Cache-Control': 'no-cache' } },
+  { route: '/challenges/*', headers: { 'Cache-Control': 'no-cache' } },
+  { route: '/solve/*', headers: { 'Cache-Control': 'no-cache' } },
 ]
 
 /** Cloudflare Web Analytics: the beacon script and where it reports. App only, never the runner. */

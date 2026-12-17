@@ -5,7 +5,7 @@
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SOURCES = ['apps/web/src', 'apps/web/index.html', 'apps/runner/src', 'apps/runner/index.html', 'packages', 'challenges', 'scripts/swa-config.ts']
+const SOURCES = ['apps/web/src', 'apps/web/index.html', 'apps/runner/src', 'apps/runner/index.html', 'packages', 'challenges', 'scripts/swa-config.ts', 'scripts/seo-pages.ts']
 const BUILDS = ['apps/web/dist/index.html', 'apps/runner/dist/index.html', 'apps/web/public/content/index.json']
 
 function newest(path: string): number {

@@ -21,3 +21,16 @@ test('every page loads cleanly and shows its heading', async ({ page }) => {
     await expect(page.getByTestId('build-version'), path).toBeVisible()
   }
 })
+
+test.describe('without JavaScript, as most AI crawlers see it', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('a challenge page has its own title, canonical URL and problem statement', async ({ page }) => {
+    await page.goto('/solve/pair-sum/csharp')
+    await expect(page).toHaveTitle('Pair sum (two sum) in C# | KataCache')
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://kata-cache.com/solve/pair-sum/csharp')
+    await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
+    await page.getByRole('link', { name: 'Challenges' }).click()
+    await expect(page.getByRole('link', { name: 'Pair sum', exact: true })).toBeVisible()
+  })
+})

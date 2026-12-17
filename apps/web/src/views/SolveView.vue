@@ -32,6 +32,7 @@ import { runStatus } from '../workspace/runStatus.ts'
 import { runProgress } from '../workspace/runProgress.ts'
 import { runner } from '../runner/session.ts'
 import { track } from '../analytics.ts'
+import { challengeTitle } from '../seo.ts'
 
 const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
@@ -177,6 +178,7 @@ async function open() {
     }
     loadedDraft(loadedCode)
     load.value = { kind: 'ready', entry, pack: loaded, language: lang }
+    if (loaded.meta.languages.includes(lang)) document.title = challengeTitle(entry, lang)
     clock.restart()
     if (runnable.value) {
       void setSetting('preferredLanguage', props.language)
