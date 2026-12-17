@@ -212,6 +212,8 @@ public class OrderTotal { public int OrderId { get; set; } public string Custome
 public class CategoryBestSeller { public string Category { get; set; } = ""; public string ProductName { get; set; } = ""; public int UnitsSold { get; set; } }
 public class CustomerReportRow { public int CustomerId { get; set; } public string Name { get; set; } = ""; public int PaidOrders { get; set; } public long SpentPence { get; set; } public long LargestOrderPence { get; set; } }
 
+public class CustomerOrderCount { public int Id { get; set; } public string Name { get; set; } = ""; public int Orders { get; set; } }
+
 public class StoreContext(DbContextOptions<StoreContext> options) : DbContext(options)
 {
     public DbSet<Customer> Customers => Set<Customer>();
@@ -266,6 +268,11 @@ public class StoreContext(DbContextOptions<StoreContext> options) : DbContext(op
         { name: 'PaidOrders', type: 'int32' },
         { name: 'SpentPence', type: 'int64' },
         { name: 'LargestOrderPence', type: 'int64' },
+      ],
+      CustomerOrderCount: [
+        { name: 'Id', type: 'int32' },
+        { name: 'Name', type: 'string' },
+        { name: 'Orders', type: 'int32' },
       ],
     },
   },
@@ -414,7 +421,8 @@ public static class __QueryLab
         ${seedSource(m)}
     }
 
-    public static string Run(JsonElement data, Func<${m.context}, IQueryable<${dto}>> solve)
+    // IEnumerable, so list labs (whose methods return a List) share this; a query's provider tells the two apart.
+    public static string Run(JsonElement data, Func<${m.context}, IEnumerable<${dto}>> solve)
     {
         using var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
@@ -439,7 +447,8 @@ public static class __QueryLab
         capture.On = false;
         var commands = new JsonArray();
         foreach (var c in capture.Commands) commands.Add(c);
-        return new JsonObject { ["rows"] = rows, ["provider"] = query.Provider.GetType().FullName, ["commands"] = commands }.ToJsonString();
+        var provider = query is IQueryable q ? q.Provider.GetType().FullName : "list";
+        return new JsonObject { ["rows"] = rows, ["provider"] = provider, ["commands"] = commands }.ToJsonString();
     }
 }`
 }
@@ -457,14 +466,17 @@ export function parseQueryReport(value: unknown): QueryReport | string {
 }
 
 /**
- * The Query contract check: null when the learner returned EF Core's own query
- * and materialising it ran exactly one SELECT, otherwise why not.
+ * The Query contract check: null when materialising the result ran exactly one
+ * SELECT and, for a query lab, the learner returned EF Core's own query;
+ * otherwise why not. A list lab (`returnsList`) returns a List, so it may load
+ * data itself, but still in one command: that's how it catches N+1.
  */
-export function queryContractProblem(report: QueryReport): string | null {
-  if (report.provider !== EF_PROVIDER)
+export function queryContractProblem(report: QueryReport, returnsList = false): string | null {
+  if (!returnsList && report.provider !== EF_PROVIDER)
     return 'Query contract: the method must return the EF Core query itself. This one runs in memory, so something such as ToList() or AsEnumerable() loaded the data before the query was finished.'
-  if (report.commands.length !== 1)
-    return `Query contract: expected exactly one SQL command, but ${report.commands.length === 0 ? 'none ran' : `${report.commands.length} ran`}.`
+  if (report.commands.length > 1)
+    return `Query contract: expected exactly one SQL command, but ${report.commands.length} ran.${returnsList ? " A query inside a loop runs once for every row: that's the N+1 problem." : ''}`
+  if (report.commands.length === 0) return 'Query contract: expected exactly one SQL command, but none ran.'
   if (!/^\s*SELECT\b/i.test(report.commands[0]!)) return 'Query contract: the one SQL command must be a SELECT.'
   return null
 }
