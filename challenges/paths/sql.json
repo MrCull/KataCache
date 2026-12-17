@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "sql",
+  "title": "SQL queries",
+  "summary": "Write the SQL you'd write at work, on one shop database, in plain SQLite. Five steps, ending in a report that has to survive ties and customers who never ordered.",
+  "language": "sql",
+  "steps": [
+    { "skill": "Filter and sort", "challenge": "customers-in-london" },
+    { "skill": "Page through results", "challenge": "second-page-of-products" },
+    { "skill": "Join", "challenge": "paid-order-lines" },
+    { "skill": "Group and aggregate", "challenge": "revenue-by-category" },
+    { "skill": "Build a report", "challenge": "customer-spending-report" }
+  ]
+}

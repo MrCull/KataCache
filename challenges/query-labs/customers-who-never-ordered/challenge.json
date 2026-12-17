@@ -17,7 +17,8 @@
   ],
   "icon": "user-x",
   "languages": [
-    "csharp"
+    "csharp",
+    "sql"
   ],
   "entry": {
     "kind": "query",

@@ -1,0 +1,9 @@
+WITH sales AS (
+  SELECT p.Category, p.Name, SUM(l.Quantity) AS Units
+  FROM Products AS p
+  JOIN OrderLines AS l ON l.ProductId = p.Id
+  GROUP BY p.Id, p.Category, p.Name
+), ranked AS (
+  SELECT Category, Name, Units, ROW_NUMBER() OVER (PARTITION BY Category ORDER BY Units DESC, Name) AS Place FROM sales
+)
+SELECT Category, Name, Units FROM ranked WHERE Place = 1 ORDER BY Units DESC, Category DESC;
