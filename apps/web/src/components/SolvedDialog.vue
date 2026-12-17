@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import SunriseGate from './SunriseGate.vue'
 
 const props = defineProps<{ panel: HTMLElement | undefined; title: string; total: number; milestone: boolean }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const dialog = ref<HTMLDialogElement>()
+const summit = ref<HTMLImageElement>()
 const closing = ref(false)
 
 onMounted(() => dialog.value?.showModal())
@@ -23,7 +23,7 @@ async function dismiss() {
       const y = to.top - from.top + (to.height - from.height) / 2
       const transform = `translate(${x}px,${y}px) scale(${Math.min(.9, to.width / from.width)})`
       // Collapse the illustration as the actions settle into the results pane.
-      const art = el.querySelector('svg')
+      const art = summit.value
       art?.animate([{ height: art.getBoundingClientRect().height + 'px' }, { height: '0px', opacity: 0 }],
         { duration: 380, easing: 'ease-in-out', fill: 'forwards' })
       await el.animate([{ opacity: 1 }, { opacity: .9, offset: .56 }, { transform, opacity: 0 }], {
@@ -40,7 +40,7 @@ async function dismiss() {
 <template>
   <dialog ref="dialog" class="journey" :class="{ closing }" aria-labelledby="win-title" @cancel.prevent="dismiss">
     <div class="scene">
-      <SunriseGate />
+      <img ref="summit" class="summit" src="../summit.webp" width="1260" height="420" alt="The apprentice reaches the summit of Mount Fuji at sunrise." />
       <div class="caption">
         <h2 id="win-title">Challenge solved!</h2>
         {{ title }} · {{ total }} of {{ total }} tests passed
@@ -76,6 +76,11 @@ dialog.journey::backdrop { transition: opacity .44s; }
   max-height: 94dvh; background: #fffcf6;
 }
 [data-theme='dark'] .scene { background: var(--surface); }
+.summit {
+  display: block; width: 100%; height: auto; object-fit: cover;
+  mask-image: linear-gradient(black 82%, transparent);
+}
+[data-theme='dark'] .summit { filter: brightness(.8); }
 .caption { padding: 12px clamp(16px, 4vw, 30px) 20px; color: var(--muted); font-size: .94rem; }
 h2 { font: normal clamp(28px, 8vw, 39px)/1.15 Georgia, serif; letter-spacing: -.03em; margin: 0 0 6px; color: var(--text); }
 .caption :deep(.actions) { margin: 24px 0 15px; font-size: 1.06rem; }

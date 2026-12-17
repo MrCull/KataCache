@@ -26,6 +26,7 @@ for (const language of ['JavaScript', 'TypeScript', 'C#']) {
     await dialog.getByRole('button', { name: language, exact: true }).click()
     await dialog.getByRole('button', { name: /max/i }).click()
     await expect(dialog).toContainText('10 of 10 tests passed', { timeout: 60000 })
+    await expect(dialog.getByRole('img', { name: /summit of Mount Fuji/ })).toHaveJSProperty('naturalWidth', 1260)
     await expect(dialog.getByRole('link', { name: /Continue · Warm-up/ })).toContainText('Reverse a string')
     await expect(dialog.getByRole('link', { name: /Skip Basics → Easy/ })).toContainText('Balanced brackets')
     const catalogue = dialog.getByRole('link', { name: 'All challenges' })
