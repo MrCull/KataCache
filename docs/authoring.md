@@ -98,6 +98,7 @@ A case may make up to 20,000 calls, but keep the whole `cases.json` well under 2
 - Markdown must not contain raw HTML.
 - Every reference solution must pass every case. The generated starter must compile and must *not* pass every case. Each `checks/wrong-*.js` or `checks/wrong-*.cs` must fail at least one case, and each `checks/accepted-*.js` or `checks/accepted-*.cs` (another correct approach, such as the natural recursive one) must pass every case.
 - No list or tree in a case may be longer or deeper than 1,000 (the recursion budget).
+- With `scaling` in challenge.json, the references and each `checks/accepted-*.js` must not get the scaling note, and there must be at least one `checks/slow-*.js` (correct but too slow) that does. See Scaling note below.
 - `provenance` is `original`, or `adapted` with an `https://` source and notes. The licence must be MIT or CC-BY-4.0. Never copy text, examples or tests from interview sites.
 
 ## Engine limits to design around
@@ -125,3 +126,18 @@ npm run content:build                    # what the web app loads (also part of 
 JavaScript and TypeScript references run on QuickJS, the same engine learners' code runs on in the browser. TypeScript is strictly type-checked first. C# references and C# checks run with `npm run challenge:check:csharp`, which needs the .NET SDK.
 
 For large or structured cases, generate the JSON with the helpers in `packages/content/src/cases.ts`: `encodeTree`, `chainTree`, `fullTree`, and `seededInts` for reproducible random data. Don't hand-write a 1,000-node tree.
+
+## Scaling note
+
+When the statement asks for a complexity ("Aim for O(n) time"), you can opt in to the scaling note: JavaScript and TypeScript runs then tell the learner when their work grows clearly faster than the goal (see `docs/decisions/2026-12-17-scaling-note.md`). It never changes the score. Add to challenge.json:
+
+```json
+"scaling": { "goal": "n", "small": { "case": "growth-250-random", "n": 250 }, "large": { "case": "growth-2000-random", "n": 2000 } }
+```
+
+- `goal` is `log n`, `n`, `n log n` or `n^2`.
+- `small` and `large` name two `submit` cases with the same kind of input, and `n` is each one's input size. `large.n` must be at least 4 times `small.n`. 8 times is better.
+- Make the input adversarial, so the slow approach does all its work: Next warmer day uses temperatures that never get warmer, so scanning ahead never stops early.
+- Size the large case so a slow solution makes about 2 million loop iterations (200 steps): too few and the note stays silent, too many and the slow solution may time out. Put both cases before the challenge's biggest cases, so a slow solution reaches them before the time limit.
+- Add a `checks/slow-<name>.js`: a correct but too slow solution. `npm run challenge:check` shows how much its work grew, and fails if it doesn't get the note.
+- The note can't see work done inside built-ins (`includes`, `slice`, spread), so don't write a slow check that hides its loop there.

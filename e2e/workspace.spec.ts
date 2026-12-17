@@ -262,3 +262,18 @@ test('a run’s verdict sits beside Run tests and Results share the window with 
   await expect(columns).toHaveAttribute('aria-valuenow', '47')
   await expect(page.getByRole('button', { name: 'Wrap lines' })).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('a correct but O(n²) solution gets the scaling note, and the reference does not', async ({ page }) => {
+  const slow = readFileSync('challenges/algorithms/next-warmer-day/checks/slow-scan-ahead.js', 'utf8')
+  const fast = readFileSync('challenges/algorithms/next-warmer-day/reference/solution.js', 'utf8')
+  await page.goto('/solve/next-warmer-day/javascript')
+  await setCode(page, slow)
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('case-growth-2000-never-warmer')).toContainText('Passed', { timeout: 30_000 })
+  await expect(page.getByTestId('scaling-note')).toContainText('which is how n² grows. The goal is O(n)')
+
+  await setCode(page, fast)
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Score 100')
+  await expect(page.getByTestId('scaling-note')).toHaveCount(0)
+})

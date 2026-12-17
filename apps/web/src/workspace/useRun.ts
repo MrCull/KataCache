@@ -138,7 +138,7 @@ export function useRun() {
       (m) => {
         if (!current()) return
         const { caseId, outcome, stdout, durationMs } = m
-        if (outcome === 'returned') reports.push({ caseId, outcome, value: m.value, stdout, durationMs })
+        if (outcome === 'returned') reports.push({ caseId, outcome, value: m.value, stdout, durationMs, ...(m.steps === undefined ? {} : { steps: m.steps }) })
         else if (outcome === 'threw') reports.push({ caseId, outcome, error: m.error ?? '', stdout, durationMs })
         else reports.push({ caseId, outcome, stdout, durationMs })
         state.value = { kind: 'running', done: reports.length, total: cases.length }

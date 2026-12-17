@@ -60,6 +60,8 @@ export type CaseResultMessage = {
   error?: string
   stdout: string
   durationMs: number
+  /** Only for `returned`, from the JavaScript runner: how much work the call did (see STEP_SIZE in js-exec). */
+  steps?: number
 }
 
 /** Informational only. Only case results are used to grade a run. */
@@ -87,6 +89,8 @@ const isCount = (v: unknown, max: number): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max
 const isDuration = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 3_600_000
 const hasOnly = (v: Rec, allowed: string[]) => Object.keys(v).every((k) => allowed.includes(k))
+/** Far more steps than any run could take before its time limit. */
+const MAX_STEPS = 1_000_000_000
 const utf8 = (s: string) => new TextEncoder().encode(s).length
 
 /** Plain JSON data only (what JSON.parse could produce), bounded in depth. */
@@ -199,7 +203,7 @@ export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStag
       if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'reason'])) return null
       return FAILURES.includes(value.reason as RunFailure) ? { kind: 'runFailed', ...base, reason: value.reason as RunFailure } : null
     case 'caseResult': {
-      if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'caseId', 'outcome', 'value', 'error', 'stdout', 'durationMs']))
+      if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'caseId', 'outcome', 'value', 'error', 'stdout', 'durationMs', 'steps']))
         return null
       const { caseId, outcome, stdout, durationMs } = value
       if (!isId(caseId) || !OUTCOMES.includes(outcome as CaseOutcomeKind)) return null
@@ -215,6 +219,10 @@ export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStag
         if (typeof value.error !== 'string' || value.error.length > EXEC_LIMITS.maxErrorChars + 1) return null
         message.error = value.error
       } else if (Object.hasOwn(value, 'error')) return null
+      if (Object.hasOwn(value, 'steps')) {
+        if (outcome !== 'returned' || !isCount(value.steps, MAX_STEPS)) return null
+        message.steps = value.steps
+      }
       return message
     }
     default:
