@@ -64,7 +64,7 @@ jobs:
       - run: npm test
       - run: npm run challenge:check
 
-  # One job per browser (each runner has 2 Playwright workers). Chromium only for now;
+  # Two shards per browser (each runner has 2 Playwright workers). Chromium only for now;
   # Firefox and WebKit come back before launch (issue 56, docs/decisions/2026-12-14-chromium-only-ci.md).
   e2e:
     needs: already-tested
@@ -75,6 +75,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,13 +99,13 @@ jobs:
         run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f || true
       # Downloads the browser only on a cache miss; the system packages it needs are always installed.
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npx playwright test --project=${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
         env:
           REQUIRE_CSHARP: '1'
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-results-${{ matrix.browser }}
+          name: playwright-results-${{ matrix.browser }}-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
 
