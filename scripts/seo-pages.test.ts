@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { ChallengePack, ContentIndex, IndexEntry } from '../packages/content/src/format.ts'
 import { llmsTxt, robots, seoPages, sitemap } from './seo-pages.ts'
@@ -22,7 +23,29 @@ describe('static pages for crawlers', () => {
     expect(pages.map((p) => p.path)).toEqual([
       '/index.html', '/challenges/index.html',
       '/solve/pair-sum/javascript/index.html', '/solve/pair-sum/csharp/index.html', '/solve/order-totals/csharp/index.html',
+      '/progress/index.html', '/licences/index.html', '/diagnostics/index.html', '/404.html',
     ])
+  })
+
+  it('writes a page for every route the app has, since unknown URLs are 404s', () => {
+    const router = readFileSync(new URL('../apps/web/src/router.ts', import.meta.url), 'utf8')
+    const routes = [...router.matchAll(/path: '([^']+)'/g)].map((m) => m[1] ?? '').filter((r) => !r.includes(':'))
+    for (const route of routes) expect(pages.map((p) => p.path), route).toContain(route === '/' ? '/index.html' : `${route}/index.html`)
+  })
+
+  it('gives the app-only pages their title and no canonical URL or text to index', () => {
+    const html = page('/progress/index.html')
+    expect(html).toContain('<title>Your progress | KataCache</title>')
+    expect(html).toContain('<div id="app"></div>')
+    expect(html).not.toContain('canonical')
+  })
+
+  it('writes a not-found page that the app takes over', () => {
+    const html = page('/404.html')
+    expect(html).toContain('<title>Page not found | KataCache</title>')
+    expect(html).toContain('<h1>Page not found</h1>')
+    expect(html).toContain('src="/assets/main.js"')
+    expect(html).not.toContain('canonical')
   })
 
   it('gives each challenge page its own title, description, canonical URL and social card', () => {

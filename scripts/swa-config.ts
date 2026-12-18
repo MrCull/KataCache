@@ -25,6 +25,10 @@ const CACHE_ROUTES = [
   { route: '/challenges', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/challenges/*', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/solve/*', headers: { 'Cache-Control': 'no-cache' } },
+  { route: '/progress', headers: { 'Cache-Control': 'no-cache' } },
+  { route: '/licences', headers: { 'Cache-Control': 'no-cache' } },
+  { route: '/diagnostics', headers: { 'Cache-Control': 'no-cache' } },
+  { route: '/404.html', headers: { 'Cache-Control': 'no-cache' } },
 ]
 
 /** Cloudflare Web Analytics: the beacon script and where it reports. App only, never the runner. */
@@ -71,10 +75,10 @@ export function webConfig(opts: { runnerOrigin: string; analytics?: boolean; goo
     "frame-ancestors 'none'",
   ].join('; ')
   return {
-    navigationFallback: {
-      rewrite: '/index.html',
-      exclude: ['/assets/*', '/content/*', '/dotnet/*', '/*.{ico,png,svg,txt,json,webmanifest,js,css,wasm,map}'],
-    },
+    // No SPA fallback: every route the app has is a file (scripts/seo-pages.ts),
+    // so any other URL is a real 404, which search engines need to see. The
+    // 404 page is the app, so the router still shows its not-found page.
+    responseOverrides: { '404': { rewrite: '/404.html', statusCode: 404 } },
     routes: CACHE_ROUTES,
     globalHeaders: {
       ...COMMON_HEADERS,

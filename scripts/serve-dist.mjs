@@ -2,7 +2,8 @@
 /**
  * Tiny static server that emulates the parts of Azure Static Web Apps we rely
  * on: `globalHeaders`, per-route `headers`, `navigationFallback` (with
- * `exclude`) and `mimeTypes`, all read from the built staticwebapp.config.json.
+ * `exclude`), a `responseOverrides` rewrite for 404 and `mimeTypes`, all read
+ * from the built staticwebapp.config.json.
  * Used by Playwright so tests exercise the exact headers we deploy.
  *
  * Usage: node scripts/serve-dist.mjs --root apps/web/dist --port 5173 [--host localhost]
@@ -104,6 +105,12 @@ const server = createServer(async (req, res) => {
   if (!file && fallback && !excludes.some((re) => re.test(path))) {
     file = await fileAt(fallback.rewrite)
     headerPath = fallback.rewrite
+  }
+  const notFound = config.responseOverrides?.['404']
+  if (!file && notFound?.rewrite) {
+    file = await fileAt(notFound.rewrite)
+    headerPath = notFound.rewrite
+    status = notFound.statusCode ?? 404
   }
   if (!file) {
     status = 404

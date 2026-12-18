@@ -7,21 +7,43 @@ import { expect, test } from './fixtures.ts'
  * or a page that fails to load from static hosting.
  */
 const pages = [
+  { path: '/', heading: 'Challenges' },
   { path: '/challenges', heading: 'Challenges' },
   { path: '/solve/pair-sum/javascript', heading: 'Pair sum' },
   { path: '/solve/highest-spending-customers/csharp', heading: 'Highest spending customers' },
   { path: '/progress', heading: 'Your progress' },
   { path: '/licences', heading: 'Open-source licences' },
-  { path: '/nope/at/all', heading: 'Page not found' },
+  { path: '/diagnostics', heading: 'Diagnostics' },
 ]
 
-test('every page loads cleanly and shows its heading', async ({ page }) => {
+test('every page loads cleanly with a 200 and shows its heading', async ({ page }) => {
   for (const { path, heading } of pages) {
-    await page.goto(path)
-    if (path === '/challenges') await page.getByRole('button', { name: 'I know the way.' }).click()
+    expect((await page.goto(path))?.status(), path).toBe(200)
+    if (path === '/') await page.getByRole('button', { name: 'I know the way.' }).click()
     await expect(page.getByRole('heading', { name: heading, level: 1 }), path).toBeVisible()
     await expect(page.getByTestId('build-version'), path).toBeVisible()
   }
+})
+
+test.describe('unknown addresses', () => {
+  // The browser logs the page's own 404 as a console error. Only that one is allowed.
+  test.use({ allowConsoleErrors: true })
+
+  test('are real 404s, so search engines drop them, and still show the app', async ({ page }) => {
+    const problems: string[] = []
+    page.on('console', (m) => {
+      if (m.type() !== 'error') return
+      const ownStatus = m.text().includes('status of 404') && m.location().url === page.url()
+      if (!ownStatus) problems.push(m.text())
+    })
+    page.on('pageerror', (e) => problems.push(e.message))
+    for (const [path, heading] of [['/nope/at/all', 'Page not found'], ['/solve/no-such-challenge/javascript', 'Challenge not found']] as const) {
+      expect((await page.goto(path))?.status(), path).toBe(404)
+      await expect(page.getByRole('heading', { name: heading, level: 1 }), path).toBeVisible()
+      await expect(page.getByTestId('build-version'), path).toBeVisible()
+    }
+    expect(problems).toEqual([])
+  })
 })
 
 test.describe('without JavaScript, as most AI crawlers see it', () => {

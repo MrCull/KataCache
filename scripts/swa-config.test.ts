@@ -15,12 +15,17 @@ describe('generated Static Web Apps config', () => {
     expect(csp).toContain('frame-ancestors https://*.azurestaticapps.net')
   })
 
-  it('app frames only the runner and has an SPA fallback that excludes assets', () => {
+  it('app frames only the runner', () => {
     const config = webConfig({ runnerOrigin: 'https://happy-sea-123.5.azurestaticapps.net' })
     expect(config.globalHeaders['Content-Security-Policy']).toContain(
       'frame-src https://happy-sea-123.5.azurestaticapps.net',
     )
-    expect(config.navigationFallback.exclude).toContain('/assets/*')
+  })
+
+  it('app answers unknown URLs with its not-found page and a 404, not the app with a 200', () => {
+    const config = webConfig({ runnerOrigin: 'https://run.kata-cache.com' })
+    expect(config).not.toHaveProperty('navigationFallback')
+    expect(config.responseOverrides['404']).toEqual({ rewrite: '/404.html', statusCode: 404 })
   })
 
   it('app allows nothing from Cloudflare unless analytics is on', () => {
