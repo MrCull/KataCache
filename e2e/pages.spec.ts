@@ -11,6 +11,7 @@ const pages = [
   { path: '/solve/pair-sum/javascript', heading: 'Pair sum' },
   { path: '/solve/highest-spending-customers/csharp', heading: 'Highest spending customers' },
   { path: '/progress', heading: 'Your progress' },
+  { path: '/licences', heading: 'Open-source licences' },
   { path: '/nope/at/all', heading: 'Page not found' },
 ]
 
