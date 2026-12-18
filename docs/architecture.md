@@ -33,9 +33,9 @@ Both are static sites; nothing runs on a server. The runner is on another origin
 
 | Folder | What |
 |---|---|
-| `views/` | One component per route (`router.ts`). `SolveView` is the workspace. |
+| `views/` | One component per route (`router.ts`). `SolveView` is the workspace; its title row is `components/SolveHeader.vue`. |
 | `components/` | Pieces of the views. `query/` is the query-lab data views. |
-| `workspace/` | The workspace's logic without UI: `useRun` (the run state machine: compile, send to the runner, grade, save), `useDraft` (autosave), run status text, the tutorial, function style |
+| `workspace/` | The workspace's logic without UI: `useRun` (the run state machine: compile, send to the runner, grade, save), `useDraft` (autosave), `useLayout` (saved splits and line wrap), `useElapsed`, run status text, the tutorial, function style |
 | `runner/` | Starting the runner iframe and talking to it (`session.ts`, `connection.ts`) |
 | `editor/` | Monaco (`CodeEditor`), the phone editor (`PlainEditor`), C# language features |
 | `content/` | Fetching the content packs, languages, topics, guided paths |
