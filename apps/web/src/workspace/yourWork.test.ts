@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { entry } from '../test/harness.ts'
 import type { Attempt, Draft, Progress } from '../storage/db.ts'
-import { scoredBest, workLabel, yourWork } from './yourWork.ts'
+import { bestLabel, bestTitle, scoredBest, workLabel, yourWork } from './yourWork.ts'
 
 const progress = (challengeId: string, language: Progress['language'], best: number, revision = 1): Progress => ({
   challengeId, revision, language, best, latest: best, bestAttemptId: 'a', firstPassId: best === 100 ? 'a' : null, submittedCount: 1,
@@ -70,6 +70,16 @@ describe('yourWork', () => {
     expect(work.resume).toBeNull()
   })
 
+  it("labels a partial best by the tests still failing, counting the best run's attempt", () => {
+    const best = { ...progress('a', 'javascript', 20), bestAttemptId: 'a-2026-12-01T00:00:00Z' }
+    const work = yourWork(entries, [best], [], [
+      attempt('a', 'javascript', '2026-12-02T00:00:00Z', { score: 0, passed: 0, total: 5 }),
+      attempt('a', 'javascript', '2026-12-01T00:00:00Z', { score: 20, passed: 1, total: 5 }),
+    ])
+    expect(work.inProgress[0]!.bestRun).toEqual({ passed: 1, total: 5 })
+    expect(workLabel(work.inProgress[0]!)).toBe('4 of 5 tests failing')
+  })
+
   it('skips challenges that are gone or have a new revision', () => {
     const work = yourWork(entries, [progress('gone', 'javascript', 100), progress('c', 'javascript', 100)], [draft('c', 'javascript', '2026-12-01T00:00:00Z')], [])
     expect(work.solved).toEqual([])
@@ -83,5 +93,19 @@ describe('scoredBest', () => {
     expect(scoredBest(progress('a', 'javascript', 0), [attempt('a', 'javascript', 't', { outcome: 'compile-error' })])).toBeNull()
     expect(scoredBest(progress('a', 'javascript', 0), [attempt('a', 'javascript', 't')])).toBe(0)
     expect(scoredBest(progress('a', 'javascript', 60), [])).toBe(60)
+  })
+})
+
+describe('bestLabel', () => {
+  it('says how many tests still fail, including ones the run never reached', () => {
+    expect(bestLabel(20, { passed: 1, total: 5 })).toBe('4 of 5 tests failing')
+    expect(bestLabel(0, { passed: 0, total: 1 })).toBe('1 of 1 test failing')
+    expect(bestTitle(20, { passed: 1, total: 5 })).toBe('Your best run passed 1 of 5 tests')
+  })
+
+  it('says Solved at 100, and falls back to the percentage without the counts', () => {
+    expect(bestLabel(100, { passed: 5, total: 5 })).toBe('✓ Solved')
+    expect(bestLabel(40, null)).toBe('40% of tests passed')
+    expect(bestTitle(40)).toBe('Your best run passed 40% of the tests')
   })
 })

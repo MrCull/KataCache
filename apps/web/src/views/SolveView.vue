@@ -26,7 +26,7 @@ import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
 import { shownTopics, topicLabel } from '../content/topics.ts'
 import { refreshResume, rememberOpened } from '../shell/lastOpened.ts'
-import { bestLabel, bestTitle, scoredBest } from '../workspace/yourWork.ts'
+import { bestLabel, bestRunOf, bestTitle, scoredBest, type BestRun } from '../workspace/yourWork.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
@@ -51,6 +51,8 @@ type Load =
 const load = shallowRef<Load>({ kind: 'loading' })
 /** Best score of a run that reached the tests: compile errors don't count (docs/decisions/2026-12-16-resume-state.md). */
 const best = ref<number | null>(null)
+/** The tests the best run passed, out of how many, for the label. */
+const bestRun = ref<BestRun | null>(null)
 /** The newest saved run of this challenge and language, as it was when the page opened. */
 const lastAttempt = shallowRef<Attempt | null>(null)
 /** Narrow screens show one pane at a time. */
@@ -143,7 +145,7 @@ const exampleIds = computed(() => pack.value?.cases.filter((c) => c.group === 'e
 /** This exact code has already been tested and saved: running it again would only repeat the attempt. */
 const unchanged = computed(() => savedSource.value === source.value)
 /** Before this visit's first run, Results summarise the last saved one. */
-const lastRun = computed(() => (lastAttempt.value ? { attempt: lastAttempt.value, best: best.value, changed: lastAttempt.value.source !== source.value } : null))
+const lastRun = computed(() => (lastAttempt.value ? { attempt: lastAttempt.value, best: best.value, bestRun: bestRun.value, changed: lastAttempt.value.source !== source.value } : null))
 const modelUri = computed(() =>
   pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/${replay.value ? 'practice' : 'solution'}.${EXTENSIONS[language.value] ?? 'js'}` : '',
 )
@@ -168,6 +170,7 @@ async function open() {
   lastAttempt.value = null
   editorReady.value = false
   best.value = null
+  bestRun.value = null
   try {
     const entry = await findEntry(id)
     if (opening !== request) return
@@ -194,6 +197,7 @@ async function open() {
       // Older builds saved the starter on any keystroke: that isn't work in progress.
       if (!replay.value && draft && draft.source.trim() !== '' && isStarter(loaded.meta, lang, draft.source)) void deleteDraft(key).then(refreshResume)
       best.value = replay.value ? null : scoredBest(progress, attempts)
+      bestRun.value = best.value === null ? null : bestRunOf(progress, attempts)
       lastAttempt.value = replay.value ? null : attempts[0] ?? null
     }
     loadedDraft(loadedCode)
@@ -307,9 +311,10 @@ function go() {
     replay: replay.value,
     effort: { activeMs: scored ? clock.take() : 0, runs: 0, automatic },
     scored,
-    onRecorded: (b, scoredRun) => {
+    onRecorded: (b, scoredRun, newBest) => {
       if (current !== load.value) return
       if (scoredRun) best.value = b
+      if (scoredRun && newBest) bestRun.value = newBest
       void refreshStreak()
       void refreshResume()
     },
@@ -391,7 +396,7 @@ function switchLanguage(next: Language) {
           <span v-for="topic in shownTopics(load.entry.topics, language).slice(0, 2)" :key="topic" class="topic">
             {{ topicLabel(topic) }}
           </span>
-          <span v-if="best !== null" class="best" :class="{ partial: best < 100 }" :title="bestTitle(best)" data-testid="best-score">{{ bestLabel(best) }}</span>
+          <span v-if="best !== null" class="best" :class="{ partial: best < 100 }" :title="bestTitle(best, bestRun)" data-testid="best-score">{{ bestLabel(best, bestRun) }}</span>
           <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">
             {{ path.path.title }}: step {{ pathStep }} of {{ path.steps.length }}
           </RouterLink>

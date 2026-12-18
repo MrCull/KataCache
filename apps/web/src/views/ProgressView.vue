@@ -129,7 +129,7 @@ async function resetProgress() {
           <ChallengeIcon :icon="i.entry.icon" :topic="i.entry.topics[0]" />
           <RouterLink :to="`/solve/${i.entry.id}/${i.language}`" class="name">{{ i.entry.title }}</RouterLink>
           <span class="lang">{{ LANGUAGE_NAMES[i.language] }}</span>
-          <span class="state" :class="{ 'partial-score': i.best !== null && i.best < 100, 'status-ok': i.best === 100 && !i.changed, muted: i.state !== 'scored' }" :title="i.state === 'scored' && i.best !== 100 ? bestTitle(i.best!) : undefined" data-testid="work-state">{{ workLabel(i) }}</span>
+          <span class="state" :class="{ 'partial-score': i.best !== null && i.best < 100, 'status-ok': i.best === 100 && !i.changed, muted: i.state !== 'scored' }" :title="i.state === 'scored' && i.best !== 100 ? bestTitle(i.best!, i.bestRun) : undefined" data-testid="work-state">{{ workLabel(i) }}</span>
         </li>
       </ul>
     </section>

@@ -16,6 +16,8 @@ export type WorkItem = {
   state: WorkState
   /** Best score of a run that reached the tests, or null before one. */
   best: number | null
+  /** How many tests that best run passed, out of how many; null when its attempt isn't kept. */
+  bestRun: BestRun | null
   /** The saved code differs from the code of the last run (always true for a draft). */
   changed: boolean
   /** When the learner last edited or ran it (ISO). */
@@ -39,6 +41,15 @@ const keyOf = (r: { challengeId: string; revision: number; language: Language })
 export function scoredBest(progress: Progress | undefined, attempts: readonly Attempt[]): number | null {
   if (!progress) return null
   return progress.best > 0 || attempts.some((a) => a.outcome === 'scored') ? progress.best : null
+}
+
+/** The tests the best run passed, out of the suite. */
+export type BestRun = { passed: number; total: number }
+
+/** The counts behind the best score, from the attempt progress names as the best. */
+export function bestRunOf(progress: Progress | undefined, attempts: readonly Attempt[]): BestRun | null {
+  const run = progress && attempts.find((a) => a.attemptId === progress.bestAttemptId)
+  return run && run.total > 0 ? { passed: run.passed, total: run.total } : null
 }
 
 /**
@@ -74,6 +85,7 @@ export function yourWork(
       language: record.language,
       state: !ran ? 'draft' : best === null ? 'compile' : 'scored',
       best,
+      bestRun: best === null ? null : bestRunOf(progressBy.get(key), runs),
       changed: draft !== undefined && draft.source !== last?.source,
       when: [draft?.editedUtc ?? '', last?.submittedUtc ?? ''].sort().at(-1)!,
     })
@@ -90,12 +102,21 @@ export function workLabel(item: WorkItem): string {
   if (item.best === 100) return item.changed ? 'Changed since solve' : 'Solved'
   if (item.state === 'draft') return 'In progress'
   if (item.state === 'compile') return "Didn't compile yet"
-  return bestLabel(item.best!)
+  return bestLabel(item.best!, item.bestRun)
 }
 
 /**
- * A best score is the share of tests the best run passed (floor of 100 × passed / total),
- * so it reads as a percentage, with a tooltip saying so wherever it shows.
+ * A best score is the share of tests the best run passed (floor of 100 × passed / total).
+ * On its own a percentage reads like a pass rate across everyone, so the label names what's
+ * left to do in tests: "4 of 5 tests failing". Tests a run never reached count as failing.
+ * Without the counts (the attempt wasn't kept) it falls back to the percentage.
  */
-export const bestLabel = (best: number): string => best === 100 ? '✓ Solved' : `${best}% passed`
-export const bestTitle = (best: number): string => `Your best run passed ${best}% of the tests`
+export function bestLabel(best: number, run?: BestRun | null): string {
+  if (best === 100) return '✓ Solved'
+  if (!run) return `${best}% of tests passed`
+  return `${run.total - run.passed} of ${run.total} test${run.total === 1 ? '' : 's'} failing`
+}
+
+export function bestTitle(best: number, run?: BestRun | null): string {
+  return run ? `Your best run passed ${run.passed} of ${run.total} tests` : `Your best run passed ${best}% of the tests`
+}
