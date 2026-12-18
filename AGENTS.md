@@ -1,7 +1,7 @@
 # Agent notes
 
 - **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions/` overrides it**: read it before changing scope, hosting, security headers or language order.
-- **Work spanning several PRs:** if `docs/handover.md` exists, read it first; it says what's done and what's next.
+- **Work spanning several PRs:** keep `docs/handover.md` (what's done, what's next) up to date with each push, and delete it with the last PR. If it exists, read it first.
 - **Adding or editing a challenge:** `docs/authoring.md`.
 - **Reviewing a PR:** `CODING_STANDARDS.md` (judgement calls the checks can't make).
 - **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run challenge:check`, `npm run challenge:check:csharp`, `npm run build:dotnet`, `npm run build`, then `npm run e2e`. CI runs the same checks in parallel jobs (`checks`, two `e2e` shards per browser, for now Chromium only, `csharp`); the required `test` check passes only when `checks`, every `e2e` job and `csharp` pass. On main they are skipped when the PR already passed them on the same tree (`docs/decisions/2026-12-17-main-skips-tested-trees.md`).
@@ -10,7 +10,7 @@
 
 ## Gotchas
 
-- e2e serves `dist/` with the deployed headers (`scripts/serve-dist.mjs`), on fixed ports: app `localhost:5173`, runner `127.0.0.1:5174`, stranger `localhost:5175`. It refuses a stale build, so run `npm run build` first.  `npm run serve` serves the build on the same ports for checking by hand. Stop `npm run dev` first too, because it uses the same ports.
+- e2e serves `dist/` with the deployed headers (`scripts/serve-dist.mjs`), on fixed ports: app `localhost:5173`, runner `127.0.0.1:5174`, stranger `localhost:5175`. It refuses a stale build, so run `npm run build` first, and stop `npm run dev`, which uses the same ports. `npm run serve` serves the build on those ports for checking by hand.
 - In a sandbox that can't download Playwright browsers, run `PW_CHANNEL=chrome npx playwright test --project=chromium` against the installed Chrome. Firefox and WebKit then only run in CI.
 - Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit and component tests fail on `console.error`/`warn`.
 - Component tests (Vue Test Utils) start with `// @vitest-environment happy-dom` and sit next to the component. Prefer them to new e2e tests (see `docs/decisions/2026-12-14-component-tests.md`).
