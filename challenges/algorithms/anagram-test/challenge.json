@@ -10,7 +10,7 @@
     "same letters",
     "letter rearrangement"
   ],
-  "difficulty": "basics",
+  "difficulty": "easy",
   "topics": [
     "strings",
     "hashing"

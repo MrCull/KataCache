@@ -10,7 +10,7 @@
     "cycle detection",
     "topological sort"
   ],
-  "difficulty": "medium",
+  "difficulty": "hard",
   "topics": [
     "graphs",
     "topological-sort"

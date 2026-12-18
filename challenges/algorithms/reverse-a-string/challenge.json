@@ -4,11 +4,10 @@
   "revision": 1,
   "track": "algorithms",
   "title": "Reverse a string",
-  "summary": "A warm-up with text: return the characters of a string in reverse order.",
+  "summary": "Return the characters of a string in reverse order.",
   "aliases": [],
-  "difficulty": "warm-up",
+  "difficulty": "basics",
   "topics": [
-    "warm-up",
     "strings"
   ],
   "icon": "arrow-left-right",

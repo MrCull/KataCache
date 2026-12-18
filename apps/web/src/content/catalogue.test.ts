@@ -17,16 +17,25 @@ const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
   pack: `${id}.json`,
 })
 
+it('keeps one warm-up and a Boss for every catalogue language', async () => {
+  const { challenges } = await loadAll(resolve(import.meta.dirname, '../../../../challenges'))
+  const entries = challenges.map(c => c.meta)
+  expect(entries.filter(e => e.difficulty === 'warm-up').map(e => e.id)).toEqual(['add-up-two-numbers'])
+  for (const language of new Set(entries.flatMap(e => e.languages))) {
+    expect(entries.some(e => e.difficulty === 'boss' && e.languages.includes(language))).toBe(true)
+  }
+})
+
 describe('suggestions', () => {
   const warm = { ...entry('b', ['javascript']), difficulty: 'warm-up' as const }
-  const other = { ...warm, id: 'a' }
+  const other = { ...warm, id: 'a', difficulty: 'basics' as const }
   const easy = entry('easy', ['javascript'])
-  const entries = [other, warm, entry('cs', ['csharp']), easy]
+  const entries = [warm, other, entry('cs', ['csharp']), easy]
   const done = (challengeId: string) => ({ challengeId, revision: 1, language: 'javascript' as const, best: 100 })
 
-  it('wraps to a warm-up and also offers an easy challenge in the same language', () => {
+  it('continues into Basics and offers Easy in the same language', () => {
     expect(suggestions(entries, warm, 'javascript', [])).toEqual({ next: other, alternative: easy, milestone: true })
-    expect(suggestions(entries, other, 'javascript', [done('easy')])).toEqual({ next: warm, alternative: null, milestone: false })
+    expect(suggestions(entries, other, 'javascript', [done('easy')])).toEqual({ next: warm, alternative: null, milestone: true })
   })
 
   it('skips solved challenges and never recommends the same one twice', () => {

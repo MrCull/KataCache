@@ -1,6 +1,6 @@
 # Reverse a string
 
-A warm-up with text. Return a new string with the characters of text in reverse order, so the last character comes first.
+Return a new string with the characters of text in reverse order, so the last character comes first.
 
 - "kata" returns "atak".
 - "on a bus" returns "sub a no". Spaces are characters too, so they move with everything else.

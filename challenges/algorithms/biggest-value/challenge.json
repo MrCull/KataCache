@@ -4,11 +4,10 @@
   "revision": 1,
   "track": "algorithms",
   "title": "Biggest value",
-  "summary": "A warm-up with arrays: loop through a list of numbers and return the largest.",
+  "summary": "Return the largest number in a list.",
   "aliases": [],
-  "difficulty": "warm-up",
+  "difficulty": "basics",
   "topics": [
-    "warm-up",
     "arrays"
   ],
   "icon": "trophy",
