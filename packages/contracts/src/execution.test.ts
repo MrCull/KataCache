@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isJsonData, parseExecuteOrCancel, parseExecutionEvent } from './execution.ts'
+import { isJsonData, parseExecuteOrCancel, parseExecutionEvent, parseWarm } from './execution.ts'
 
 const request = {
   kind: 'execute',
@@ -105,6 +105,27 @@ describe('class requests', () => {
   it('needs exactly two arguments per case: constructor arguments and calls', () => {
     const one = { ...cls, cases: [{ caseId: 'a', args: [[]] }], codecs: { params: ['json'], returns: 'json' } }
     expect(parseExecuteOrCancel(one)).toBeNull()
+  })
+})
+
+describe('warm requests', () => {
+  const csharp = { harness: 'class H {}', source: 'class S {}', lineOffset: 3 }
+  it('accepts a language, and for C# what the first run would compile', () => {
+    expect(parseWarm({ kind: 'warm', protocolVersion: 1, language: 'python' })).toEqual({ kind: 'warm', protocolVersion: 1, language: 'python' })
+    const lab = { kind: 'warm', protocolVersion: 1, language: 'csharp', csharp: { ...csharp, efCore: true } }
+    expect(parseWarm(lab)).toEqual(lab)
+  })
+  it.each([
+    ['another version', { kind: 'warm', protocolVersion: 2, language: 'sql' }],
+    ['an unknown language', { kind: 'warm', protocolVersion: 1, language: 'ruby' }],
+    ['C# code for another language', { kind: 'warm', protocolVersion: 1, language: 'sql', csharp }],
+    ['efCore false', { kind: 'warm', protocolVersion: 1, language: 'csharp', csharp: { ...csharp, efCore: false } }],
+    ['a missing line offset', { kind: 'warm', protocolVersion: 1, language: 'csharp', csharp: { harness: '', source: '' } }],
+    ['oversized source', { kind: 'warm', protocolVersion: 1, language: 'csharp', csharp: { ...csharp, source: 'x'.repeat(200_000) } }],
+    ['an extra field', { kind: 'warm', protocolVersion: 1, language: 'javascript', runId: 'r1' }],
+    ['an execute request', { kind: 'execute', protocolVersion: 1, language: 'javascript' }],
+  ])('rejects %s', (_label, value) => {
+    expect(parseWarm(value)).toBeNull()
   })
 })
 

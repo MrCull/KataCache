@@ -8,6 +8,7 @@ import {
   type RunEndMessage,
   type RunStageMessage,
   type RunnerToApp,
+  type WarmRequest,
 } from '@practice/contracts'
 
 type RunListener = {
@@ -140,6 +141,11 @@ export class RunnerConnection {
       this.runs.set(request.runId, { onCase, onStage, resolve })
       this.port.postMessage({ kind: 'execute', protocolVersion: PROTOCOL_VERSION, ...request } satisfies ExecuteRequest)
     })
+  }
+
+  /** Asks the runner to load a language's engine ahead of the first run. Fire and forget. */
+  warm(request: Omit<WarmRequest, 'kind' | 'protocolVersion'>) {
+    this.port?.postMessage({ kind: 'warm', protocolVersion: PROTOCOL_VERSION, ...request } satisfies WarmRequest)
   }
 
   cancel(runId: string) {
