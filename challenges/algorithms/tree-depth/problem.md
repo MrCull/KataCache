@@ -7,4 +7,4 @@
 
 In the examples and test results, a tree is written level by level, left to right, with `null` for a missing child; trailing `null`s are left off. So `[8,4,12,null,6,10]` means 8 has children 4 and 12, 4 has no left child and a right child 6, and 12 has a left child 10.
 
-The tree has 0 to 20,000 nodes and is at most 1,000 levels deep. Aim for O(n) time.
+The tree has 0 to 20,000 nodes and is at most 1,000 levels deep. Node values are signed 32-bit integers. Leave the tree unchanged and aim for O(n) time.

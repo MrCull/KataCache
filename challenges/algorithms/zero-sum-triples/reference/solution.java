@@ -2,19 +2,21 @@ import java.util.*;
 
 class Solution {
     public int[][] zeroSumTriples(int[] numbers) {
-        int[] values = numbers.clone();
-        Arrays.sort(values);
+        Arrays.sort(numbers);
         List<int[]> triples = new ArrayList<>();
-        for (int i = 0; i < values.length; i++) {
-            if (i > 0 && values[i] == values[i - 1]) continue;
-            int left = i + 1, right = values.length - 1;
+        for (int i = 0; i < numbers.length - 2; i++) {
+            if (numbers[i] > 0) break;
+            if (i > 0 && numbers[i] == numbers[i - 1]) continue;
+            int left = i + 1, right = numbers.length - 1;
             while (left < right) {
-                int total = values[i] + values[left] + values[right];
+                int total = numbers[i] + numbers[left] + numbers[right];
                 if (total < 0) left++;
                 else if (total > 0) right--;
                 else {
-                    triples.add(new int[] {values[i], values[left++], values[right--]});
-                    while (left < right && values[left] == values[left - 1]) left++;
+                    triples.add(new int[] {numbers[i], numbers[left], numbers[right]});
+                    left++;
+                    right--;
+                    while (left < right && numbers[left] == numbers[left - 1]) left++;
                 }
             }
         }

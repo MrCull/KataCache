@@ -2,24 +2,24 @@ import java.util.*;
 
 class Solution {
     public int[] spiralOrder(int[][] grid) {
-        List<Integer> result = new ArrayList<>();
-        int top = 0, bottom = grid.length, left = 0, right = grid.length == 0 ? 0 : grid[0].length;
-        while (top < bottom && left < right) {
-            for (int c = left; c < right; c++) result.add(grid[top][c]);
+        if (grid.length == 0) return new int[0];
+        int[] output = new int[grid.length * grid[0].length];
+        int index = 0;
+        int top = 0, bottom = grid.length - 1, left = 0, right = grid[0].length - 1;
+        while (top <= bottom && left <= right) {
+            for (int c = left; c <= right; c++) output[index++] = grid[top][c];
             top++;
+            for (int r = top; r <= bottom; r++) output[index++] = grid[r][right];
             right--;
-            for (int r = top; r < bottom; r++) result.add(grid[r][right]);
-            if (top < bottom) {
+            if (top <= bottom) {
+                for (int c = right; c >= left; c--) output[index++] = grid[bottom][c];
                 bottom--;
-                for (int c = right - 1; c >= left; c--) result.add(grid[bottom][c]);
             }
-            if (left < right) {
-                for (int r = bottom - 1; r >= top; r--) result.add(grid[r][left]);
+            if (left <= right) {
+                for (int r = bottom; r >= top; r--) output[index++] = grid[r][left];
                 left++;
             }
         }
-        int[] order = new int[result.size()];
-        for (int i = 0; i < order.length; i++) order[i] = result.get(i);
-        return order;
+        return output;
     }
 }

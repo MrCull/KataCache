@@ -1,6 +1,6 @@
 # Rotate square matrix
 
-`grid` is a square of integers: `n` rows of `n` values each. Return the grid turned a quarter turn clockwise, as a new list of rows. The first column, read from bottom to top, becomes the first row, and the first row, read left to right, becomes the last column, read from top to bottom.
+`grid` is a square of integers: `n` rows of `n` values each. Return the grid turned a quarter turn clockwise. The first column, read from bottom to top, becomes the first row, and the first row, read left to right, becomes the last column, read from top to bottom.
 
 - `[[4,9],[7,2]]` returns `[[7,4],[2,9]]`.
 - `[[1,0,5],[8,3,6],[2,7,9]]` returns `[[2,8,1],[7,3,0],[9,6,5]]`.

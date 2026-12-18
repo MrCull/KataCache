@@ -1,4 +1,6 @@
-`SELECT CustomerId, SUM(TotalPence) FROM Orders WHERE Status = 'Paid' GROUP BY CustomerId ORDER BY 2 DESC, CustomerId LIMIT 3` filters, groups, sorts and limits in one statement, so SQLite reads each order once and returns at most three rows.
+Filter to paid orders before grouping by `CustomerId`. That keeps a customer who paid zero and excludes one who never paid. All the data you need is in `Orders`.
+
+Use `SUM(TotalPence) AS TotalPence` for each customer's total. Sort by `TotalPence DESC, CustomerId` before applying `LIMIT 3`. In the second example, the ID tie-break decides which two of the three customers who paid 800 get the remaining places.
 
 The tests catch these mistakes:
 

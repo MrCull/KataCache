@@ -2,7 +2,7 @@
 
 `text` contains only the characters `(`, `)`, `[`, `]`, `{` and `}`. Return `true` if it is balanced, and `false` otherwise.
 
-Text is balanced when every opening bracket is closed by a bracket of the same kind, and pairs close in the reverse order they opened, so they nest and never cross. The empty string is balanced.
+Every closing bracket must match the most recent opening bracket still waiting to be closed. No opening bracket may be left over at the end. The empty string is balanced.
 
 - `"([]{})"` returns `true`.
 - `"{(})"` returns `false`: the `{` is closed while `(` is still open.

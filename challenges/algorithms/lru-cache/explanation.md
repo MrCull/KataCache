@@ -5,6 +5,8 @@ Combine a dictionary with a doubly linked list. The dictionary maps each key to 
 
 Sentinel head and tail nodes remove the special cases for an empty list. Every operation touches a constant number of nodes, so each call is O(1) and the cache uses O(capacity) space.
 
-In JavaScript, a `Map` remembers insertion order, so deleting a key and setting it again moves it to the end, and `map.keys().next().value` is the least recently used key. That's also O(1) per call. In C#, the built-in `LinkedList` and its `LinkedListNode` objects, kept in a `Dictionary` by key, do the same job as hand-written nodes.
+In JavaScript, deleting a key from a `Map` and setting it again moves it to the end. But finding the first key with `map.keys().next()` can require scanning past deleted entries. Keeping a separate list avoids that scan.
+
+C# provides `LinkedList` and lets you store each `LinkedListNode` in a dictionary. Java's `LinkedHashMap` can maintain access order automatically. In Python, use `OrderedDict.move_to_end` on each hit or write and `popitem(last=False)` to evict the oldest entry.
 
 Common mistakes: forgetting that `get` counts as a use, evicting on a `put` that only updates an existing key, and evicting the most recently *inserted* key instead of the least recently *used* one.

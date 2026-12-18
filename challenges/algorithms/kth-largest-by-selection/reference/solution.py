@@ -1,3 +1,9 @@
+import heapq
+
 def kth_largest(numbers: list[int], k: int) -> int:
-    import heapq
-    return heapq.nlargest(k, numbers)[-1]
+    top = []
+    for value in numbers:
+        heapq.heappush(top, value)
+        if len(top) > k:
+            heapq.heappop(top)
+    return top[0]

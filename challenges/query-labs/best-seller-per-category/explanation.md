@@ -1,6 +1,8 @@
-Work out each product's paid units in a projection and keep the products that sold. Then keep a product only when no product in its category beats it: `sales.Where(x => !sales.Any(y => y.Category == x.Category && (y.Units > x.Units || (y.Units == x.Units && y.Name.CompareTo(x.Name) < 0))))`. EF Core inlines `sales` both times, so it's still one `SELECT`, with a `NOT EXISTS` subquery.
+Start with the lines from paid orders and group them by product. Sum each group's quantities to get its units sold. Products without paid lines never form a group, so categories without sales drop out too.
 
-The obvious LINQ, `GroupBy(x => x.Category).Select(g => g.OrderByDescending(x => x.Units).First())`, reads well but EF Core 11 can't translate "first of each group" when the sort key is itself a computed total: it throws, and the error says so. The `NOT EXISTS` form is the classic SQL answer to "greatest row per group".
+A product wins if no other product in its category beats it. Use `!sales.Any(...)` to rule out a rival with more units or an equal total and an earlier name. For example, Brush and Zinc both sold three units, so Brush rules out Zinc. Only after choosing the winners do we sort by units and then by category, both descending.
+
+EF Core translates the comparison into a `NOT EXISTS` subquery. Both uses of `sales` become part of the same SQL statement. Grouping the lines first lets the database compare totals without writing a separate sum for every comparison.
 
 The tests catch these mistakes:
 

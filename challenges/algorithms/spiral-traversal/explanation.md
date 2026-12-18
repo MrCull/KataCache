@@ -5,7 +5,7 @@ Track the unread rectangle with four edges: `top`, `bottom`, `left` and `right`.
 3. If `top ≤ bottom`, read the bottom row from `right` back to `left`, then move `bottom` up one.
 4. If `left ≤ right`, read the left column from `bottom` back up to `top`, then move `left` in one.
 
-Each value is read once, so it's O(rows × columns) time, with no extra space beyond the output.
+Each value is read once, so it's O(rows × columns) time, with O(1) extra space beyond the output.
 
 Another way is to walk step by step, turning right whenever the next cell is off the grid or already read. That needs a grid of visited flags.
 

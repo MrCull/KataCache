@@ -1,4 +1,4 @@
-`SELECT Id, Name FROM Customers ORDER BY Id` picks the two columns from the customers table and sorts the rows by ID.
+`SELECT Id, Name FROM Customers ORDER BY Id` picks the two columns from the customers table and sorts the rows by ID. SQLite may already return these rows in ID order even if you omit `ORDER BY`. Only an explicit sort guarantees that order.
 
 The tests catch these mistakes:
 

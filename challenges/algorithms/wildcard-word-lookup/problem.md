@@ -12,4 +12,4 @@ Each test creates one dictionary and calls its methods in order. The results tab
 
 - After adding `"rust"`, `"rest"` and `"roast"`: `matches("r.st")` is `true`, `matches("r..st")` is `true`, `matches("r.s")` is `false` (no three-letter word), and `matches("....")` is `true`.
 
-Words have 1 to 25 lowercase letters. Patterns have 1 to 25 characters, each a lowercase letter or a dot. A test makes up to 5,000 calls.
+Words have 1 to 25 lowercase ASCII letters (`a` to `z`). Patterns have 1 to 25 characters, each a lowercase letter or a dot. A test makes up to 5,000 calls.

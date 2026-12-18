@@ -1,4 +1,11 @@
 def find_index(sorted: list[int], target: int) -> int:
-    from bisect import bisect_left
-    i = bisect_left(sorted, target)
-    return i if i < len(sorted) and sorted[i] == target else -1
+    low, high = 0, len(sorted) - 1
+    while low <= high:
+        mid = (low + high) // 2
+        if sorted[mid] == target:
+            return mid
+        if sorted[mid] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return -1

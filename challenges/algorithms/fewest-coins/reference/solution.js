@@ -3,7 +3,7 @@ export function fewestCoins(coins, amount) {
   fewest[0] = 0
   for (let a = 1; a <= amount; a++) {
     for (const c of coins) {
-      if (c <= a && fewest[a - c] + 1 < fewest[a]) fewest[a] = fewest[a - c] + 1
+      if (c <= a) fewest[a] = Math.min(fewest[a], fewest[a - c] + 1)
     }
   }
   return fewest[amount] === Infinity ? -1 : fewest[amount]

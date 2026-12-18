@@ -2,22 +2,17 @@ export function allSubsets(numbers: number[]): number[][] {
   const values = [...numbers].sort((a, b) => a - b)
   const subsets: number[][] = []
   const current: number[] = []
-  const choose = (i: number): void => {
-    if (i === values.length) {
+  const choose = (start: number, remaining: number): void => {
+    if (remaining === 0) {
       subsets.push([...current])
       return
     }
-    current.push(values[i])
-    choose(i + 1)
-    current.pop()
-    choose(i + 1)
+    for (let i = start; i <= values.length - remaining; i++) {
+      current.push(values[i])
+      choose(i + 1, remaining - 1)
+      current.pop()
+    }
   }
-  choose(0)
-  return subsets.sort(compareSubsets)
-}
-
-function compareSubsets(a: number[], b: number[]): number {
-  if (a.length !== b.length) return a.length - b.length
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]
-  return 0
+  for (let size = 0; size <= values.length; size++) choose(0, size)
+  return subsets
 }

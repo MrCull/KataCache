@@ -1,10 +1,16 @@
 A node first hears the signal at the length of the shortest path to it from `start`, so the answer is the largest shortest-path distance, or `-1` if some node can't be reached.
 
-Delays are never negative, so Dijkstra's algorithm finds all the distances. Start with distance `0` for `start` and infinity elsewhere. Repeatedly settle the unsettled node with the smallest distance: no other route can reach it sooner, because every other route goes through a node that's already at least as far away. Then relax its outgoing links: if going through this node gives a neighbour a smaller distance, record it.
+Use Dijkstra's algorithm. Set the arrival time for `start` to zero and all others to infinity. Put `start` in a min-heap ordered by arrival time.
 
-With a priority queue (a binary heap) this is O((nodes + links) log nodes). C# has `PriorityQueue`. In JavaScript or TypeScript, with at most 1,000 nodes, scanning an array for the smallest unsettled node each time is O(nodes² + links), about a million steps, and that's simpler than writing a heap.
+1. Take the earliest entry from the heap. If a faster route to that node has since been found, skip this old entry.
+2. Otherwise its time is final. Any faster route would first have to reach an unsettled node even earlier, since delays are non-negative. That node would already be ahead in the heap.
+3. Follow each outgoing link. If the current time plus its delay beats the recorded arrival at the destination, update that arrival and push a new entry. Equal times need no update, even on a zero-delay cycle.
 
-Bellman–Ford, which relaxes every link up to `nodes − 1` times, also works and handles negative delays, but it's O(nodes × links).
+When the heap is empty, any remaining infinity means a node is unreachable. Otherwise the largest recorded time is the answer.
+
+Each node's outgoing links are scanned once. Even with repeated links, each node enters the heap at most 1,001 times. If its first candidate comes from a node settled at time `t`, that candidate is at most `t + 1,000`. Later candidates cannot be below `t`, and each improvement removes at least one millisecond. So the heap holds O(nodes) entries under these bounds. The total time is O((nodes + links) log nodes) and the adjacency lists and heap use O(nodes + links) space.
+
+Scanning for the next node instead of using a heap also passes these tests, but takes O(nodes² + links) time.
 
 The tests catch these mistakes:
 

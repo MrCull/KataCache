@@ -1,4 +1,4 @@
-If the lengths differ, return `false`. Otherwise count letters: add one for each letter of `first` and take one away for each letter of `second`, using an array of 26 counts or a map. The strings are anagrams exactly when every count ends at zero. That's O(n) time and O(1) extra space, because there are only 26 letters.
+If the lengths differ, return `false`. Otherwise count letters: add one for each letter of `first` and take one away for each letter of `second`, using an array of 26 counts or a map. Subtracting the code of `a` from a letter’s code gives an array index from 0 to 25. The strings are anagrams exactly when every count ends at zero. That's O(n) time and O(1) extra space, because there are only 26 letters.
 
 Sorting both strings and comparing them also works, in O(n log n) time.
 

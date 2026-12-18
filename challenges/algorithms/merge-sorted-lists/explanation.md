@@ -2,7 +2,7 @@ Walk both lists at once. Start with a placeholder node and a `tail` pointer to i
 
 Each node is linked once, so it's O(n + m) time, and relinking the given nodes needs O(1) extra space.
 
-A recursive version is shorter: the merged list is the smaller head followed by the merge of everything else. It nests one call per node, up to 1,000 here, which the browser runner allows.
+A recursive version is shorter: the merged list is the smaller head followed by the merge of everything else. It uses O(n + m) stack space in the worst case, up to 1,000 nested calls here.
 
 The tests catch these mistakes:
 

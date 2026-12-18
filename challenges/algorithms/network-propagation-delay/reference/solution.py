@@ -1,18 +1,23 @@
+import heapq
+
+
 def propagation_delay(node_count: int, links: list[list[int]], start: int) -> int:
-    import heapq
-    edges = [[] for _ in range(node_count)]
-    for a, b, delay in links:
-        edges[a].append((b, delay))
+    outgoing = [[] for _ in range(node_count)]
+    for source, target, delay in links:
+        outgoing[source].append((target, delay))
+
+    arrival = [float('inf')] * node_count
+    arrival[start] = 0
     queue = [(0, start)]
-    seen = set()
     while queue:
         time, node = heapq.heappop(queue)
-        if node in seen:
-            continue
-        seen.add(node)
-        if len(seen) == node_count:
-            return time
-        for other, delay in edges[node]:
-            if other not in seen:
-                heapq.heappush(queue, (time + delay, other))
-    return -1
+        if time > arrival[node]:
+            continue  # A faster route has already reached this node.
+        for target, delay in outgoing[node]:
+            candidate = time + delay
+            if candidate < arrival[target]:
+                arrival[target] = candidate
+                heapq.heappush(queue, (candidate, target))
+
+    last = max(arrival)
+    return -1 if last == float('inf') else last

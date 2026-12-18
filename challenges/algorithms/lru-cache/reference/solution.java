@@ -15,7 +15,10 @@ class LruCache {
     }
 
     public void put(int key, int value) {
-        if (!entries.containsKey(key) && entries.size() == capacity) entries.remove(entries.keySet().iterator().next());
+        if (entries.size() == capacity && !entries.containsKey(key)) {
+            int oldest = entries.keySet().iterator().next();
+            entries.remove(oldest);
+        }
         entries.put(key, value);
     }
 }

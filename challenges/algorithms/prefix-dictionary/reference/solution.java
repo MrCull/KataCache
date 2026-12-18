@@ -20,9 +20,7 @@ class PrefixDictionary {
     }
 
     public boolean hasPrefix(String prefix) {
-        Node node = find(prefix);
-        // The empty prefix only counts once a word has been added.
-        return node != null && (node.word || !node.children.isEmpty());
+        return find(prefix) != null;
     }
 
     private Node find(String text) {

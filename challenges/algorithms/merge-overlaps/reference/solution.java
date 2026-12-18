@@ -3,7 +3,7 @@ import java.util.*;
 class Solution {
     public int[][] mergeOverlaps(int[][] intervals) {
         int[][] ordered = intervals.clone();
-        Arrays.sort(ordered, (a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));
+        Arrays.sort(ordered, (a, b) -> Integer.compare(a[0], b[0]));
         List<int[]> merged = new ArrayList<>();
         for (int[] interval : ordered) {
             int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);
