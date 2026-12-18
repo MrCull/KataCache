@@ -142,6 +142,7 @@ describe('solve page', () => {
     js.unmount()
     const cs = await solve('pair-sum', 'csharp', undefined, [path])
     expect(cs.find('[data-testid=path-step]').exists()).toBe(false)
+    expect(cs.get('[data-testid=level-progress] .level-meter').attributes('title')).toBe('0 of 1 Easy challenges solved in C#')
   })
 
   it('reopening a solved challenge summarises the last run and offers the next steps', async () => {
@@ -163,6 +164,8 @@ describe('solve page', () => {
     expect(w.get('[data-testid=last-run]').text()).toContain('example-1')
     expect(w.find('[data-testid=compare-reference]').exists()).toBe(true)
     expect(w.get('[data-testid=best-score]').text()).toBe('✓ Solved')
+    expect(w.get('[data-testid=level-progress] .level-meter').attributes('title')).toBe('1 of 1 Easy challenges solved in JavaScript')
+    expect(w.get('[data-testid=level-progress]').attributes('href')).toBe('/challenges?difficulty=easy')
 
     await w.get('[data-testid=plain-editor]').setValue('export function pairSum() { return [] }\n')
     expect(w.get('[data-testid=last-run-changed]').text()).toBe('Code changed since your last run.')

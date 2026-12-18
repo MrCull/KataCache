@@ -173,6 +173,30 @@ describe('catalogue', () => {
     expect(wrapper.get('[data-testid=catalogue-summary]').text()).toContain('Solved in C#2/4')
   })
 
+  it('shows how far you are through each level in the language you practise, whatever the filters show', async () => {
+    await submitForTest('pair-sum', 'javascript', 100)
+    await submitForTest('edit-distance', 'javascript', 40)
+    await submitForTest('top-spenders', 'csharp', 100)
+    await setSetting('preferredLanguage', 'javascript')
+    const { wrapper, router } = await mountCatalogue('/challenges?all=1')
+    const level = (d: string) => wrapper.find(`[data-testid=level-progress-${d}]`)
+    expect(level('basics').attributes('title')).toBe('1 of 1 Basics challenges solved in JavaScript')
+    expect(level('medium').attributes('title')).toBe('0 of 1 Medium challenges solved in JavaScript')
+    // Boss has nothing in JavaScript, so there's no progress to show.
+    expect(level('boss').exists()).toBe(false)
+
+    await router.replace('/challenges?status=unsolved')
+    await flushPromises()
+    expect(level('basics').exists()).toBe(false)
+    expect(level('medium').attributes('title')).toBe('0 of 1 Medium challenges solved in JavaScript')
+
+    await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
+    expect(level('boss').exists()).toBe(false) // solved, so filtered out
+    await router.replace('/challenges')
+    await flushPromises()
+    expect(level('boss').attributes('title')).toBe('1 of 1 Boss challenges solved in C#')
+  })
+
   it('keeps the search, filters and scroll for Back to challenges', async () => {
     const { wrapper, router } = await mountCatalogue('/challenges?q=pair&difficulty=basics')
     expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=basics')

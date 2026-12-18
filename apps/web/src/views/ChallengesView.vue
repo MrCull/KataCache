@@ -17,6 +17,8 @@ import LanguagePicker from '../components/LanguagePicker.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import PathCard from '../components/PathCard.vue'
 import { pathProgress, type GuidedPath } from '../content/paths.ts'
+import { DIFFICULTY_LABELS, levelProgress } from '../content/levels.ts'
+import LevelMeter from '../components/LevelMeter.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,14 +28,6 @@ const VIEWS = [
   { value: 'list', label: 'List view', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' },
   { value: 'cards', label: 'Card view', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z' },
 ] as const
-const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  tutorial: 'Tutorial',
-  basics: 'Basics',
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-  boss: 'Boss',
-}
 /** How many of the four bars light up; Tutorial and Boss show a glyph instead. */
 const LEVEL_BARS: Partial<Record<Difficulty, number>> = { basics: 1, easy: 2, medium: 3, hard: 4 }
 const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }))]
@@ -108,9 +102,16 @@ const results = computed(() => search(listed.value, q.value).filter((e) => {
     default: return true
   }
 }))
-/** In difficulty order, then by title, as the content build sorts them. */
+/**
+ * In difficulty order, then by title, as the content build sorts them. Each level's progress
+ * counts every challenge at that level in the language being practised, whatever the filters show.
+ */
 const groups = computed(() =>
-  DIFFICULTIES.map((d) => ({ difficulty: d, entries: results.value.filter((e) => e.difficulty === d) })).filter((g) => g.entries.length),
+  DIFFICULTIES.map((d) => ({
+    difficulty: d,
+    entries: results.value.filter((e) => e.difficulty === d),
+    level: levelProgress(entries.value, progress.value, practising.value, d),
+  })).filter((g) => g.entries.length),
 )
 
 /** Where a challenge opens: the language being practised, or the first it offers in site order. */
@@ -288,26 +289,36 @@ onMounted(async () => {
       </div>
       <div v-else ref="groupsEl" class="groups" data-testid="catalogue" @pointermove="spotlight">
         <section v-for="g in groups" :key="g.difficulty" class="group" :data-difficulty="g.difficulty" :aria-labelledby="`group-${g.difficulty}`">
-          <h2 :id="`group-${g.difficulty}`">
-            <!-- The group says the difficulty once, so its rows don't repeat it. -->
-            <span class="level" :data-d="g.difficulty" aria-hidden="true">
-              <svg v-if="g.difficulty === 'tutorial'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
-              <svg v-else-if="g.difficulty === 'boss'" class="glyph" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" /></svg>
-              <svg v-else viewBox="0 0 19 12">
-                <rect
-                  v-for="i in 4"
-                  :key="i"
-                  :x="(i - 1) * 5"
-                  :y="9 - (i - 1) * 3"
-                  width="3.2"
-                  :height="3 + (i - 1) * 3"
-                  rx="1"
-                  :class="{ on: i <= (LEVEL_BARS[g.difficulty] ?? 0) }"
-                />
-              </svg>
-            </span>
-            {{ DIFFICULTY_LABELS[g.difficulty] }} <span class="n">{{ g.entries.length }}</span>
-          </h2>
+          <div class="group-head">
+            <h2 :id="`group-${g.difficulty}`">
+              <!-- The group says the difficulty once, so its rows don't repeat it. -->
+              <span class="level" :data-d="g.difficulty" aria-hidden="true">
+                <svg v-if="g.difficulty === 'tutorial'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
+                <svg v-else-if="g.difficulty === 'boss'" class="glyph" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" /></svg>
+                <svg v-else viewBox="0 0 19 12">
+                  <rect
+                    v-for="i in 4"
+                    :key="i"
+                    :x="(i - 1) * 5"
+                    :y="9 - (i - 1) * 3"
+                    width="3.2"
+                    :height="3 + (i - 1) * 3"
+                    rx="1"
+                    :class="{ on: i <= (LEVEL_BARS[g.difficulty] ?? 0) }"
+                  />
+                </svg>
+              </span>
+              {{ DIFFICULTY_LABELS[g.difficulty] }} <span class="n">{{ g.entries.length }}</span>
+            </h2>
+            <LevelMeter
+              v-if="g.level.total"
+              class="level-progress"
+              :solved="g.level.solved"
+              :total="g.level.total"
+              :label="`${g.level.solved} of ${g.level.total} ${DIFFICULTY_LABELS[g.difficulty]} challenges solved in ${LANGUAGE_NAMES[practising]}`"
+              :data-testid="`level-progress-${g.difficulty}`"
+            />
+          </div>
           <ul class="list">
             <li v-for="e in g.entries" :key="e.id" :data-flip="e.id" class="item">
               <div class="row" :data-testid="`challenge-${e.id}`">
@@ -525,11 +536,20 @@ kbd {
 .group {
   margin-top: 1.75rem;
 }
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 0.85rem;
+}
+.level-progress {
+  margin-left: auto;
+}
 .group h2 {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  margin: 0 0 0.85rem;
+  margin: 0;
   font-size: 1.32rem;
   font-weight: 660;
   letter-spacing: -0.035em;
