@@ -2,7 +2,7 @@
 
 Free coding practice in the browser, with C# as a first-class language alongside JavaScript and TypeScript. No account, no install, no server: code runs on your device and your progress stays there.
 
-> **Status:** Pair sum is playable end to end in **JavaScript and TypeScript**: search, read, code with completion, run the tests, Stop, and keep your draft and best score on your device. C# comes next. See [docs/decisions/](docs/decisions/) for what's agreed and the order of work.
+> **Status:** live at [kata-cache.com](https://kata-cache.com), with algorithm challenges in JavaScript, TypeScript, Python, C# and Java, and query labs in SQL and C# (EF Core). See [docs/decisions/](docs/decisions/) for what's agreed and the order of work.
 
 ## How it fits together
 
@@ -15,17 +15,7 @@ saved progress             ◀──   still inside the learner's browser
 
 Both are static sites. The runner lives on a different *origin* so the browser itself stops learner code reading the app's saved data (see [the runner's address](docs/decisions/2026-12-15-runner-subdomain-and-analytics.md)). The two sides talk over a versioned, validated protocol (`packages/contracts`).
 
-| Path | What |
-|---|---|
-| `apps/web` | Vue 3 app (catalogue, workspace, progress) |
-| `apps/runner` | Isolated runner page; a disposable QuickJS worker per run (Roslyn later) |
-| `packages/contracts` | Wire protocol (handshake + execution) and origin rules |
-| `packages/judge` | Challenge schema, value types, comparators, scoring, generated starters |
-| `packages/js-exec` | Runs one case in a fresh QuickJS runtime (browser worker and Node checker) |
-| `packages/content` | Challenge loader, checker CLI and content build |
-| `challenges` | One folder per challenge — see [docs/authoring.md](docs/authoring.md) |
-| `scripts` | Static Web Apps config generation, local SWA emulator, dev runner |
-| `e2e` | Playwright tests against the production build |
+[docs/architecture.md](docs/architecture.md) maps every package and folder, and follows one run from Run tests to the saved result.
 
 ## Develop
 

@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { EXEC_LIMITS, PROTOCOL_VERSION, type ExecuteRequest, type WarmRequest } from '@practice/contracts'
+import { PROTOCOL_VERSION, exceedsValueLimit, type ExecuteRequest, type WarmRequest } from '@practice/contracts'
 import harness from './harness.py?raw'
 
 declare const self: DedicatedWorkerGlobalScope
@@ -39,7 +39,7 @@ self.onmessage = async ({ data }: MessageEvent<ExecuteRequest | WarmRequest>) =>
       runtime.globals.set('payload', JSON.stringify({ entry, codecs, classEntry, args, limit: limits.outputBytes }))
       const report = JSON.parse(runtime.runPython('run_case(payload)'))
       const base = { kind: 'caseResult', caseId, durationMs: Math.round(performance.now() - start) }
-      if (report.outcome === 'returned' && new TextEncoder().encode(JSON.stringify(report.value)).length > EXEC_LIMITS.maxValueBytes)
+      if (report.outcome === 'returned' && exceedsValueLimit(report.value))
         post({ ...base, outcome: 'threw', error: 'The result is larger than 1 MiB.', stdout: '' })
       else post({ ...report, ...base })
     }

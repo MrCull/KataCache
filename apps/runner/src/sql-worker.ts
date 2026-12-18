@@ -9,7 +9,7 @@
 import initSqlJs from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
 import { runSqlCase } from '@practice/sql-exec'
-import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type WarmRequest } from '@practice/contracts'
+import { EXEC_LIMITS, PROTOCOL_VERSION, exceedsValueLimit, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type WarmRequest } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -51,7 +51,7 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest | WarmRequest>) => {
     }
     const durationMs = Math.round((performance.now() - started) * 100) / 100
     if (out.outcome === 'threw') post({ ...base, outcome: 'threw', error: out.error.slice(0, EXEC_LIMITS.maxErrorChars), stdout: '', durationMs })
-    else if (new TextEncoder().encode(JSON.stringify(out.value)).length > EXEC_LIMITS.maxValueBytes)
+    else if (exceedsValueLimit(out.value))
       post({ ...base, outcome: 'threw', error: 'The result is larger than 1 MiB.', stdout: '', durationMs })
     else post({ ...base, outcome: 'returned', value: out.value, stdout: '', durationMs })
   }

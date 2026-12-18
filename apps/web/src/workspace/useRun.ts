@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import type { RunStageMessage } from '@practice/contracts'
+import { STAGED_LANGUAGES, type RunStageMessage } from '@practice/contracts'
 import { bannedMessage, csharpHarness, javaHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, sqlSetup, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
@@ -155,7 +155,8 @@ export function useRun() {
     }
 
     const reports: CaseReport[] = []
-    if (opts.language !== 'csharp' && opts.language !== 'python' && opts.language !== 'java') state.value = { kind: 'running', done: 0, total: cases.length }
+    // Languages without load stages start testing at once.
+    if (!STAGED_LANGUAGES.includes(program.language)) state.value = { kind: 'running', done: 0, total: cases.length }
     handle = startRun(
       connection,
       {

@@ -7,7 +7,7 @@ import baseVariant from '@jitl/quickjs-wasmfile-release-sync'
 import wasmUrl from '@jitl/quickjs-wasmfile-release-sync/wasm?url'
 import { newVariant } from 'quickjs-emscripten-core'
 import { DEFAULT_LIMITS, loadQuickJS, runCase } from '@practice/js-exec'
-import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type WarmRequest } from '@practice/contracts'
+import { PROTOCOL_VERSION, exceedsValueLimit, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type WarmRequest } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -64,7 +64,7 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest | WarmRequest>) => {
         return
       }
     }
-    if (out.outcome === 'returned' && new TextEncoder().encode(JSON.stringify(out.value)).length > EXEC_LIMITS.maxValueBytes) {
+    if (out.outcome === 'returned' && exceedsValueLimit(out.value)) {
       post({ ...base, outcome: 'threw', error: 'The return value is larger than 1 MiB.', stdout: out.stdout, durationMs: out.durationMs })
     } else post({ ...base, ...out })
   }

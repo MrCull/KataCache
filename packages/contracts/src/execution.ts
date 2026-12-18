@@ -19,6 +19,11 @@ export const EXEC_LIMITS = {
 export type ExecLanguage = 'javascript' | 'csharp' | 'java' | 'python' | 'sql'
 const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'java', 'python', 'sql']
 const isLanguage = (v: unknown): v is ExecLanguage => EXEC_LANGUAGES.includes(v as ExecLanguage)
+/**
+ * Languages whose worker loads a runtime and compiles before the first case, and says so with
+ * `runStage` messages. The others start testing at once, so the app shows test progress straight away.
+ */
+export const STAGED_LANGUAGES: readonly ExecLanguage[] = ['csharp', 'java', 'python']
 
 /** How a query lab's dataset (camelCase keys) seeds a table's columns. */
 export type SqlTableSeed = { table: string; key: string; columns: { column: string; key: string }[] }
@@ -130,6 +135,11 @@ export function isJsonData(value: unknown, depth = 0): boolean {
 
 function jsonBytes(value: unknown): number {
   return utf8(JSON.stringify(value) ?? '')
+}
+
+/** A returned value too big to send back: workers report it as an error instead (the app would refuse it). */
+export function exceedsValueLimit(value: unknown): boolean {
+  return jsonBytes(value) > EXEC_LIMITS.maxValueBytes
 }
 
 export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelRequest | null {

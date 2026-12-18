@@ -1,5 +1,6 @@
 import {
   PROTOCOL_VERSION,
+  STAGED_LANGUAGES,
   originMatches,
   parseExecuteOrCancel,
   parseWarm,
@@ -8,6 +9,7 @@ import {
   parseAppToRunner,
   parseOriginList,
   type CaseResultMessage,
+  type ExecLanguage,
   type ExecuteRequest,
   type RunEndMessage,
   type RunFailure,
@@ -24,7 +26,7 @@ let port: MessagePort | null = null
 
 type ActiveRun = {
   runId: string
-  language: ExecuteRequest['language']
+  language: ExecLanguage
   worker: Worker
   seen: Set<string>
   expected: Set<string>
@@ -33,41 +35,76 @@ type ActiveRun = {
 }
 let active: ActiveRun | null = null
 
-/**
- * Loading .NET + Roslyn takes seconds, so the C# worker stays warm between runs that end
- * normally. Each run compiles into a fresh assembly, so learner statics start clean. Stop,
- * a timeout or any failure terminates it; so does reaching MAX_WARM_CS_RUNS, because loaded
- * assemblies are never unloaded and would otherwise pile up.
- */
-const MAX_WARM_CS_RUNS = 25
-/** Python and Java load their runtime once and stay warm until a run ends abnormally (docs/decisions/2026-12-18-java.md). */
-let python: Worker | null = null
-let java: Worker | null = null
-let warmCs: { worker: Worker; runs: number } | null = null
+/** How the frame looks after one language's execution worker. */
+type Runtime = {
+  spawn: () => Worker
+  /**
+   * `keep`: the worker loads its runtime once and stays warm between runs that end normally,
+   * for up to `maxRuns` runs. Stop, a timeout or any failure ends it. `rewarm`: a warm request
+   * reaches a kept worker again, because it carries what this challenge needs loaded.
+   * Without `keep`, each run gets a fresh worker, and a warm request starts the next run's early.
+   */
+  keep?: { maxRuns: number; rewarm: boolean }
+  /** Time to load the runtime on a cold start, added to the watchdog on top of the suite limit. */
+  coldLoadMs: number
+  /** The worker can't stop a case itself: at the suite limit, the frame times out the case still running. */
+  frameTimesOutCases?: true
+}
 
-/**
- * JavaScript and SQL get a fresh worker per run. A warm request starts the next run's
- * worker early, so the first run doesn't wait for its engine to download.
- */
-let spare: { language: 'javascript' | 'sql'; worker: Worker } | null = null
+const RUNTIMES: Record<ExecLanguage, Runtime> = {
+  javascript: {
+    spawn: () => new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' }),
+    coldLoadMs: 0,
+  },
+  sql: {
+    spawn: () => new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' }),
+    coldLoadMs: 0,
+  },
+  /**
+   * Loading .NET + Roslyn takes seconds (up to 30 s in the brief). Each run compiles into a fresh
+   * assembly, so learner statics start clean, but loaded assemblies are never unloaded, so the
+   * worker is replaced after MAX_WARM_CS_RUNS rather than let them pile up.
+   */
+  csharp: {
+    spawn: () => new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' }),
+    keep: { maxRuns: 25, rewarm: true },
+    coldLoadMs: 30_000,
+  },
+  /** Python and Java load their runtime once (docs/decisions/2026-12-18-java.md). */
+  python: {
+    spawn: () => new Worker(new URL('./python-worker.ts', import.meta.url), { type: 'module', name: 'python-execution' }),
+    keep: { maxRuns: Infinity, rewarm: false },
+    coldLoadMs: 30_000,
+    frameTimesOutCases: true,
+  },
+  java: {
+    spawn: () => new Worker(new URL('./java-worker.ts', import.meta.url), { type: 'module', name: 'java-execution' }),
+    keep: { maxRuns: Infinity, rewarm: false },
+    coldLoadMs: 30_000,
+    frameTimesOutCases: true,
+  },
+}
 
-function spawn(language: ExecuteRequest['language']): Worker {
-  return language === 'python'
-    ? new Worker(new URL('./python-worker.ts', import.meta.url), { type: 'module', name: 'python-execution' })
-    : language === 'java'
-    ? new Worker(new URL('./java-worker.ts', import.meta.url), { type: 'module', name: 'java-execution' })
-    : language === 'csharp'
-      ? new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' })
-      : language === 'sql'
-        ? new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' })
-        : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+/** Warm workers of the languages that keep theirs, and how many runs each has served. */
+const kept = new Map<ExecLanguage, { worker: Worker; runs: number }>()
+/** The next run's worker, for a language without `keep`, started early by a warm request. */
+let spare: { language: ExecLanguage; worker: Worker } | null = null
+
+/** Stop keeping a worker, if it's the one kept for its language. */
+function forget(language: ExecLanguage, worker: Worker) {
+  if (kept.get(language)?.worker === worker) kept.delete(language)
+}
+
+/** The kept worker for a language that keeps one, started if there isn't one yet. */
+function keptWorker(language: ExecLanguage): { worker: Worker; runs: number } {
+  let entry = kept.get(language)
+  if (!entry) kept.set(language, (entry = { worker: RUNTIMES[language].spawn(), runs: 0 }))
+  return entry
 }
 
 /** Forget a worker that is waiting for a run, wherever it is kept. */
 function drop(worker: Worker) {
-  if (worker === python) python = null
-  if (worker === java) java = null
-  if (worker === warmCs?.worker) warmCs = null
+  for (const [language, entry] of kept) if (entry.worker === worker) kept.delete(language)
   if (worker === spare?.worker) spare = null
   worker.terminate()
 }
@@ -82,20 +119,16 @@ function idle(worker: Worker) {
 function warm(request: WarmRequest) {
   if (active) return
   const { language } = request
+  const { keep, spawn } = RUNTIMES[language]
   let worker: Worker
-  if (language === 'python') {
-    if (python) return
-    worker = python = spawn('python')
-  } else if (language === 'java') {
-    if (java) return
-    worker = java = spawn('java')
-  } else if (language === 'csharp') {
-    // The worker loads only what it lacks: EF Core for a query lab, and one warm-up compile.
-    worker = (warmCs ??= { worker: spawn('csharp'), runs: 0 }).worker
+  if (keep) {
+    // C# loads only what it lacks: EF Core for a query lab, and one warm-up compile.
+    if (kept.has(language) && !keep.rewarm) return
+    worker = keptWorker(language).worker
   } else {
     if (spare?.language === language) return
     if (spare) drop(spare.worker)
-    spare = { language, worker: spawn(language) }
+    spare = { language, worker: spawn() }
     worker = spare.worker
   }
   idle(worker)
@@ -103,14 +136,10 @@ function warm(request: WarmRequest) {
 }
 
 function release(run: ActiveRun, normal: boolean) {
-  if (run.worker === python || run.worker === java) {
-    if (normal) return idle(run.worker)
-    if (run.worker === python) python = null
-    else java = null
-  }
-  if (run.language === 'csharp' && warmCs?.worker === run.worker) {
-    if (normal && warmCs.runs < MAX_WARM_CS_RUNS) return idle(run.worker)
-    warmCs = null
+  const entry = kept.get(run.language)
+  if (entry?.worker === run.worker) {
+    if (normal && entry.runs < RUNTIMES[run.language].keep!.maxRuns) return idle(run.worker)
+    kept.delete(run.language)
   }
   run.worker.terminate()
 }
@@ -128,7 +157,7 @@ function end(runId: string, message: 'runComplete' | 'cancelled' | 'runFailed', 
   else send({ kind: message, protocolVersion: PROTOCOL_VERSION, runId })
 }
 
-/** C# compile errors end the run without executing anything. */
+/** Compile errors end the run without executing anything. */
 function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFailed' }>) {
   if (!active || active.runId !== message.runId) return
   clearTimeout(active.watchdog)
@@ -137,41 +166,31 @@ function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFail
   send(message)
 }
 
-/** C# needs a cold .NET + Roslyn load (up to 30 s in the brief) on top of the suite limit. */
-const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, java: 30_000, python: 30_000, sql: 0 } as const
-
-function csWorker(): Worker {
-  warmCs ??= { worker: spawn('csharp'), runs: 0 }
-  warmCs.runs++
-  return warmCs.worker
-}
-
-function disposableWorker(language: 'javascript' | 'sql'): Worker {
-  if (spare?.language !== language) return spawn(language)
+function workerFor(language: ExecLanguage): Worker {
+  if (RUNTIMES[language].keep) {
+    const entry = keptWorker(language)
+    entry.runs++
+    return entry.worker
+  }
+  if (spare?.language !== language) return RUNTIMES[language].spawn()
   const { worker } = spare
   spare = null
   return worker
 }
 
 function startRun(request: ExecuteRequest) {
-  const worker =
-    request.language === 'python'
-      ? (python ??= spawn('python'))
-      : request.language === 'java'
-        ? (java ??= spawn('java'))
-        : request.language === 'csharp'
-          ? csWorker()
-          : disposableWorker(request.language)
+  const runtime = RUNTIMES[request.language]
+  const worker = workerFor(request.language)
   const run: ActiveRun = {
     runId: request.runId,
     language: request.language,
     worker,
     seen: new Set(),
     expected: new Set(request.cases.map((c) => c.caseId)),
-    // Generous: covers engine download + suite limit. QuickJS normally stops itself first.
+    // Generous: covers engine download + suite limit. Workers normally stop themselves first.
     watchdog: window.setTimeout(
       () => end(request.runId, 'runFailed', 'watchdog'),
-      request.limits.executionMs + WATCHDOG_GRACE_MS + COLD_LOAD_MS[request.language],
+      request.limits.executionMs + WATCHDOG_GRACE_MS + runtime.coldLoadMs,
     ),
   }
   active = run
@@ -181,8 +200,7 @@ function startRun(request: ExecuteRequest) {
     // The worker is ours, but it hosts untrusted code: validate everything.
     if (!message || message.runId !== run.runId) return end(run.runId, 'runFailed', 'infrastructure')
     if (message.kind === 'runStage') {
-      // Python and Java can't stop a case themselves: at the suite limit, the case still running times out and the worker goes.
-      if ((run.language === 'python' || run.language === 'java') && message.stage === 'testing' && !run.testing && !run.seen.size) {
+      if (runtime.frameTimesOutCases && message.stage === 'testing' && !run.testing && !run.seen.size) {
         run.testing = true
         clearTimeout(run.watchdog)
         run.watchdog = window.setTimeout(() => {
@@ -190,12 +208,12 @@ function startRun(request: ExecuteRequest) {
           if (active !== run || !next) return
           send({ kind: 'caseResult', protocolVersion: PROTOCOL_VERSION, runId: run.runId,
             caseId: next.caseId, outcome: 'timeout', stdout: '', durationMs: request.limits.executionMs })
-          if (run.worker === python) python = null
-          else if (run.worker === java) java = null
+          // The case is still running in the worker, so it can't be kept.
+          forget(run.language, run.worker)
           end(run.runId, 'runComplete')
         }, request.limits.executionMs)
       }
-      if ((run.language === 'csharp' || run.language === 'python' || run.language === 'java') && !run.seen.size) send(message)
+      if (STAGED_LANGUAGES.includes(run.language) && !run.seen.size) send(message)
     } else if (message.kind === 'caseResult') {
       if (!run.expected.has(message.caseId) || run.seen.has(message.caseId)) return end(run.runId, 'runFailed', 'infrastructure')
       run.seen.add(message.caseId)

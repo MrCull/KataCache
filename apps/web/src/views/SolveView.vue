@@ -39,8 +39,6 @@ import { challengeTitle } from '../seo.ts'
 const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
-/** Languages that can run today. */
-const RUNNABLE: Language[] = ['csharp', 'java', 'javascript', 'python', 'sql', 'typescript']
 const EXTENSIONS: Record<Language, string> = { csharp: 'cs', java: 'java', javascript: 'js', python: 'py', sql: 'sql', typescript: 'ts' }
 
 type Load =
@@ -117,9 +115,8 @@ const split = computed({
 })
 const declared = computed(() => pack.value?.meta.languages ?? [])
 const pickerLanguages = computed(() => LANGUAGE_ORDER.filter((l) => declared.value.includes(l)))
-const runnable = computed(
-  () => knownLanguage.value && declared.value.includes(language.value) && RUNNABLE.includes(language.value),
-)
+/** Every language runs, so the workspace runs whenever the challenge offers the language. */
+const runnable = computed(() => knownLanguage.value && declared.value.includes(language.value))
 const banned = computed(() => pack.value?.meta.bannedNamespaces ?? [])
 const draftKey = computed<DraftKey | null>(() => (pack.value && !replay.value ? [pack.value.meta.id, pack.value.meta.revision, language.value] : null))
 /** The untouched starter isn't saved as a draft, so Progress lists only real work. An emptied editor is kept. */
@@ -449,15 +446,9 @@ function switchLanguage(next: Language) {
     />
 
     <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded, lesson, passed: unchanged && state.kind === 'complete' && state.completion }" aria-label="Code">
-      <template v-if="!knownLanguage || !declared.includes(language)">
+      <template v-if="!runnable">
         <p role="alert">This challenge isn't available in “{{ language }}”.</p>
         <p>Try <RouterLink v-for="l in pickerLanguages" :key="l" :to="`/solve/${id}/${l}`" class="lang-link">{{ LANGUAGE_NAMES[l] }}</RouterLink>.</p>
-      </template>
-      <template v-else-if="!runnable">
-        <p role="status" data-testid="language-coming">
-          {{ LANGUAGE_NAMES[language] }} support is on its way. You can read the problem now, or solve it in
-          <RouterLink v-for="l in RUNNABLE.filter((r) => declared.includes(r))" :key="l" :to="`/solve/${id}/${l}`" class="lang-link">{{ LANGUAGE_NAMES[l] }}</RouterLink>.
-        </p>
       </template>
       <template v-else>
         <div class="toolbar" role="toolbar" aria-label="Run controls">

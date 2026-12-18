@@ -6,7 +6,7 @@
  * instance of it, so learner statics start clean. The frame keeps the worker warm
  * between runs that end normally and ends it on Stop, a timeout or a failure.
  */
-import { EXEC_LIMITS, PROTOCOL_VERSION, type ExecuteRequest, type WarmRequest } from '@practice/contracts'
+import { EXEC_LIMITS, PROTOCOL_VERSION, exceedsValueLimit, type ExecuteRequest, type WarmRequest } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -141,7 +141,7 @@ self.onmessage = async ({ data }: MessageEvent<ExecuteRequest | WarmRequest>) =>
     }
     const durationMs = Math.round((performance.now() - started) * 100) / 100
     const result = { kind: 'caseResult', caseId, stdout: stdout.slice(0, EXEC_LIMITS.maxStdoutBytes), durationMs, ...outcome }
-    if ('value' in result && new TextEncoder().encode(JSON.stringify(result.value)).length > EXEC_LIMITS.maxValueBytes)
+    if ('value' in result && exceedsValueLimit(result.value))
       post({ kind: 'caseResult', caseId, stdout: result.stdout, durationMs, outcome: 'threw', error: 'The result is larger than 1 MiB.' })
     else if ('error' in result) post({ ...result, error: String(result.error).slice(0, EXEC_LIMITS.maxErrorChars) })
     else post(result)
