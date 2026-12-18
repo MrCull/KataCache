@@ -4,7 +4,7 @@ Updated with every push, so another agent can carry on. The spec is issue #111. 
 
 ## Done (on main)
 
-- SQL on every row-returning query lab, plus a SQL guided path (#112, #114). Orders per customer stays C# only.
+- SQL on every row-returning query lab (#112, #114). Orders per customer stays C# only. The SQL guided path was removed at the owner's request, and SQL learners see no EF Core wording (`docs/decisions/2026-12-18-sql-wording-no-sql-path.md`).
 - The open-source licences page at `/licences` (#115).
 - Python on all 45 algorithm challenges, the tutorial included (#117). Decision: `docs/decisions/2026-12-18-python.md`. #118 was a second Python implementation, closed as superseded.
 

@@ -7,6 +7,7 @@
 import type { Language } from '@practice/judge'
 import type { IndexEntry } from '@practice/content'
 import { LANGUAGE_NAMES } from './content/languages.ts'
+import { shownTopics, topicLabel } from './content/topics.ts'
 import { siteName } from './site.ts'
 
 export const SITE_URL = 'https://kata-cache.com'
@@ -26,7 +27,7 @@ export function challengeTitle(entry: Pick<IndexEntry, 'title' | 'aliases'>, lan
 }
 
 export function challengeDescription(entry: Pick<IndexEntry, 'summary' | 'difficulty' | 'topics'>, language: Language): string {
-  const topics = entry.topics.filter((t) => t !== 'warm-up').map((t) => (t === 'ef-core' ? 'EF Core' : t.replaceAll('-', ' ')))
+  const topics = shownTopics(entry.topics, language).map(topicLabel)
   const about = topics.length ? ` on ${topics.slice(0, 3).join(', ')}` : ''
   return `${entry.summary} A free ${LANGUAGE_NAMES[language]} coding challenge${about} (${entry.difficulty} level). Solve it in your browser and run the tests, no sign-up.`
 }

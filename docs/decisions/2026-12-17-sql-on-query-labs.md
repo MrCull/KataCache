@@ -13,3 +13,5 @@ The owner chose SQL as the default on query labs, with SQLite as the dialect (`2
 - **SQL joins the welcome and catalogue language choice**, so a learner who only wants SQL sees only the labs. The first-visit introduction stays on algorithm languages, since its lesson is an algorithm challenge.
 
 Trade-off: SQLite's dialect differs from PostgreSQL and SQL Server in small ways (`||` for concatenation, no `TOP`), which the one-line SQLite note in each lab names.
+
+Amended on 18 December 2026 by [No EF Core wording for SQL learners](2026-12-18-sql-wording-no-sql-path.md).

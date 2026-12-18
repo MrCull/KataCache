@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practice/judge'
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER, openingLanguage } from '../content/languages.ts'
+import { shownTopics, topicLabel } from '../content/topics.ts'
 import { bestLabel, bestTitle, yourWork, type WorkItem } from '../workspace/yourWork.ts'
 import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
 import IntroductionDialog from '../components/IntroductionDialog.vue'
@@ -308,7 +309,7 @@ onMounted(async () => {
                 </span>
                 <span class="topics">
                   <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
-                  <span v-for="t in e.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="t" class="tag">{{ t === 'ef-core' ? 'EF Core' : t.replaceAll('-', ' ') }}</span>
+                  <span v-for="t in shownTopics(e.topics, practising).slice(0, 2)" :key="t" class="tag">{{ topicLabel(t) }}</span>
                 </span>
                 <span class="state" :class="{ partial: status(e).best !== null }" :data-s="status(e).kind" :data-testid="`status-${e.id}`" :title="status(e).kind === 'tried' && status(e).best !== null ? bestTitle(status(e).best!) : undefined">
                   <template v-if="status(e).kind === 'solved'">

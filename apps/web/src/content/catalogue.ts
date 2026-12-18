@@ -1,5 +1,6 @@
 import { CONTENT_FORMAT, type ChallengePack, type ContentIndex, type IndexEntry } from '@practice/content'
 import type { Language } from '@practice/judge'
+import { shownTopics, topicLabel } from './topics.ts'
 
 export type { ChallengePack, IndexEntry }
 
@@ -48,10 +49,9 @@ export function topicMatch(
 ): TopicMatch | null {
   const available = entries.filter((e) => e.id !== current.id && e.id !== next?.id && e.languages.includes(language)
     && !progress.some((p) => p.challengeId === e.id && p.revision === e.revision && p.language === language && p.best === 100))
-  for (const topic of current.topics) {
-    if (topic === 'warm-up') continue
+  for (const topic of shownTopics(current.topics, language)) {
     const entry = available.find((e) => e.topics.includes(topic))
-    if (entry) return { entry, topic: topic === 'ef-core' ? 'EF Core' : topic.replaceAll('-', ' ') }
+    if (entry) return { entry, topic: topicLabel(topic) }
   }
   return null
 }
