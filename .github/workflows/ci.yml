@@ -112,7 +112,7 @@ jobs:
   # The required status check: passes only when checks, every e2e job and csharp passed
   # (or, on main, when `already-tested` found this tree passed them on its PR).
   test:
-    needs: [already-tested, checks, e2e, csharp]
+    needs: [already-tested, checks, e2e, csharp, java-safari]
     if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -122,10 +122,11 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           E2E: ${{ needs.e2e.result }}
           CSHARP: ${{ needs.csharp.result }}
+          JAVA_SAFARI: ${{ needs.java-safari.result }}
         run: |
-          echo "already tested: ${ALREADY_TESTED:-n/a}, checks: $CHECKS, e2e: $E2E, csharp: $CSHARP"
+          echo "already tested: ${ALREADY_TESTED:-n/a}, checks: $CHECKS, e2e: $E2E, csharp: $CSHARP, java-safari: $JAVA_SAFARI"
           [ "$ALREADY_TESTED" = true ] ||
-            { [ "$CHECKS" = success ] && [ "$E2E" = success ] && [ "$CSHARP" = success ]; }
+            { [ "$CHECKS" = success ] && [ "$E2E" = success ] && [ "$CSHARP" = success ] && [ "$JAVA_SAFARI" = success ]; }
       # Records the tested tree (the PR merged into main as it stood) for `already-tested`.
       # This job must finish before auto-merge, so the record exists when main's run looks.
       - id: tree
@@ -145,6 +146,24 @@ jobs:
           path: tested-tree.txt
           retention-days: 7
           overwrite: true
+
+  # Java references on JavaScriptCore, Safari's engine: e2e runs in Chromium only (issue #111's iPhone bug).
+  java-safari:
+    needs: already-tested
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.already-tested.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libjavascriptcoregtk-bin
+      - run: npm ci
+      - run: npm run challenge:check:java-safari
 
   # C# references: built and run with the .NET SDK.
   csharp:

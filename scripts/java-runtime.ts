@@ -4,7 +4,7 @@
  * npm package @browserrun/java, which repackages teavm.org's playground build; the
  * build refuses them unless they match the checksums below. TeaVM's loader builds
  * functions from strings, which the runner's CSP forbids, so `patchLoader` rewrites
- * those few spots as closures (docs/decisions/2026-12-18-java.md).
+ * those few spots as closures, and makes it work in Safari (docs/decisions/2026-12-18-java.md).
  */
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -58,6 +58,13 @@ export function patchLoader(source: string): string {
   replaceSpan('function A(t){', ';`)(j,t)}', 'function A(t){return function(...e){try{return t(...e)}catch(e){j(e)}}}')
   replaceSpan('function C(e,t){', '`)(t)}', 'function C(e,t){return function(n,r){return t.call(this,n,r)}}')
   replaceSpan('defineMethod(e,t,n){', ';`)(j,n)}', 'defineMethod(e,t,n){e.prototype[t]=function(...r){try{return n(this,...r)}catch(e){j(e)}}}')
+  // Safari's WebAssembly.Module.imports throws on the compiler's module ("unable to produce import
+  // descriptors"). The loader only reads it to find imported JS-module globals, which neither the
+  // compiler nor the learner's program has, so a module whose imports can't be listed has none to load.
+  replaceOnce(
+    'async function h(t,a){let r=[];let l={};for(let{module:o,name:e,kind:n}of WebAssembly.Module.imports(t)){',
+    'async function h(t,a){let r=[];let l={};let q;try{q=WebAssembly.Module.imports(t)}catch(e){return}for(let{module:o,name:e,kind:n}of q){',
+  )
   replaceSpan(
     'let k=[];for(let r=0;r<32;++r){',
     'k.push(n)}',
