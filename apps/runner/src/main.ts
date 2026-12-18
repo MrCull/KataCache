@@ -2,6 +2,7 @@ import {
   PROTOCOL_VERSION,
   originMatches,
   parseExecuteOrCancel,
+  parseWarm,
   parseExecutionEvent,
   parseHello,
   parseAppToRunner,
@@ -12,6 +13,7 @@ import {
   type RunFailure,
   type RunStageMessage,
   type RunnerToApp,
+  type WarmRequest,
 } from '@practice/contracts'
 
 const allowedParents = parseOriginList(__APP_ORIGINS__)
@@ -43,22 +45,71 @@ let python: Worker | null = null
 let java: Worker | null = null
 let warmCs: { worker: Worker; runs: number } | null = null
 
+/**
+ * JavaScript and SQL get a fresh worker per run. A warm request starts the next run's
+ * worker early, so the first run doesn't wait for its engine to download.
+ */
+let spare: { language: 'javascript' | 'sql'; worker: Worker } | null = null
+
+function spawn(language: ExecuteRequest['language']): Worker {
+  return language === 'python'
+    ? new Worker(new URL('./python-worker.ts', import.meta.url), { type: 'module', name: 'python-execution' })
+    : language === 'java'
+    ? new Worker(new URL('./java-worker.ts', import.meta.url), { type: 'module', name: 'java-execution' })
+    : language === 'csharp'
+      ? new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' })
+      : language === 'sql'
+        ? new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' })
+        : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+}
+
+/** Forget a worker that is waiting for a run, wherever it is kept. */
+function drop(worker: Worker) {
+  if (worker === python) python = null
+  if (worker === java) java = null
+  if (worker === warmCs?.worker) warmCs = null
+  if (worker === spare?.worker) spare = null
+  worker.terminate()
+}
+
+/** Between runs a worker has nothing to say: anything it does say means its engine failed to load. */
+function idle(worker: Worker) {
+  worker.onmessage = () => drop(worker)
+  worker.onerror = () => drop(worker)
+}
+
+/** Starts loading a language's engine before the first run. Never interrupts a run. */
+function warm(request: WarmRequest) {
+  if (active) return
+  const { language } = request
+  let worker: Worker
+  if (language === 'python') {
+    if (python) return
+    worker = python = spawn('python')
+  } else if (language === 'java') {
+    if (java) return
+    worker = java = spawn('java')
+  } else if (language === 'csharp') {
+    // The worker loads only what it lacks: EF Core for a query lab, and one warm-up compile.
+    worker = (warmCs ??= { worker: spawn('csharp'), runs: 0 }).worker
+  } else {
+    if (spare?.language === language) return
+    if (spare) drop(spare.worker)
+    spare = { language, worker: spawn(language) }
+    worker = spare.worker
+  }
+  idle(worker)
+  worker.postMessage(request)
+}
+
 function release(run: ActiveRun, normal: boolean) {
   if (run.worker === python || run.worker === java) {
-    if (normal) {
-      run.worker.onmessage = null
-      run.worker.onerror = null
-      return
-    }
+    if (normal) return idle(run.worker)
     if (run.worker === python) python = null
     else java = null
   }
   if (run.language === 'csharp' && warmCs?.worker === run.worker) {
-    if (normal && warmCs.runs < MAX_WARM_CS_RUNS) {
-      run.worker.onmessage = null
-      run.worker.onerror = null
-      return
-    }
+    if (normal && warmCs.runs < MAX_WARM_CS_RUNS) return idle(run.worker)
     warmCs = null
   }
   run.worker.terminate()
@@ -90,22 +141,27 @@ function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFail
 const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, java: 30_000, python: 30_000, sql: 0 } as const
 
 function csWorker(): Worker {
-  warmCs ??= { worker: new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' }), runs: 0 }
+  warmCs ??= { worker: spawn('csharp'), runs: 0 }
   warmCs.runs++
   return warmCs.worker
+}
+
+function disposableWorker(language: 'javascript' | 'sql'): Worker {
+  if (spare?.language !== language) return spawn(language)
+  const { worker } = spare
+  spare = null
+  return worker
 }
 
 function startRun(request: ExecuteRequest) {
   const worker =
     request.language === 'python'
-      ? (python ??= new Worker(new URL('./python-worker.ts', import.meta.url), { type: 'module', name: 'python-execution' }))
+      ? (python ??= spawn('python'))
       : request.language === 'java'
-      ? (java ??= new Worker(new URL('./java-worker.ts', import.meta.url), { type: 'module', name: 'java-execution' }))
-      : request.language === 'csharp'
-      ? csWorker()
-      : request.language === 'sql'
-        ? new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' })
-        : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+        ? (java ??= spawn('java'))
+        : request.language === 'csharp'
+          ? csWorker()
+          : disposableWorker(request.language)
   const run: ActiveRun = {
     runId: request.runId,
     language: request.language,
@@ -164,6 +220,8 @@ function onPortMessage(event: MessageEvent) {
     send({ kind: 'pong', protocolVersion: PROTOCOL_VERSION, seq: ping.seq })
     return
   }
+  const warmUp = parseWarm(event.data)
+  if (warmUp) return warm(warmUp)
   const request = parseExecuteOrCancel(event.data)
   if (!request) {
     const runId = (event.data as { runId?: unknown } | null)?.runId

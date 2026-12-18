@@ -20,7 +20,7 @@ import { pathFor, pathProgress, type PathProgress } from '../content/paths.ts'
 import { allProgress, attemptsFor, clearActivity, deleteDraft, getDraft, getProgress, getSetting, recordHelp, requestPersistence, setSetting, type Attempt, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
 import { example, takeLesson } from '../workspace/introduction.ts'
-import { useRun } from '../workspace/useRun.ts'
+import { useRun, warmUp, type RunLanguage } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
@@ -228,6 +228,20 @@ watch(() => lessonCode.value && (editorReady.value || usePlainEditor) && load.va
     demonstrating.value = false
   })
 }, { flush: 'post' })
+
+// Load the language's engine while the learner reads, so the first Run tests doesn't wait for it.
+// Wait for the editor and an idle moment, so it doesn't compete with the page itself.
+watch(() => (load.value.kind === 'ready' && runnable.value && (editorReady.value || usePlainEditor) ? load.value : null), (ready, _, clean) => {
+  if (!ready) return
+  const warm = () => warmUp(ready.pack, ready.language as RunLanguage, source.value)
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(warm, { timeout: 3000 })
+    clean(() => cancelIdleCallback(id))
+  } else {
+    const id = window.setTimeout(warm, 1000)
+    clean(() => clearTimeout(id))
+  }
+})
 
 watch(() => [props.id, props.language], open, { immediate: true })
 

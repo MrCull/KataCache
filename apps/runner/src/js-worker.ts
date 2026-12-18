@@ -7,19 +7,28 @@ import baseVariant from '@jitl/quickjs-wasmfile-release-sync'
 import wasmUrl from '@jitl/quickjs-wasmfile-release-sync/wasm?url'
 import { newVariant } from 'quickjs-emscripten-core'
 import { DEFAULT_LIMITS, loadQuickJS, runCase } from '@practice/js-exec'
-import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage } from '@practice/contracts'
+import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type WarmRequest } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
 const variant = newVariant(baseVariant, { wasmLocation: wasmUrl })
 
-self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
+/** Loaded early when the frame warms this worker for the next run. */
+let engine: ReturnType<typeof load> | undefined
+const load = () => loadQuickJS(variant)
+
+self.onmessage = async (event: MessageEvent<ExecuteRequest | WarmRequest>) => {
   // The frame validated this request before handing it over.
+  if (event.data.kind === 'warm') {
+    // A failed load leaves the worker unusable: saying anything while idle makes the frame drop it.
+    void (engine ??= load()).catch(() => self.postMessage({ kind: 'warmFailed' }))
+    return
+  }
   const request = event.data
   const post = (m: CaseResultMessage | RunEndMessage) => self.postMessage(m)
   let quickjs
   try {
-    quickjs = await loadQuickJS(variant)
+    quickjs = await (engine ?? load())
   } catch {
     post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
     return
@@ -49,7 +58,7 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
     // next case on a fresh one so abandoned memory can be garbage-collected.
     if (out.outcome !== 'returned') {
       try {
-        quickjs = await loadQuickJS(variant)
+        quickjs = await load()
       } catch {
         post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
         return

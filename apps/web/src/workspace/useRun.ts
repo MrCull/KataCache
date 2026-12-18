@@ -4,7 +4,7 @@ import { bannedMessage, csharpHarness, javaHarness, csharpNeedsEfCore, csharpSol
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
-import { newRunId, runner, startRun, type RunHandle } from '../runner/session.ts'
+import { newRunId, runner, startRun, warmRuntime, type RunHandle } from '../runner/session.ts'
 import { UPGRADE_FOR_JAVA, supportsWasmGc } from '../runner/wasmGc.ts'
 import { track } from '../analytics.ts'
 
@@ -32,6 +32,16 @@ const FAILURE_TEXT = {
   infrastructure: 'Something went wrong running your code (not your fault). Try again; reload if it keeps happening.',
   watchdog: 'The runner took too long. Run the tests again to retry.',
 } as const
+
+/** Starts loading what a run of this challenge needs, before Run tests (see `warmRuntime`). */
+export function warmUp(pack: ChallengePack, language: RunLanguage, source: string) {
+  // Without WebAssembly GC, Java can't load: a run says it's time to upgrade instead.
+  if (language === 'java' && !supportsWasmGc()) return
+  if (language !== 'csharp') return warmRuntime({ language: language === 'typescript' ? 'javascript' : language })
+  const wrapped = csharpSolution(source)
+  const efCore = csharpNeedsEfCore(pack.meta) ? { efCore: true as const } : {}
+  warmRuntime({ language, csharp: { harness: csharpHarness(pack.meta), source: wrapped.text, lineOffset: wrapped.lineOffset, ...efCore } })
+}
 
 function newAttemptId(): string {
   return crypto.randomUUID()

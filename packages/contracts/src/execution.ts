@@ -55,6 +55,19 @@ export type CompileDiagnostic = { line: number; column: number; message: string 
 
 export type CancelRequest = { kind: 'cancel'; protocolVersion: number; runId: string }
 
+/**
+ * Asks the runner to start loading a language's engine before the first run, so Run tests
+ * doesn't wait for the download. Best effort: the runner may ignore it, and sends no reply.
+ * C# also sends what its first run would compile (`ExecuteRequest.csharp` and the wrapped
+ * source), so the runner can load EF Core if needed and get Roslyn's slow first compile done.
+ */
+export type WarmRequest = {
+  kind: 'warm'
+  protocolVersion: number
+  language: ExecLanguage
+  csharp?: { harness: string; source: string; lineOffset: number; efCore?: true }
+}
+
 export type CaseOutcomeKind = 'returned' | 'threw' | 'timeout' | 'memory' | 'not-run'
 
 export type CaseResultMessage = {
@@ -187,6 +200,24 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     ...(cs ? { csharp: cs } : {}),
     ...(jv ? { java: jv } : {}),
     ...(seed ? { sql: seed } : {}),
+  }
+}
+
+export function parseWarm(value: unknown): WarmRequest | null {
+  if (!isRec(value) || value.kind !== 'warm' || value.protocolVersion !== PROTOCOL_VERSION) return null
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'language', 'csharp']) || !isLanguage(value.language)) return null
+  const { language, csharp } = value
+  if (csharp === undefined) return { kind: 'warm', protocolVersion: PROTOCOL_VERSION, language }
+  if (language !== 'csharp' || !isRec(csharp) || !hasOnly(csharp, ['harness', 'source', 'lineOffset', 'efCore'])) return null
+  if (typeof csharp.harness !== 'string' || utf8(csharp.harness) > EXEC_LIMITS.maxSourceBytes) return null
+  if (typeof csharp.source !== 'string' || utf8(csharp.source) > EXEC_LIMITS.maxSourceBytes) return null
+  if (!isCount(csharp.lineOffset, 1000)) return null
+  if (csharp.efCore !== undefined && csharp.efCore !== true) return null
+  return {
+    kind: 'warm',
+    protocolVersion: PROTOCOL_VERSION,
+    language,
+    csharp: { harness: csharp.harness, source: csharp.source, lineOffset: csharp.lineOffset, ...(csharp.efCore ? { efCore: true as const } : {}) },
   }
 }
 

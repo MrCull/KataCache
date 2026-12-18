@@ -1,4 +1,4 @@
-import type { CaseResultMessage, ExecuteRequest, RunEndMessage, RunStageMessage, WireCodec } from '@practice/contracts'
+import type { CaseResultMessage, ExecuteRequest, RunEndMessage, RunStageMessage, WarmRequest, WireCodec } from '@practice/contracts'
 import { siteConfig } from '../config.ts'
 import { RunnerConnection, type RunnerStatus } from './connection.ts'
 
@@ -47,6 +47,17 @@ export function runner(): Promise<RunnerConnection> {
       connecting = null
     })
   return connecting
+}
+
+/**
+ * Loads a language's engine in the runner before the learner presses Run tests, so the first
+ * run doesn't wait for the download (.NET and Python take seconds). Best effort: a failure
+ * here only means the first run loads it, as before. Skipped when the browser asks to save data.
+ */
+export function warmRuntime(request: Omit<WarmRequest, 'kind' | 'protocolVersion'>) {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (connection?.saveData) return
+  void runner().then((runner) => runner.warm(request), () => undefined)
 }
 
 function discard(connection: RunnerConnection) {

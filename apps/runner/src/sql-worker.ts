@@ -1,25 +1,35 @@
 /// <reference lib="webworker" />
 /**
  * SQL execution worker: one per run, terminated by the frame on Stop or a
- * timeout, which is the only way to stop a query that never finishes. sql.js
- * starts in tens of milliseconds, so there is nothing to keep warm. Each case
- * runs against a fresh, seeded, read-only database (see @practice/sql-exec).
+ * timeout, which is the only way to stop a query that never finishes. Once
+ * downloaded, sql.js starts in tens of milliseconds, so only the first run's
+ * worker is started early (see `warm` in main.ts). Each case runs against a
+ * fresh, seeded, read-only database (see @practice/sql-exec).
  */
 import initSqlJs from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
 import { runSqlCase } from '@practice/sql-exec'
-import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage } from '@practice/contracts'
+import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type WarmRequest } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
-self.onmessage = async (event: MessageEvent<ExecuteRequest>) => {
+/** Loaded early when the frame warms this worker for the next run. */
+let engine: ReturnType<typeof load> | undefined
+const load = () => initSqlJs({ locateFile: () => wasmUrl })
+
+self.onmessage = async (event: MessageEvent<ExecuteRequest | WarmRequest>) => {
   // The frame validated this request before handing it over.
+  if (event.data.kind === 'warm') {
+    // A failed load leaves the worker unusable: saying anything while idle makes the frame drop it.
+    void (engine ??= load()).catch(() => self.postMessage({ kind: 'warmFailed' }))
+    return
+  }
   const request = event.data
   const post = (m: CaseResultMessage | RunEndMessage) => self.postMessage(m)
   const fail = () => post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
   let SQL
   try {
-    SQL = await initSqlJs({ locateFile: () => wasmUrl })
+    SQL = await (engine ?? load())
   } catch {
     return fail()
   }

@@ -56,6 +56,7 @@ test.describe('C# in the browser runner', () => {
           }
           channel.port1.postMessage(request)
         })
+      ;(window as unknown as { __post: (m: unknown) => void }).__post = (message) => channel.port1.postMessage(message)
     }, `${RUNNER}/`)
   }
 
@@ -156,6 +157,33 @@ test.describe('C# in the browser runner', () => {
     }
     expect(logs.filter((l) => l.includes('[cs-worker] loading .NET'))).toHaveLength(1)
     expect(logs.filter((l) => l.includes('[cs-worker] reusing the loaded .NET'))).toHaveLength(1)
+  })
+
+  test('a warm request loads .NET before the first run, and a run that arrives mid-load joins it', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    const post = (message: unknown) => page.evaluate((m) => (window as unknown as { __post: (m: unknown) => void }).__post(m), message)
+    const stages = (events: { kind: string; stage?: unknown }[]) => events.filter((e) => e.kind === 'runStage').map((e) => e.stage)
+    const warm = (run: ReturnType<typeof request>['message']) =>
+      post({ kind: 'warm', protocolVersion: 1, language: 'csharp', csharp: { ...run.csharp, source: run.source } })
+
+    // Straight after the warm request: the run waits for the same load and shows its stages.
+    const pairSum = request('pair-sum', challenges.find((c) => c.meta.id === 'pair-sum')!.references.csharp!, 'cs-join').message
+    await warm(pairSum)
+    const joined = await run(page, pairSum)
+    expect(joined.at(-1)!.kind).toBe('runComplete')
+    expect(stages(joined)).toEqual(['runtime', 'references', 'compiling', 'testing'])
+    expect(logs.filter((l) => l.includes('[cs-worker] joining the .NET load'))).toHaveLength(1)
+
+    // A query lab's warm request adds EF Core to the warm worker, so its first run only compiles.
+    const lab = request('highest-spending-customers', challenges.find((c) => c.meta.id === 'highest-spending-customers')!.references.csharp!, 'cs-lab').message
+    expect(lab.csharp.efCore).toBe(true)
+    await warm(lab)
+    await expect.poll(() => logs.filter((l) => l.includes('[cs-worker] .NET is warm')).length, { timeout: 120_000 }).toBe(2)
+    const warmed = await run(page, lab)
+    expect(warmed.at(-1)!.kind).toBe('runComplete')
+    expect(stages(warmed)).toEqual(['compiling', 'testing'])
+    expect(logs.filter((l) => l.includes('[cs-worker] loading .NET'))).toHaveLength(0)
   })
 
   test('an expression-bodied method (the "=> lambda" style) runs like a block-bodied one', async ({ page }) => {

@@ -6,7 +6,7 @@
  * instance of it, so learner statics start clean. The frame keeps the worker warm
  * between runs that end normally and ends it on Stop, a timeout or a failure.
  */
-import { EXEC_LIMITS, PROTOCOL_VERSION, type ExecuteRequest } from '@practice/contracts'
+import { EXEC_LIMITS, PROTOCOL_VERSION, type ExecuteRequest, type WarmRequest } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -52,13 +52,24 @@ function describeTrap(error: unknown): string {
 }
 
 let ready: ReturnType<typeof boot> | undefined
-self.onmessage = async ({ data }: MessageEvent<ExecuteRequest>) => {
+let booted = false
+const start = () => (ready ??= boot().then((loaded) => {
+  booted = true
+  return loaded
+}))
+
+self.onmessage = async ({ data }: MessageEvent<ExecuteRequest | WarmRequest>) => {
+  if (data.kind === 'warm') {
+    // A failed load leaves the worker unusable: saying anything while idle makes the frame drop it.
+    start().catch(() => self.postMessage({ kind: 'warmFailed' }))
+    return
+  }
   const { runId } = data
   const post = (message: object) => self.postMessage({ protocolVersion: PROTOCOL_VERSION, runId, ...message })
   let loaded
   try {
-    if (!ready) post({ kind: 'runStage', stage: 'java' })
-    loaded = await (ready ??= boot())
+    if (!booted) post({ kind: 'runStage', stage: 'java' })
+    loaded = await start()
   } catch (e) {
     console.info(`[java-worker] load failed: ${String(e)}`)
     return post({ kind: 'runFailed', reason: 'infrastructure' })
