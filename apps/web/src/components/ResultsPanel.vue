@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { scalingMessage, usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
+import { snakeCase, scalingMessage, usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
 import { runStatus } from '../workspace/runStatus.ts'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
@@ -25,6 +25,7 @@ const props = defineProps<{
   query?: QueryEntry | undefined
   classEntry?: ClassEntry | undefined
   /** Name methods as C# does, in the calls table. */
+  python?: boolean
   csharp?: boolean
   stale: boolean
   source: string
@@ -168,7 +169,7 @@ async function viewSql(caseId: string) {
     <div v-else-if="busyText" class="placeholder">
       <div class="stage">
         <span class="spinner" aria-hidden="true"></span>
-        <strong role="status" :data-testid="state.kind === 'compiling' && state.stage ? 'loading-csharp' : 'run-stage'">{{ busyText }}</strong>
+        <strong role="status" :data-testid="csharp && state.kind === 'compiling' && state.stage ? 'loading-csharp' : 'run-stage'">{{ busyText }}</strong>
         <span v-if="progress != null" class="timer" aria-hidden="true">{{ progress }}%</span>
       </div>
       <div class="meter" aria-hidden="true">
@@ -252,7 +253,7 @@ async function viewSql(caseId: string) {
             <dl v-else-if="classEntry" class="calls">
               <dt class="wide">Calls</dt>
               <dd class="wide">
-                <CallTable :entry="classEntry" :args="c.args" :expected="c.expected" :actual="c.actual ?? []" :failed-call="c.failedCall" :csharp="csharp" />
+                <CallTable :entry="classEntry" :args="c.args" :expected="c.expected" :actual="c.actual ?? []" :failed-call="c.failedCall" :python="python" :csharp="csharp" />
               </dd>
               <template v-if="c.detail">
                 <dt>Details</dt>
@@ -265,7 +266,7 @@ async function viewSql(caseId: string) {
             </dl>
             <dl v-else>
               <template v-for="(p, j) in parameters" :key="p.name">
-                <dt>{{ p.name }}</dt>
+                <dt>{{ python ? snakeCase(p.name) : p.name }}</dt>
                 <dd><code>{{ show(c.args[j]) }}</code></dd>
               </template>
               <dt>Expected</dt>

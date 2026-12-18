@@ -16,8 +16,8 @@ export const EXEC_LIMITS = {
   maxJsonDepth: 32,
 } as const
 
-export type ExecLanguage = 'javascript' | 'csharp' | 'sql'
-const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'sql']
+export type ExecLanguage = 'javascript' | 'csharp' | 'python' | 'sql'
+const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'python', 'sql']
 const isLanguage = (v: unknown): v is ExecLanguage => EXEC_LANGUAGES.includes(v as ExecLanguage)
 
 /** How a query lab's dataset (camelCase keys) seeds a table's columns. */
@@ -76,7 +76,7 @@ export type RunStageMessage = {
   kind: 'runStage'
   protocolVersion: number
   runId: string
-  stage: 'runtime' | 'references' | 'ef-core' | 'compiling' | 'testing'
+  stage: 'python' | 'runtime' | 'references' | 'ef-core' | 'compiling' | 'testing'
 }
 
 export type RunEndMessage =
@@ -214,7 +214,7 @@ export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStag
     case 'runStage': {
       if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'stage'])) return null
       const stage = value.stage
-      if (stage !== 'runtime' && stage !== 'references' && stage !== 'ef-core' && stage !== 'compiling' && stage !== 'testing') return null
+      if (stage !== 'python' && stage !== 'runtime' && stage !== 'references' && stage !== 'ef-core' && stage !== 'compiling' && stage !== 'testing') return null
       return { kind: 'runStage', ...base, stage }
     }
     case 'runComplete':

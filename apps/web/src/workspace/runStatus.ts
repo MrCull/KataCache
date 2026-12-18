@@ -3,6 +3,7 @@ import type { RunState } from './useRun.ts'
 export type RunStatus = { text: string; tone: 'ok' | 'bad' | 'busy' | 'plain' }
 
 const stageText = {
+  python: 'Loading Python…',
   runtime: 'Loading C# runtime…',
   references: 'Loading C# libraries…',
   'ef-core': 'Loading EF Core…',

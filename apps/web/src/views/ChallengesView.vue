@@ -358,6 +358,10 @@ onMounted(async () => {
 [data-theme='dark'] .head :is(h2, p) {
   color: #c3e3db;
 }
+.langbar { max-width: min(100%, 37rem); }
+@media (55rem < width < 82rem) {
+  .langbar { max-width: 21rem; }
+}
 .langbar :deep(button) {
   height: 2.8rem;
   padding-inline: 0.7rem 1rem;
@@ -831,7 +835,6 @@ kbd {
 @media (max-width: 44rem) {
   .langbar {
     gap: 0.3rem;
-    flex-wrap: nowrap;
   }
   .langbar :deep(button) {
     flex: auto;
@@ -888,7 +891,8 @@ kbd {
     margin-top: 0.15rem;
   }
 }
-@media (max-width: 23rem) {
+@media (max-width: 34rem) {
+  .langbar :deep(button) { flex: 1 0 29%; }
   .langbar :deep(.language-badge) {
     display: none;
   }

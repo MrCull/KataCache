@@ -123,7 +123,7 @@ test('a second run while one is active is refused as busy', async ({ page }) => 
 })
 
 test('malformed requests are refused without running anything', async ({ page }) => {
-  const bad = { ...execute('r8', pairSum), language: 'python' }
+  const bad = { ...execute('r8', pairSum), language: 'unknown-language' }
   const events = await session(page, [{ send: bad }], 1, 3000)
   expect(events.map((e) => e.data)).toContainEqual({ kind: 'runFailed', protocolVersion: 1, runId: 'r8', reason: 'invalid-request' })
   expect(events.filter((e) => e.data.kind === 'caseResult')).toEqual([])

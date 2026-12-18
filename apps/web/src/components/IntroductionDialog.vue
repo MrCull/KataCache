@@ -63,7 +63,7 @@ function openChallenge(language: IntroLanguage, choice?: 0 | 1) {
         <pre>[3, 9, 4] → 9</pre>
         <button v-for="i in ([0, 1] as const)" :key="i" class="pick" :class="{ chosen: answer === i }" :disabled="answer !== undefined" @click="begin(i)">
           <small>{{ i ? 'B' : 'A' }}</small>
-          <code><span>return</span> {{ expressions[selected][i] }};</code>
+          <code><span>return</span> {{ expressions[selected][i] }}{{ selected === 'python' ? '' : ';' }}</code>
         </button>
       </template>
       <div role="status">
@@ -88,7 +88,7 @@ function openChallenge(language: IntroLanguage, choice?: 0 | 1) {
 h2 { font: normal clamp(26px, 7vw, 38px)/1.14 Georgia, serif; letter-spacing: -.03em; margin: 6px 0 9px; outline: none; }
 p { color: var(--muted); margin: 0 0 22px; }
 button { background: none; color: var(--accent); font-weight: 600; border: none; padding: 6px 0; }
-.langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(29%, 112px), 1fr)); gap: 8px; }
+.langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(42%, 112px), 1fr)); gap: 8px; }
 .langs button, .pick {
   display: flex; align-items: center; gap: 10px; padding: 16px 2px;
   border: 1px solid var(--border-strong); border-radius: 12px;

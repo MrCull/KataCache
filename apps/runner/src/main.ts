@@ -26,6 +26,7 @@ type ActiveRun = {
   worker: Worker
   seen: Set<string>
   expected: Set<string>
+  testing?: boolean
   watchdog: number
 }
 let active: ActiveRun | null = null
@@ -37,9 +38,18 @@ let active: ActiveRun | null = null
  * assemblies are never unloaded and would otherwise pile up.
  */
 const MAX_WARM_CS_RUNS = 25
+let python: Worker | null = null
 let warmCs: { worker: Worker; runs: number } | null = null
 
 function release(run: ActiveRun, normal: boolean) {
+  if (run.worker === python) {
+    if (normal) {
+      run.worker.onmessage = null
+      run.worker.onerror = null
+      return
+    }
+    python = null
+  }
   if (run.language === 'csharp' && warmCs?.worker === run.worker) {
     if (normal && warmCs.runs < MAX_WARM_CS_RUNS) {
       run.worker.onmessage = null
@@ -74,7 +84,7 @@ function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFail
 }
 
 /** C# needs a cold .NET + Roslyn load (up to 30 s in the brief) on top of the suite limit. */
-const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, sql: 0 } as const
+const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, python: 30_000, sql: 0 } as const
 
 function csWorker(): Worker {
   warmCs ??= { worker: new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' }), runs: 0 }
@@ -84,7 +94,9 @@ function csWorker(): Worker {
 
 function startRun(request: ExecuteRequest) {
   const worker =
-    request.language === 'csharp'
+    request.language === 'python'
+      ? (python ??= new Worker(new URL('./python-worker.ts', import.meta.url), { type: 'module', name: 'python-execution' }))
+      : request.language === 'csharp'
       ? csWorker()
       : request.language === 'sql'
         ? new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' })
@@ -108,7 +120,19 @@ function startRun(request: ExecuteRequest) {
     // The worker is ours, but it hosts untrusted code: validate everything.
     if (!message || message.runId !== run.runId) return end(run.runId, 'runFailed', 'infrastructure')
     if (message.kind === 'runStage') {
-      if (run.language === 'csharp' && !run.seen.size) send(message)
+      if (run.language === 'python' && message.stage === 'testing' && !run.testing && !run.seen.size) {
+        run.testing = true
+        clearTimeout(run.watchdog)
+        run.watchdog = window.setTimeout(() => {
+          const next = request.cases.find(c => !run.seen.has(c.caseId))
+          if (active !== run || !next) return
+          send({ kind: 'caseResult', protocolVersion: PROTOCOL_VERSION, runId: run.runId,
+            caseId: next.caseId, outcome: 'timeout', stdout: '', durationMs: request.limits.executionMs })
+          python = null
+          end(run.runId, 'runComplete')
+        }, request.limits.executionMs)
+      }
+      if ((run.language === 'csharp' || run.language === 'python') && !run.seen.size) send(message)
     } else if (message.kind === 'caseResult') {
       if (!run.expected.has(message.caseId) || run.seen.has(message.caseId)) return end(run.runId, 'runFailed', 'infrastructure')
       run.seen.add(message.caseId)

@@ -6,10 +6,12 @@ export type IntroLanguage = Exclude<Language, 'sql'>
 export const expressions: Record<IntroLanguage, readonly [string, string]> = {
   javascript: ['Math.min(...numbers)', 'Math.max(...numbers)'],
   typescript: ['Math.min(...numbers)', 'Math.max(...numbers)'],
+  python: ['min(numbers)', 'max(numbers)'],
   csharp: ['numbers.Min()', 'numbers.Max()'],
 }
 
 export function example(language: IntroLanguage, choice: 0 | 1, plain = false) {
+  if (language === 'python') return 'def biggest_value(numbers: list[int]) -> int:\n    return ' + expressions.python[choice] + '\n'
   const body = 'return ' + expressions[language][choice] + ';'
   if (language === 'csharp') return 'using System.Linq;\n\npublic int BiggestValue(int[] numbers)\n{\n    ' + body + '\n}'
   const signature = language === 'typescript' && !plain ? '(numbers: number[]): number' : '(numbers)'

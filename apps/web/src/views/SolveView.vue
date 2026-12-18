@@ -39,8 +39,8 @@ const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
 /** Languages that can run today. */
-const RUNNABLE: Language[] = ['csharp', 'javascript', 'sql', 'typescript']
-const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', sql: 'sql', typescript: 'ts' }
+const RUNNABLE: Language[] = ['csharp', 'javascript', 'python', 'sql', 'typescript']
+const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', python: 'py', sql: 'sql', typescript: 'ts' }
 
 type Load =
   | { kind: 'loading' }
@@ -431,7 +431,7 @@ function switchLanguage(next: Language) {
     <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded, lesson, passed: unchanged && state.kind === 'complete' && state.completion }" aria-label="Code">
       <template v-if="!knownLanguage || !declared.includes(language)">
         <p role="alert">This challenge isn't available in “{{ language }}”.</p>
-        <p>Try <RouterLink v-for="l in declared" :key="l" :to="`/solve/${id}/${l}`" class="lang-link">{{ LANGUAGE_NAMES[l] }}</RouterLink>.</p>
+        <p>Try <RouterLink v-for="l in pickerLanguages" :key="l" :to="`/solve/${id}/${l}`" class="lang-link">{{ LANGUAGE_NAMES[l] }}</RouterLink>.</p>
       </template>
       <template v-else-if="!runnable">
         <p role="status" data-testid="language-coming">
@@ -489,7 +489,7 @@ function switchLanguage(next: Language) {
           </span>
         </div>
         <p v-if="lesson && unchanged && state.kind === 'complete' && state.result.score < 100" class="retry" role="status">Look closer. Try again.</p>
-        <p v-if="usePlainEditor && language !== 'sql'" class="phone-note">
+        <p v-if="usePlainEditor && language !== 'sql' && language !== 'python'" class="phone-note">
           {{ language === 'typescript' ? 'Autocomplete and type checking are available on desktop.' : 'Autocomplete is available on desktop.' }}
         </p>
         <PlainEditor
@@ -563,6 +563,7 @@ function switchLanguage(next: Language) {
             :parameters="entryParameters(load.pack.meta)"
             :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"
             :class-entry="load.pack.meta.entry.kind === 'class' ? load.pack.meta.entry : undefined"
+            :python="language === 'python'"
             :csharp="language === 'csharp'"
             :stale="stale"
             :source="source"

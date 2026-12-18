@@ -14,7 +14,7 @@ test('skip sticks until a full reset', async ({ page }) => {
   await expect(page.getByRole('dialog')).toContainText('Welcome, new apprentice.')
 })
 
-for (const language of ['JavaScript', 'TypeScript', 'C#']) {
+for (const language of ['JavaScript', 'TypeScript', 'Python', 'C#']) {
   test('first lesson runs once in ' + language, async ({ page }) => {
     test.skip(language === 'C#' && !existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP)
     test.setTimeout(90000)

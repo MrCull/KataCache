@@ -119,7 +119,7 @@ export function startRun(
     (stage) => {
       // C# reports when compilation finishes. A stuck first case cannot stop
       // the parent's clock, and repeat events cannot extend either deadline.
-      if (stage === 'testing' && suiteTimer === undefined) suiteTimer = window.setTimeout(timeout, executionMs)
+      if (stage === 'testing' && suiteTimer === undefined) suiteTimer = window.setTimeout(timeout, executionMs + (request.language === 'python' ? 1000 : 0))
       onStage?.(stage)
     },
   )

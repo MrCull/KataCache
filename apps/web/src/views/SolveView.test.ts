@@ -46,9 +46,10 @@ describe('solve page', () => {
     const w = await solve('pair-sum', 'cobol')
     expect(w.get('[role=alert]').text()).toContain('isn\'t available in “cobol”')
     expect(w.findAll('.lang-link').map((a) => [a.text(), a.attributes('href')])).toEqual([
-      ['C#', '/solve/pair-sum/csharp'],
       ['JavaScript', '/solve/pair-sum/javascript'],
       ['TypeScript', '/solve/pair-sum/typescript'],
+      ['Python', '/solve/pair-sum/python'],
+      ['C#', '/solve/pair-sum/csharp'],
     ])
   })
 
