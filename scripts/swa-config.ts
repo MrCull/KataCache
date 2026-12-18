@@ -109,6 +109,7 @@ export function runnerConfig(opts: { appOrigins: string }) {
       'Content-Security-Policy': csp,
       'Cross-Origin-Resource-Policy': 'same-origin',
     },
-    mimeTypes: { '.wasm': 'application/wasm', '.json': 'application/json' },
+    // .bin: the Java compiler's class libraries (scripts/java-runtime.ts).
+    mimeTypes: { '.wasm': 'application/wasm', '.json': 'application/json', '.bin': 'application/octet-stream' },
   }
 }

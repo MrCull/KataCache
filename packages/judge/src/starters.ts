@@ -1,3 +1,4 @@
+import { javaStarter } from './java.ts'
 import { pythonStarter } from './python.ts'
 import type { ChallengeMeta, Language } from './challenge.ts'
 import { classStarter } from './classes.ts'
@@ -34,6 +35,7 @@ export const FUNCTION_STYLES: Record<Language, readonly StyleOption[]> = {
     { style: 'arrow', label: '=> lambda', description: 'An expression-bodied method: public T Name(…) => …;' },
   ],
   python: [{ style: 'standard', label: 'def', description: 'Python function' }],
+  java: [{ style: 'standard', label: 'method', description: 'A method in class Solution' }],
   sql: [{ style: 'standard', label: 'query', description: 'One SELECT statement' }],
 }
 
@@ -110,6 +112,7 @@ function csStarter(usings: string, signature: string, result: string, style: Fun
  */
 export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
   if (language === 'python') return pythonStarter(meta.entry)
+  if (language === 'java') return javaStarter(meta.entry)
   if (language === 'sql') {
     if (meta.entry.kind !== 'query') throw new Error('SQL is only for query labs')
     return sqlStarter(meta.entry)

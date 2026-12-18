@@ -13,6 +13,7 @@
   "icon": "arrow-left-right",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

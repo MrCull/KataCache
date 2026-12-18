@@ -6,7 +6,7 @@ import { theme } from '../theme.ts'
 const props = defineProps<{
   modelUri: string
   wrapLines: boolean
-  language: 'csharp' | 'javascript' | 'python' | 'sql' | 'typescript'
+  language: 'csharp' | 'java' | 'javascript' | 'python' | 'sql' | 'typescript'
   value: string
   declarations: string
   bannedNamespaces: readonly string[]
@@ -58,7 +58,7 @@ onMounted(async () => {
     overviewRulerBorder: false,
     wordWrap: props.wrapLines ? 'on' : 'off',
     wrappingIndent: 'indent',
-    tabSize: props.language === 'csharp' || props.language === 'python' ? 4 : 2,
+    tabSize: props.language === 'csharp' || props.language === 'python' || props.language === 'java' ? 4 : 2,
     // C# suggestions come from Roslyn; words from the file would only add noise.
     wordBasedSuggestions: props.language === 'csharp' ? 'off' : 'currentDocument',
     scrollBeyondLastLine: false,

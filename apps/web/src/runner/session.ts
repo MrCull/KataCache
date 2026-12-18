@@ -92,6 +92,8 @@ export function startRun(
     codecs: { params: WireCodec[]; returns: WireCodec }
     /** Class-style challenges: the methods whose results are ignored. */
     classEntry?: NonNullable<ExecuteRequest['classEntry']>
+    /** Java only: the generated Main.java. */
+    java?: NonNullable<ExecuteRequest['java']>
     /** C# only: the generated harness, the wrapper's line offset, and whether it needs EF Core. */
     csharp?: NonNullable<ExecuteRequest['csharp']>
     /** SQL only: the query lab's model, to seed each case's database. */

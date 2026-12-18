@@ -8,10 +8,23 @@ Updated with every push, so another agent can carry on. The spec is issue #111. 
 - The open-source licences page at `/licences` (#115).
 - Python on all 45 algorithm challenges, the tutorial included (#117). Decision: `docs/decisions/2026-12-18-python.md`. #118 was a second Python implementation, closed as superseded.
 
-## In progress: Java
+## In progress: Java (branch `claude/java-finish-1797556667`, continuing `claude/java-17975541678769` from PR #120)
 
-- Plan: teavm-javac (OpenJDK javac plus TeaVM, compiled to WebAssembly GC). The owner approved patching its loader, because `compiler.wasm-runtime.js` calls `new Function`, so the runner's CSP can stay unchanged. Browsers without WebAssembly GC get an "it's time to upgrade" message. Java gets a text label only, with no logo.
-- Binaries: teavm.org/playground publishes them. That host isn't on the cloud environment's allowlist (an allowlist change has been requested). The npm package `@browserrun/java` 0.1.0 repackages the same four files; its SHA256SUMS are in the sandrun repository. Check the files against teavm.org before shipping.
-- The licences page must link to the javac source (GPL-2.0 with the Classpath exception), at the OpenJDK revision pinned in teavm-javac's `gradle.properties`.
-- TeaVM has no JSON parser, so the harness needs its own reader for case arguments.
-- Follow the Python pattern on main: a protocol language, a runner worker, starters, references for every algorithm challenge, browser tests for all references, docs and a decision file.
+Built (every check passes):
+
+- `scripts/java-runtime.ts`: takes the four teavm-javac files from the npm repack `@browserrun/java` 0.1.0 (a runner dependency, pinned exactly), checks their SHA-256, patches the loader so it needs no `new Function` or `eval` (the runner CSP stays unchanged), and serves them at `/assets/java-0.1.0/`. `.bin` gets a MIME type in `scripts/swa-config.ts`. The owner approved running these files, and they match teavm.org's byte for byte.
+- `apps/runner/src/java-worker.ts`: a warm worker. It compiles `Solution.java` (the learner's code) plus `Main.java` (the harness), generates WebAssembly with TeaVM, then runs each case in a fresh instance. The report goes to stderr behind a random token.
+- `packages/judge/src/java.ts`: `javaStarter` and `javaHarness` (its own JSON reader, ListNode and TreeNode, class challenges). TeaVM lacks `getClass()` and `Throwable.getMessage()`, so the harness avoids them.
+- The protocol has a `java` language and stage. App wiring: language order JS, TS, Python, SQL, C#, Java; a text badge; Monaco; "Loading Java…"; a WebAssembly GC check that says it's time to upgrade (`apps/web/src/runner/wasmGc.ts`).
+- All 45 algorithm challenges list `java` and have a `reference/solution.java`. The scaffold writes one too.
+- `e2e/algorithm-runtimes.spec.ts` runs every Java reference in Chromium under the deployed CSP (all pass, about 1.5 minutes), plus a probe for compile errors, exceptions with output, a timeout and a restart.
+- TeaVM quirks found: its classlib has no `Integer::sum`, no `Map.Entry`, no `getClass()` and no `Throwable.getMessage()`. TeaVM emits invalid WebAssembly for a method that can never return (`while (true) {}` with no return). The worker checks with `WebAssembly.validate` and shows a compile error that explains it.
+
+- Licences: `scripts/licences.ts` lists OpenJDK javac at the exact revision teavm-javac pins, plus teavm-javac and TeaVM, with the GPL-2.0 Classpath-exception text (`scripts/licences/openjdk.txt`). The owner chose a link over hosting a copy. Decision: `docs/decisions/2026-12-18-java.md`. `docs/authoring.md` has a Java section.
+- The intro example (`Arrays.stream`) compiles: `e2e/introduction.spec.ts` runs the lesson in Java.
+
+Checked on 18 December 2026: the four files are byte-identical to teavm.org/playground's.
+
+Next: nothing. Issue #111 is done once this merges.
+
+Scratch harness used in the spike: compile and run a reference in Node with `node --disallow-code-generation-from-strings`, loading the patched loader and `javaHarness` from `packages/judge`.

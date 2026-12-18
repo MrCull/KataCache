@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 import { emitSwaConfig } from '../../scripts/emit-swa-config.ts'
 import { runnerConfig } from '../../scripts/swa-config.ts'
 import { parseOriginList } from '../../packages/contracts/src/origins.ts'
+import { javaRuntime } from '../../scripts/java-runtime.ts'
 
 // Which app origins may frame this runner. Comma-separated; a leading `*.`
 // wildcard is allowed for PR previews only. Defaults suit local development.
@@ -37,5 +38,5 @@ export default defineConfig({
         this.emitFile({ type: 'asset', fileName: 'assets/python-0.29.3/' + file.replace('.mjs', '.js'), source: readFileSync(join(pythonDir, file)) })
       }
     },
-  }, emitSwaConfig(() => runnerConfig({ appOrigins }))],
+  }, javaRuntime(import.meta.dirname), emitSwaConfig(() => runnerConfig({ appOrigins }))],
 })

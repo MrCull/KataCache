@@ -50,6 +50,7 @@ describe('solve page', () => {
       ['TypeScript', '/solve/pair-sum/typescript'],
       ['Python', '/solve/pair-sum/python'],
       ['C#', '/solve/pair-sum/csharp'],
+      ['Java', '/solve/pair-sum/java'],
     ])
   })
 

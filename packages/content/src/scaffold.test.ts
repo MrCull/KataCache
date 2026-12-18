@@ -23,7 +23,7 @@ describe('challenge:new', () => {
     const files = scaffoldFiles({ id: 'demo', title: 'Demo', signature: 'f(nums: int32[], flag: boolean): list<int32>' })
     expect(Object.keys(files).sort()).toEqual([
       'cases.json', 'challenge.json', 'explanation.md', 'hints.md', 'problem.md',
-      'reference/solution.cs', 'reference/solution.js', 'reference/solution.py', 'reference/solution.ts',
+      'reference/solution.cs', 'reference/solution.java', 'reference/solution.js', 'reference/solution.py', 'reference/solution.ts',
     ])
     const cases = JSON.parse(files['cases.json']!)
     expect(cases).toHaveLength(10)

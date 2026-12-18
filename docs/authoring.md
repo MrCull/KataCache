@@ -165,3 +165,7 @@ When the statement asks for a complexity ("Aim for O(n) time"), you can opt in t
 ## Python algorithms
 
 Include `python` in every algorithm's languages and write `reference/solution.py`. Use the generated snake_case function or method names and type hints. Keep class names as declared. The runner provides ListNode(val, next) and TreeNode(val, left, right). Use only the bundled Python standard library. The browser suite checks every Python reference in the real worker with the shared judge. Run `npm run build` followed by `npx playwright test algorithm-runtimes.spec.ts --project=chromium`.
+
+## Java algorithms
+
+Include `java` in every algorithm's languages and write `reference/solution.java`: a `Solution` class with the generated camelCase method (or, for a class challenge, the class as declared), after `import java.util.*;`. The runner provides `ListNode(val, next)` and `TreeNode(val, left, right)`. Java compiles with teavm-javac, whose class library is smaller than the JDK's: there is no `getClass()`, `Throwable.getMessage()`, `Map.Entry` or `Integer::sum`, so use `keySet()` with `get`, and plain lambdas. TeaVM can't compile a method that never returns (`while (true) {}` with no return after it), so give such loops a condition or a return. The browser suite checks every Java reference in the real worker under the deployed CSP: run `npm run build` followed by `npx playwright test algorithm-runtimes.spec.ts --project=chromium`.

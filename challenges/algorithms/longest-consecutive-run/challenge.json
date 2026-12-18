@@ -18,6 +18,7 @@
   "icon": "footprints",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

@@ -17,6 +17,7 @@
   "icon": "copy",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

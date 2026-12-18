@@ -6,7 +6,8 @@
  * The web app's packages come from its bundle, so build-only tools are left out.
  * The runner is a separate build, so its packages come from its dependencies;
  * Lucide's icons are copied into the content. The .NET runtime the runner
- * downloads isn't an npm package, so it is listed by hand.
+ * downloads isn't an npm package, so it is listed by hand, as are the projects
+ * inside the Java compiler (@browserrun/java), so the page links their source.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
@@ -28,6 +29,19 @@ const DOTNET: LicenceEntry[] = [
   { name: 'Entity Framework Core (Microsoft.EntityFrameworkCore.Sqlite)', version: '11.0.1', licence: 'MIT', url: 'https://github.com/dotnet/efcore', group: 'runs-code' },
   { name: 'SQLitePCLRaw', version: '', licence: 'Apache-2.0', url: 'https://github.com/ericsink/SQLitePCL.raw', group: 'runs-code' },
   { name: 'SQLite', version: '', licence: 'Public domain', url: 'https://sqlite.org/copyright.html', group: 'runs-code' },
+]
+
+/**
+ * What @browserrun/java's compiler is built from. javac is GPL-2.0 with the Classpath
+ * exception, so its entry links the source at the exact OpenJDK revision teavm-javac
+ * pins (`jdk.revision` in its gradle.properties) and carries the licence in full
+ * (docs/decisions/2026-12-18-java.md).
+ */
+export const JDK_REVISION = '6c48f4ed707bf0b15f9b6098de30db8aae6fa40f'
+const JAVA: (LicenceEntry & { textFile?: string })[] = [
+  { name: 'OpenJDK javac and class library (source)', version: JDK_REVISION.slice(0, 12), licence: 'GPL-2.0-only WITH Classpath-exception-2.0', url: `https://github.com/openjdk/jdk/tree/${JDK_REVISION}`, group: 'runs-code', textFile: 'openjdk.txt' },
+  { name: 'teavm-javac', version: '', licence: 'Apache-2.0', url: 'https://github.com/konsoletyper/teavm-javac', group: 'runs-code' },
+  { name: 'TeaVM', version: '', licence: 'Apache-2.0', url: 'https://github.com/konsoletyper/teavm', group: 'runs-code' },
 ]
 
 const NOTICE_FILE = /^(licen[cs]e|copying|notice|thirdpartynotices)(\.(md|txt))?$/i
@@ -85,7 +99,8 @@ export function collectLicences(bundled: Iterable<string>): Found[] {
   // The code runner first, so a package both parts use is listed with it.
   for (const { dir, group } of ROOTS) add(dir, group, true)
   for (const dir of bundled) add(dir, 'site', false)
-  return [...found.values(), ...DOTNET.map((d) => ({ ...d, texts: [] }))].sort((a, b) => a.name.localeCompare(b.name))
+  const java = JAVA.map(({ textFile, ...d }) => ({ ...d, texts: textFile ? [{ file: 'LICENSE', text: readFileSync(join(repo, 'scripts/licences', textFile), 'utf8').trim() }] : [] }))
+  return [...found.values(), ...DOTNET.map((d) => ({ ...d, texts: [] })), ...java].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export function licenceFiles(bundled: Iterable<string>): { json: string; text: string } {

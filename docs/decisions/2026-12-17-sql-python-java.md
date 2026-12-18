@@ -15,3 +15,5 @@ The owner asked for three more languages, in priority order: SQL on query labs, 
 - **No hard cap on languages.** Six is the plan (JavaScript, TypeScript, C#, SQL, Python, Java); a seventh goes back to the owner.
 
 Trade-off: three more runtimes to keep current, and a Java toolchain that is largely one developer's work, in exchange for the languages learners most often ask to practise in.
+
+Amended on 18 December 2026 by [Java in the algorithm track](2026-12-18-java.md): the javac source is linked at its exact revision, not hosted.

@@ -1,5 +1,6 @@
 export * from './types.ts'
 export * from './python.ts'
+export * from './java.ts'
 export * from './challenge.ts'
 export * from './judge.ts'
 export * from './starters.ts'

@@ -19,6 +19,7 @@
   "icon": "list-ordered",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

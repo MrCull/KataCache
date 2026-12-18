@@ -13,6 +13,7 @@
   "icon": "trophy",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"
