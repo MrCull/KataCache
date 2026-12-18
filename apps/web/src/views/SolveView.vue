@@ -9,25 +9,24 @@ import ResultsPanel from '../components/ResultsPanel.vue'
 import CompletionPanel from '../components/CompletionPanel.vue'
 import NextActions from '../components/NextActions.vue'
 import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
-import ReportProblem from '../components/ReportProblem.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
 import SplitHandle from '../components/SplitHandle.vue'
-import ChallengeIcon from '../components/ChallengeIcon.vue'
+import SolveHeader from '../components/SolveHeader.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
 import { pathFor, pathProgress, type PathProgress } from '../content/paths.ts'
-import { allProgress, attemptsFor, clearActivity, deleteDraft, getDraft, getProgress, getSetting, recordHelp, requestPersistence, setSetting, type Attempt, type Help } from '../storage/db.ts'
+import { allProgress, attemptsFor, clearActivity, deleteDraft, getDraft, getProgress, recordHelp, requestPersistence, setSetting, type Attempt, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
 import { example, takeLesson } from '../workspace/introduction.ts'
 import { useRun, warmUp, type RunLanguage } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
+import { PROBLEM_SHARE, useLayout } from '../workspace/useLayout.ts'
+import { useElapsed } from '../workspace/useElapsed.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER, LANGUAGE_TRAITS } from '../content/languages.ts'
-import { shownTopics, topicLabel } from '../content/topics.ts'
 import { refreshResume, rememberOpened } from '../shell/lastOpened.ts'
-import { bestLabel, bestRunOf, bestTitle, scoredBest, type BestRun } from '../workspace/yourWork.ts'
-import { catalogueLink } from '../shell/catalogueLink.ts'
+import { bestRunOf, scoredBest, type BestRun } from '../workspace/yourWork.ts'
 import { preferredStyle, rememberStyle, switchStyle } from '../workspace/functionStyle.ts'
 import { firstFailing } from '../workspace/report.ts'
 import { runStatus } from '../workspace/runStatus.ts'
@@ -67,34 +66,13 @@ const lessonCode = ref<string>()
 const lesson = ref(false)
 const demonstrating = ref(false)
 const related = shallowRef<TopicMatch | null>(null)
-/** Wide screens: the editor's share of the height it splits with Results (docs/decisions/2026-12-16-results-beside-the-code.md). */
-const savedSplit = ref<number>()
 const problemBox = ref<HTMLElement>()
 const codeBox = ref<HTMLElement>()
-const problemShare = ref(0.42)
-const wrapLines = ref(true)
 const editorReady = ref(false)
-void getSetting<number>('problemShare').then((value) => {
-  if (typeof value === 'number' && value >= 0.36 && value <= 0.56) problemShare.value = value
-}).catch(() => undefined)
-void getSetting<boolean>('wrapLines').then((value) => {
-  if (typeof value === 'boolean') wrapLines.value = value
-}).catch(() => undefined)
-
-function toggleWrap() {
-  wrapLines.value = !wrapLines.value
-  void setSetting('wrapLines', wrapLines.value)
-}
-const expanded = ref(false)
-const expandLabel = computed(() => expanded.value ? 'Restore editor' : 'Expand test results')
 const editorBox = ref<HTMLElement | null>(null)
 const resultsBox = ref<HTMLElement | null>(null)
-void getSetting<number>('editorSplit').then((v) => {
-  if (typeof v === 'number' && v >= 0.15 && v <= 0.85) savedSplit.value = v
-}).catch(() => undefined)
 /** The guided path this challenge is a step of, in this language, as it stood when it opened. */
 const path = shallowRef<PathProgress | null>(null)
-const pathStep = computed(() => (path.value ? path.value.steps.findIndex((s) => s.entry.id === props.id) + 1 : 0))
 /** Once this step is solved: the path's first other step still to do, or null when it was the last. */
 const pathNext = computed(() => path.value?.steps.find((s) => !s.solved && s.entry.id !== props.id)?.entry ?? null)
 
@@ -107,11 +85,7 @@ const language = computed(() => load.value.kind === 'ready' ? load.value.languag
 const editorLanguage = computed(() => (knownLanguage.value ? language.value : 'javascript'))
 const knownLanguage = computed(() => (LANGUAGES as readonly string[]).includes(props.language))
 const pack = computed(() => (load.value.kind === 'ready' ? load.value.pack : null))
-// Query starters include a full method signature and a projection. Give them a little more height.
-const split = computed({
-  get: () => savedSplit.value ?? (pack.value?.meta.entry.kind === 'query' ? 0.6 : 0.5),
-  set: (value: number) => { savedSplit.value = value },
-})
+const { problemShare, saveProblemShare, split, saveSplit, wrapLines, toggleWrap, expanded, expandLabel } = useLayout(() => pack.value?.meta.entry.kind === 'query')
 const declared = computed(() => pack.value?.meta.languages ?? [])
 const pickerLanguages = computed(() => LANGUAGE_ORDER.filter((l) => declared.value.includes(l)))
 /** Every language runs, so the workspace runs whenever the challenge offers the language. */
@@ -125,17 +99,8 @@ const { source, saveState, saveText, persist, onChange, flush, loaded: loadedDra
 const failing = computed(() => (state.value.kind === 'complete' ? firstFailing(state.value.result.cases) : null))
 const stale = computed(() => resultSource.value !== null && resultSource.value !== source.value)
 const status = computed(() => runStatus(state.value))
-const elapsedMs = ref(0)
+const elapsedMs = useElapsed(busy)
 const elapsed = computed(() => Math.floor(elapsedMs.value / 1000))
-watch(busy, (running, _, onCleanup) => {
-  if (!running) return
-  const start = performance.now()
-  elapsedMs.value = 0
-  const timer = window.setInterval(() => {
-    elapsedMs.value = performance.now() - start
-  }, 250)
-  onCleanup(() => clearInterval(timer))
-})
 const progress = computed(() => runProgress(state.value, elapsedMs.value))
 const exampleIds = computed(() => pack.value?.cases.filter((c) => c.group === 'example').map((c) => c.id) ?? [])
 /** This exact code has already been tested and saved: running it again would only repeat the attempt. */
@@ -380,38 +345,19 @@ function switchLanguage(next: Language) {
   </div>
 
   <div v-else class="workspace" :style="{ '--problem-share': problemShare }">
-    <header class="ws-header">
-      <RouterLink :to="catalogueLink" class="back" aria-label="Back to challenges">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-      </RouterLink>
-      <ChallengeIcon :icon="load.entry.icon" :topic="load.entry.topics[0]" class="ws-icon" />
-      <div class="ws-title">
-        <h1>{{ load.pack.meta.title }}</h1>
-        <span class="meta">
-          <span class="difficulty" :data-level="load.entry.difficulty">{{ load.pack.meta.difficulty.replace('-', ' ') }}</span>
-          <span v-for="topic in shownTopics(load.entry.topics, language).slice(0, 2)" :key="topic" class="topic">
-            {{ topicLabel(topic) }}
-          </span>
-          <span v-if="best !== null" class="best" :class="{ partial: best < 100 }" :title="bestTitle(best, bestRun)" data-testid="best-score">{{ bestLabel(best, bestRun) }}</span>
-          <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">
-            {{ path.path.title }}: step {{ pathStep }} of {{ path.steps.length }}
-          </RouterLink>
-        </span>
-      </div>
-      <LanguagePicker
-        v-if="knownLanguage && !runnable"
-        :model-value="language"
-        :languages="pickerLanguages"
-        label="Language"
-        @update:model-value="switchLanguage"
-      />
-      <ReportProblem :meta="load.pack.meta" :language="language" :failing="failing" :source="source" />
-      <p v-if="language === 'csharp' && banned.length" class="rules" data-testid="rules">
-        <strong>Rules:</strong> you can't use
-        <template v-for="(ns, i) in banned" :key="ns"><template v-if="i">, </template><code>{{ ns }}</code></template>
-        in this challenge.
-      </p>
-    </header>
+    <SolveHeader
+      class="ws-header"
+      :entry="load.entry"
+      :meta="load.pack.meta"
+      :language="language"
+      :best="best"
+      :best-run="bestRun"
+      :path="path"
+      :picker="knownLanguage && !runnable ? pickerLanguages : null"
+      :failing="failing"
+      :source="source"
+      @switch-language="switchLanguage"
+    />
 
     <div class="pane-tabs" role="tablist" aria-label="Workspace panes">
       <button type="button" role="tab" :aria-selected="pane === 'problem'" data-testid="tab-problem" @click="pane = 'problem'">Problem</button>
@@ -438,10 +384,10 @@ function switchLanguage(next: Language) {
       class="column-handle"
       label="Resize the problem and code"
       vertical
-      :min="0.36"
-      :max="0.56"
+      :min="PROBLEM_SHARE.min"
+      :max="PROBLEM_SHARE.max"
       :panes="() => [problemBox, codeBox]"
-      @commit="(v) => void setSetting('problemShare', v)"
+      @commit="saveProblemShare"
     />
 
     <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded, lesson, passed: unchanged && state.kind === 'complete' && state.completion }" aria-label="Code">
@@ -561,7 +507,7 @@ function switchLanguage(next: Language) {
           label="Resize the editor and results"
           :panes="() => [editorBox, resultsBox]"
           class="split"
-          @commit="(v) => void setSetting('editorSplit', v)"
+          @commit="saveSplit"
         />
         <div ref="resultsBox" aria-live="polite" class="results-wrap" :style="{ flexGrow: usePlainEditor || expanded ? undefined : 1 - split }">
           <ResultsPanel
@@ -653,90 +599,8 @@ function switchLanguage(next: Language) {
 }
 .ws-header {
   grid-area: header;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
-  padding-block: 1.15rem;
-}
-.back {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-}
-.back:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.back svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.ws-header h1 {
-  margin: 0;
-  font-size: clamp(1.45rem, 1.7vw, 1.95rem);
-  line-height: 1.18;
-  letter-spacing: -0.037em;
-  font-weight: 680;
-}
-.meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 0.42rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.difficulty, .topic::first-letter {
-  text-transform: capitalize;
-}
-.difficulty, .best {
-  color: var(--accent);
-  font-weight: 600;
-}
-.difficulty {
-  background: var(--accent-soft);
-  padding: 0.02rem 0.55rem;
-  border-radius: 6px;
-}
-.difficulty[data-level='medium'] {
-  background: #e39c2830;
-  color: color-mix(in srgb, #d78300, var(--text) 42%);
-}
-.difficulty[data-level='hard'] {
-  background: #e4526820;
-  color: var(--bad);
-}
-.difficulty[data-level='boss'] {
-  background: #9b4fd122;
-  color: color-mix(in srgb, #9b4fd1, var(--text) 25%);
-}
-.topic + .topic {
-  border-left: 1px solid var(--border-strong);
-  padding-left: 0.6rem;
-}
-.rules {
-  flex-basis: 100%;
-  margin: 0;
-  padding: 0.4rem 0.75rem;
-  border-left: 3px solid var(--accent-bright);
-  background: var(--surface);
 }
 @media (min-width: 901px) and (max-height: 820px) {
-  .ws-header {
-    padding-block: 0.65rem;
-  }
   .workspace {
     --toolbar-height: 3.15rem;
     --panel-pad: 1rem;
@@ -1064,23 +928,6 @@ button:disabled {
     min-height: 0;
     padding-bottom: 8.5rem;
   }
-  .ws-header {
-    gap: 0.7rem;
-    padding: 1rem 0;
-  }
-  .ws-title {
-    flex: 1;
-  }
-  .ws-icon {
-    display: none;
-  }
-  .ws-header h1 {
-    font-size: 1.25rem;
-  }
-  .meta {
-    font-size: 0.77rem;
-    gap: 0.35rem;
-  }
   .pane-tabs {
     grid-area: tabs;
     display: grid;
@@ -1173,7 +1020,6 @@ button:disabled {
   .run-guide { top: auto; bottom: calc(100% + 6px); left: 12px; }
   .run-guide::before { top: auto; bottom: -5px; left: 65px; }
 }
-.best.partial { color: var(--partial); }
 .retry { margin: 0; padding: .7rem 1rem; background: var(--surface-2); color: var(--partial); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
   .lesson :is(.editor-box, .plain-editor) { animation: highlight .65s; }

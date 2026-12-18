@@ -14,9 +14,9 @@ The owner asked for an architecture and duplication review, then a refactor that
 1. Runner frame: worker lifetimes in one `RUNTIMES` table; `STAGED_LANGUAGES` in contracts shared by the frame and `useRun`; `exceedsValueLimit` shared by the workers; the unreachable "language support is on its way" branch removed; `docs/architecture.md` added.
 
 2. App languages: `LANGUAGE_TRAITS` (extension, indent, phone editor note) and `nameIn`/`callIn`/`constructorIn` in `content/languages.ts`; `ResultsPanel` and `CallTable` take a `language` prop instead of `python` and `csharp` booleans.
+3. `SolveView`: the title row is `SolveHeader.vue`; saved layout settings are `useLayout`; the run timer is `useElapsed`. Checked with pixel-identical before/after screenshots of six pages at three sizes. The challenge loading (`open`) and the tutorial demo stay in the view: they share too much state with it to move cleanly.
 
 ## Next
 
-3. Split `SolveView` into composables (`useWorkspaceLayout` for the saved splits and wrap setting, `useLessonDemo` for the tutorial run, the challenge loading) and a header component.
 4. Split `ChallengesView` (row and card components), `ResultsPanel` and `ProgressView`.
 
