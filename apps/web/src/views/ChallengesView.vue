@@ -94,15 +94,27 @@ const results = computed(() => search(listed.value, q.value).filter((e) => {
   }
 }))
 /**
+ * A finished level starts folded, so the list opens on what's left to do. Only on the plain list:
+ * a search, a filter or every language is asked for on purpose, so it shows every match.
+ */
+const foldable = computed(() => !q.value && !difficulty.value && !progressFilter.value && !allLanguages.value)
+/** The finished levels opened on this visit. */
+const opened = ref(new Set<Difficulty>())
+function toggleLevel(d: Difficulty) {
+  const next = new Set(opened.value)
+  if (!next.delete(d)) next.add(d)
+  opened.value = next
+}
+/**
  * In difficulty order, then by title, as the content build sorts them. Each level's progress
  * counts every challenge at that level in the language being practised, whatever the filters show.
  */
 const groups = computed(() =>
-  DIFFICULTIES.map((d) => ({
-    difficulty: d,
-    entries: results.value.filter((e) => e.difficulty === d),
-    level: levelProgress(entries.value, progress.value, practising.value, d),
-  })).filter((g) => g.entries.length),
+  DIFFICULTIES.map((d) => {
+    const level = levelProgress(entries.value, progress.value, practising.value, d)
+    const done = foldable.value && level.total > 0 && level.solved === level.total
+    return { difficulty: d, entries: results.value.filter((e) => e.difficulty === d), level, done, folded: done && !opened.value.has(d) }
+  }).filter((g) => g.entries.length),
 )
 
 /** Where a challenge opens: the language being practised, or the first it offers in site order. */
@@ -308,8 +320,21 @@ onMounted(async () => {
               :label="`${g.level.solved} of ${g.level.total} ${DIFFICULTY_LABELS[g.difficulty]} challenges solved in ${LANGUAGE_NAMES[practising]}`"
               :data-testid="`level-progress-${g.difficulty}`"
             />
+            <button
+              v-if="g.done"
+              type="button"
+              class="level-toggle"
+              :aria-expanded="!g.folded"
+              :aria-controls="`list-${g.difficulty}`"
+              :aria-label="`${g.folded ? 'Show' : 'Hide'} ${DIFFICULTY_LABELS[g.difficulty]}`"
+              :data-testid="`level-toggle-${g.difficulty}`"
+              @click="toggleLevel(g.difficulty)"
+            >
+              {{ g.folded ? 'Show' : 'Hide' }}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
           </div>
-          <ul class="list">
+          <ul v-show="!g.folded" :id="`list-${g.difficulty}`" class="list">
             <li v-for="e in g.entries" :key="e.id" :data-flip="e.id" class="item">
               <div class="row" :data-testid="`challenge-${e.id}`">
                 <ChallengeIcon :icon="e.icon" :topic="e.topics[0]" />
@@ -534,6 +559,36 @@ kbd {
 }
 .level-progress {
   margin-left: auto;
+}
+.level-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.level-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.level-toggle svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.level-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 .group h2 {
   display: flex;
