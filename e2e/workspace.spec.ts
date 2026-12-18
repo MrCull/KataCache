@@ -63,8 +63,12 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
 
 test('running the untouched C# starter loads C#, shows real results, scores nothing and leaves Run on', async ({ page }) => {
   test.skip(!existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'Runner built without .NET.')
+  const logs: string[] = []
+  page.on('console', (m) => logs.push(m.text()))
   await page.goto('/solve/pair-sum/csharp')
   await expect.poll(() => editorText(page)).toContain('return [];')
+  // The runner starts loading .NET as the challenge opens, before Run tests.
+  await expect.poll(() => logs.some((l) => l.includes('[cs-worker] warming .NET'))).toBe(true)
   await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('loading-csharp')).toHaveText(/Loading C#|Compiling C#/)
   await expect(page.getByTestId('run-status')).toHaveText(/C#.*· \d+%/)

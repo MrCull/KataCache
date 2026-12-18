@@ -122,6 +122,29 @@ test('a second run while one is active is refused as busy', async ({ page }) => 
   expect(events.find((e) => e.data.runId === 'r7')!.data).toMatchObject({ kind: 'runFailed', reason: 'busy' })
 })
 
+test('a warm request loads the next run\'s engine early, gets no reply and never disturbs a run', async ({ page }) => {
+  const warm = (language: string) => ({ send: { kind: 'warm', protocolVersion: 1, language } })
+  const events = await session(
+    page,
+    [
+      warm('sql'),
+      // Replaces the SQL worker: only the next run's language is kept.
+      warm('javascript'),
+      { send: execute('w1', pairSum), afterMs: 300 },
+      { send: execute('w2', pairSum), afterMs: 300 },
+      { send: execute('w3', 'export function pairSum() { while (true) {} }', { executionMs: 500, cases: cases.slice(0, 1) }), afterMs: 300 },
+      { ...warm('javascript'), afterMs: 100 },
+    ],
+    3,
+  )
+  const replies = events.filter((e) => e.data.kind !== 'ready')
+  expect(replies.every((e) => ['w1', 'w2', 'w3'].includes(e.data.runId))).toBe(true)
+  const ends = replies.filter((e) => e.data.kind !== 'caseResult').map((e) => [e.data.runId, e.data.kind])
+  expect(ends).toEqual([['w1', 'runComplete'], ['w2', 'runComplete'], ['w3', 'runComplete']])
+  expect(events.filter((e) => e.data.runId === 'w1' && e.data.outcome === 'returned')).toHaveLength(cases.length)
+  expect(events.find((e) => e.data.runId === 'w3' && e.data.kind === 'caseResult')!.data.outcome).toBe('timeout')
+})
+
 test('malformed requests are refused without running anything', async ({ page }) => {
   const bad = { ...execute('r8', pairSum), language: 'unknown-language' }
   const events = await session(page, [{ send: bad }], 1, 3000)
