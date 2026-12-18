@@ -26,7 +26,7 @@ Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https
 
 Difficulty runs `warm-up`, `basics`, `easy`, `medium`, `hard`, `boss`, judged by the insight needed more than the code's length:
 
-- `warm-up`: reserved for Add up two numbers, the single introduction to the editor.
+- `warm-up`: reserved for the tutorial's first challenge, one per language: Add up two numbers, and List every customer for SQL (see `apps/web/src/workspace/introduction.ts`).
 - `basics`: one well-known idea with nothing tricky, such as a hash set or a single pass.
 - `easy`: one standard technique or structure, applied directly.
 - `medium`: a technique you have to recognise, or several combined.

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "list-every-customer",
+  "revision": 1,
+  "track": "query-labs",
+  "title": "List every customer",
+  "summary": "A first SQL warm-up: select two columns from one table, in ID order.",
+  "aliases": [
+    "select from"
+  ],
+  "difficulty": "warm-up",
+  "topics": [
+    "warm-up"
+  ],
+  "icon": "users",
+  "languages": [
+    "sql"
+  ],
+  "entry": {
+    "kind": "query",
+    "name": "listEveryCustomer",
+    "model": "store-v1",
+    "returns": "CustomerSummary",
+    "startFrom": "Customers"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -1,0 +1,655 @@
+[
+  {
+    "id": "small-store",
+    "group": "example",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Zoe",
+            "city": "London"
+          },
+          {
+            "id": 2,
+            "name": "Ada",
+            "city": "Leeds"
+          },
+          {
+            "id": 3,
+            "name": "Cal",
+            "city": "York"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 1,
+        "name": "Zoe"
+      },
+      {
+        "id": 2,
+        "name": "Ada"
+      },
+      {
+        "id": 3,
+        "name": "Cal"
+      }
+    ]
+  },
+  {
+    "id": "added-out-of-order",
+    "group": "example",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 3,
+            "name": "Bea",
+            "city": "Bath"
+          },
+          {
+            "id": 1,
+            "name": "Moss",
+            "city": "York"
+          },
+          {
+            "id": 2,
+            "name": "Kit",
+            "city": "Leeds"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 1,
+        "name": "Moss"
+      },
+      {
+        "id": 2,
+        "name": "Kit"
+      },
+      {
+        "id": 3,
+        "name": "Bea"
+      }
+    ]
+  },
+  {
+    "id": "no-customers",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "one-customer",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 7,
+            "name": "Ivy",
+            "city": "London"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 7,
+        "name": "Ivy"
+      }
+    ]
+  },
+  {
+    "id": "same-names",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 4,
+            "name": "Ada",
+            "city": "York"
+          },
+          {
+            "id": 2,
+            "name": "Ada",
+            "city": "Leeds"
+          },
+          {
+            "id": 9,
+            "name": "Ada",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 2,
+        "name": "Ada"
+      },
+      {
+        "id": 4,
+        "name": "Ada"
+      },
+      {
+        "id": 9,
+        "name": "Ada"
+      }
+    ]
+  },
+  {
+    "id": "alphabetical-ids-reversed",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Zoe",
+            "city": "Leeds"
+          },
+          {
+            "id": 2,
+            "name": "Yan",
+            "city": "Leeds"
+          },
+          {
+            "id": 3,
+            "name": "Xia",
+            "city": "Leeds"
+          },
+          {
+            "id": 4,
+            "name": "Wes",
+            "city": "Leeds"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 1,
+        "name": "Zoe"
+      },
+      {
+        "id": 2,
+        "name": "Yan"
+      },
+      {
+        "id": 3,
+        "name": "Xia"
+      },
+      {
+        "id": 4,
+        "name": "Wes"
+      }
+    ]
+  },
+  {
+    "id": "gaps-in-ids",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 40,
+            "name": "Finn",
+            "city": "Bath"
+          },
+          {
+            "id": 5,
+            "name": "Tia",
+            "city": "York"
+          },
+          {
+            "id": 12,
+            "name": "Ula",
+            "city": "London"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 5,
+        "name": "Tia"
+      },
+      {
+        "id": 12,
+        "name": "Ula"
+      },
+      {
+        "id": 40,
+        "name": "Finn"
+      }
+    ]
+  },
+  {
+    "id": "more-products-than-customers",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 2,
+            "name": "Dev",
+            "city": "Leeds"
+          },
+          {
+            "id": 1,
+            "name": "Cal",
+            "city": "Leeds"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          },
+          {
+            "id": 4,
+            "name": "Dune",
+            "category": "Art",
+            "pricePence": 750
+          },
+          {
+            "id": 5,
+            "name": "Easel",
+            "category": "Books",
+            "pricePence": 900
+          },
+          {
+            "id": 6,
+            "name": "Fable",
+            "category": "Art",
+            "pricePence": 1050
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 1,
+        "name": "Cal"
+      },
+      {
+        "id": 2,
+        "name": "Dev"
+      }
+    ]
+  },
+  {
+    "id": "names-share-with-products",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 3,
+            "name": "Atlas",
+            "city": "Leeds"
+          },
+          {
+            "id": 1,
+            "name": "Brush",
+            "city": "Leeds"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Brush",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Atlas",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 1,
+        "name": "Brush"
+      },
+      {
+        "id": 3,
+        "name": "Atlas"
+      }
+    ]
+  },
+  {
+    "id": "twelve-customers",
+    "group": "submit",
+    "args": [
+      {
+        "customers": [
+          {
+            "id": 1,
+            "name": "Wren",
+            "city": "London"
+          },
+          {
+            "id": 8,
+            "name": "Ada",
+            "city": "York"
+          },
+          {
+            "id": 3,
+            "name": "Moss",
+            "city": "Bath"
+          },
+          {
+            "id": 10,
+            "name": "Kit",
+            "city": "London"
+          },
+          {
+            "id": 5,
+            "name": "Bea",
+            "city": "York"
+          },
+          {
+            "id": 12,
+            "name": "Ula",
+            "city": "Bath"
+          },
+          {
+            "id": 7,
+            "name": "Finn",
+            "city": "London"
+          },
+          {
+            "id": 2,
+            "name": "Cal",
+            "city": "York"
+          },
+          {
+            "id": 9,
+            "name": "Tia",
+            "city": "Bath"
+          },
+          {
+            "id": 4,
+            "name": "Dev",
+            "city": "London"
+          },
+          {
+            "id": 11,
+            "name": "Ivy",
+            "city": "York"
+          },
+          {
+            "id": 6,
+            "name": "Zoe",
+            "city": "Bath"
+          }
+        ],
+        "products": [
+          {
+            "id": 1,
+            "name": "Atlas",
+            "category": "Books",
+            "pricePence": 300
+          },
+          {
+            "id": 2,
+            "name": "Brush",
+            "category": "Art",
+            "pricePence": 450
+          },
+          {
+            "id": 3,
+            "name": "Canvas",
+            "category": "Books",
+            "pricePence": 600
+          }
+        ],
+        "orders": [],
+        "orderLines": []
+      }
+    ],
+    "expected": [
+      {
+        "id": 1,
+        "name": "Wren"
+      },
+      {
+        "id": 2,
+        "name": "Cal"
+      },
+      {
+        "id": 3,
+        "name": "Moss"
+      },
+      {
+        "id": 4,
+        "name": "Dev"
+      },
+      {
+        "id": 5,
+        "name": "Bea"
+      },
+      {
+        "id": 6,
+        "name": "Zoe"
+      },
+      {
+        "id": 7,
+        "name": "Finn"
+      },
+      {
+        "id": 8,
+        "name": "Ada"
+      },
+      {
+        "id": 9,
+        "name": "Tia"
+      },
+      {
+        "id": 10,
+        "name": "Kit"
+      },
+      {
+        "id": 11,
+        "name": "Ivy"
+      },
+      {
+        "id": 12,
+        "name": "Ula"
+      }
+    ]
+  }
+]

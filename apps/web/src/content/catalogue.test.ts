@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
 import { suggestions, search, topicMatch, type IndexEntry } from './catalogue.ts'
 import { loadAll } from '../../../../packages/content/src/load.ts'
+import { lessons } from '../workspace/introduction.ts'
 
 const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
   id,
@@ -17,11 +18,11 @@ const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
   pack: `${id}.json`,
 })
 
-it('keeps one warm-up and a Boss for every catalogue language', async () => {
+it('keeps one warm-up, the tutorial\'s first challenge, and a Boss for every catalogue language', async () => {
   const { challenges } = await loadAll(resolve(import.meta.dirname, '../../../../challenges'))
   const entries = challenges.map(c => c.meta)
-  expect(entries.filter(e => e.difficulty === 'warm-up').map(e => e.id)).toEqual(['add-up-two-numbers'])
   for (const language of new Set(entries.flatMap(e => e.languages))) {
+    expect(entries.filter(e => e.difficulty === 'warm-up' && e.languages.includes(language)).map(e => e.id)).toEqual([lessons[language].id])
     expect(entries.some(e => e.difficulty === 'boss' && e.languages.includes(language))).toBe(true)
   }
 })
