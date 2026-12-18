@@ -30,7 +30,7 @@ type Loader = {
 const base = new URL('/assets/java-0.1.0/', self.location.href)
 
 async function boot() {
-  const loader = (await import(/* @vite-ignore */ new URL('loader.js', base).href)) as Loader
+  const loader = (await import(/* @vite-ignore */ new URL(__JAVA_LOADER__, base).href)) as Loader
   const bytes = async (name: string) => new Int8Array(await (await fetch(new URL(name, base))).arrayBuffer())
   const [compilerWasm, sdk, classlib] = await Promise.all([fetch(new URL('compiler.wasm', base)).then((r) => r.arrayBuffer()), bytes('compile-classlib-teavm.bin'), bytes('runtime-classlib-teavm.bin')])
   const module = await loader.load(compilerWasm)
