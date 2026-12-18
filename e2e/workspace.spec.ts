@@ -12,6 +12,8 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await page.goto('/solve/pair-sum/javascript')
   await expect(page.getByRole('heading', { name: 'Pair sum', level: 1 })).toBeVisible()
   await expect.poll(() => editorText(page)).toContain('export function pairSum(numbers, target)')
+  const level = page.getByTestId('level-progress').locator('.level-meter')
+  await expect(level).toHaveAttribute('title', /^0 of \d+ Easy challenges solved in JavaScript$/)
 
   // A plausible mistake: the "single" example catches index reuse.
   await setCode(page, reusesIndex)
@@ -40,6 +42,8 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
   await expect(page.getByTestId('best-score')).toHaveText('✓ Solved')
+  // The solve counts towards the level straight away.
+  await expect(level).toHaveAttribute('title', /^1 of \d+ Easy challenges solved in JavaScript$/)
   await expect(page.getByTestId('completion')).toContainText('Challenge solved!')
   await expect(page.getByTestId('solve-runs')).toHaveText('2')
 

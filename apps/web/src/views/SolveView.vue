@@ -16,6 +16,7 @@ import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
 import { pathFor, pathProgress, type PathProgress } from '../content/paths.ts'
+import { levelProgress, type LevelProgress } from '../content/levels.ts'
 import { allProgress, attemptsFor, clearActivity, deleteDraft, getDraft, getProgress, recordHelp, requestPersistence, setSetting, type Attempt, type Help } from '../storage/db.ts'
 import { refreshStreak } from '../shell/streak.ts'
 import { example, takeLesson } from '../workspace/introduction.ts'
@@ -74,6 +75,15 @@ const resultsBox = ref<HTMLElement | null>(null)
 /** The guided path this challenge is a step of, in this language, as it stood when it opened. */
 const path = shallowRef<PathProgress | null>(null)
 /** Once this step is solved: the path's first other step still to do, or null when it was the last. */
+/** This challenge's difficulty level in this language, as it stood when it opened. */
+const levelAtOpen = shallowRef<LevelProgress | null>(null)
+/** The level's progress now: a solve in this visit counts at once. */
+const level = computed(() => {
+  const at = levelAtOpen.value
+  if (!at) return null
+  const solvedNow = best.value === 100 && !at.solvedIds.has(props.id)
+  return { solved: at.solved + (solvedNow ? 1 : 0), total: at.total }
+})
 const pathNext = computed(() => path.value?.steps.find((s) => !s.solved && s.entry.id !== props.id)?.entry ?? null)
 
 // Monaco doesn't support mobile browsers: phones get a plain editor.
@@ -132,6 +142,7 @@ async function open() {
   editorReady.value = false
   best.value = null
   bestRun.value = null
+  levelAtOpen.value = null
   try {
     const entry = await findEntry(id)
     if (opening !== request) return
@@ -146,6 +157,7 @@ async function open() {
     const onPath = pathFor(index.paths, entry.id, requested)
     path.value = onPath ? pathProgress(onPath, index.challenges, records) : null
     related.value = onPath ? null : topicMatch(index.challenges, entry, lang, next.value, records)
+    levelAtOpen.value = entry.languages.includes(lang) ? levelProgress(index.challenges, records, lang, entry.difficulty) : null
     let loadedCode: string | undefined
     if (loaded.meta.languages.includes(lang)) {
       const key: DraftKey = [loaded.meta.id, loaded.meta.revision, lang]
@@ -353,6 +365,7 @@ function switchLanguage(next: Language) {
       :best="best"
       :best-run="bestRun"
       :path="path"
+      :level="level"
       :picker="knownLanguage && !runnable ? pickerLanguages : null"
       :failing="failing"
       :source="source"
