@@ -8,5 +8,7 @@ describe('the self-hosted Java compiler', () => {
     const loader = files.get('loader.js')!.toString('utf8')
     expect(loader).not.toMatch(/new Function|\beval\(/)
     expect(loader).toContain('export{s as load')
+    // Safari throws when listing the compiler's imports; the loader must survive that.
+    expect(loader).toContain('try{q=WebAssembly.Module.imports(t)}catch(e){return}')
   })
 })

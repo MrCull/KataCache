@@ -22,6 +22,11 @@ if [ -x "$node_dir/bin/node" ]; then
   if [ -n "${CLAUDE_ENV_FILE:-}" ]; then echo "export PATH=\"$node_dir/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"; fi
 fi
 
+# jsc (JavaScriptCore, Safari's engine) for npm run challenge:check:java-safari. Best effort.
+if ! command -v jsc >/dev/null 2>&1; then
+  (apt-get install -y -qq libjavascriptcoregtk-bin || { apt-get update -qq && apt-get install -y -qq libjavascriptcoregtk-bin; }) >&2 || true
+fi
+
 bash scripts/install-dotnet.sh >&2
 # Also on PATH for later shells when this is run by hand (see AGENTS.md).
 ln -sf "$HOME/.dotnet-sdk/dotnet" /usr/local/bin/dotnet 2>/dev/null || true

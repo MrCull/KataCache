@@ -24,6 +24,7 @@
     "prepare": "husky",
     "ci:report": "bash scripts/ci-report.sh",
     "challenge:check:csharp": "node packages/content/src/cli.ts check-csharp",
+    "challenge:check:java-safari": "node scripts/java-safari-check.ts",
     "challenge:new": "node packages/content/src/cli.ts new",
     "build:dotnet": "node scripts/build-dotnet.mjs",
     "smoke": "playwright test -c playwright.live.config.ts"
