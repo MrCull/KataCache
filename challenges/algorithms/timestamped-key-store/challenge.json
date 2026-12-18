@@ -18,6 +18,7 @@
   "icon": "folder-clock",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

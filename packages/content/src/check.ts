@@ -133,6 +133,7 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     const source = challenge.references[language]!
     if (language === 'javascript') pass('JavaScript reference', await runJsSuite(challenge, source))
     else if (language === 'python') lines.push({ level: 'skip', message: `${id}: Python reference runs in the browser suite` })
+    else if (language === 'java') lines.push({ level: 'skip', message: `${id}: Java reference runs in the browser suite` })
     else if (language === 'sql') pass('SQL reference', await runSqlSuite(challenge, source))
     else if (language === 'typescript') {
       const { js, diagnostics } = compileTypeScript(source, declarationsFor(challenge.meta))

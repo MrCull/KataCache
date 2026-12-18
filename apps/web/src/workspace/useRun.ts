@@ -1,16 +1,18 @@
 import { ref, shallowRef } from 'vue'
 import type { RunStageMessage } from '@practice/contracts'
-import { bannedMessage, csharpHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, sqlSetup, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { bannedMessage, csharpHarness, javaHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, sqlSetup, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
 import { newRunId, runner, startRun, warmRuntime, type RunHandle } from '../runner/session.ts'
+import { UPGRADE_FOR_JAVA, supportsWasmGc } from '../runner/wasmGc.ts'
 import { track } from '../analytics.ts'
 
 export type RunState =
   | { kind: 'idle' }
   | { kind: 'preparing' }
-  | { kind: 'compiling'; stage?: Exclude<RunStageMessage['stage'], 'testing'> }
+  /** `java`: the stage is Java's, so it is named for Java rather than C#. */
+  | { kind: 'compiling'; stage?: Exclude<RunStageMessage['stage'], 'testing'>; java?: true }
   | { kind: 'running'; done: number; total: number }
   /** `unscored`: the untouched starter ran, so nothing was saved. */
   | { kind: 'complete'; result: SuiteResult; best?: number; completion?: Completion; unscored?: boolean }
@@ -18,7 +20,7 @@ export type RunState =
   | { kind: 'cancelled' }
   | { kind: 'failed'; message: string }
 
-export type RunLanguage = 'javascript' | 'typescript' | 'csharp' | 'python' | 'sql'
+export type RunLanguage = 'javascript' | 'typescript' | 'csharp' | 'java' | 'python' | 'sql'
 
 type Recorded = { best: number; completion: Completion | null }
 
@@ -33,6 +35,8 @@ const FAILURE_TEXT = {
 
 /** Starts loading what a run of this challenge needs, before Run tests (see `warmRuntime`). */
 export function warmUp(pack: ChallengePack, language: RunLanguage, source: string) {
+  // Without WebAssembly GC, Java can't load: a run says it's time to upgrade instead.
+  if (language === 'java' && !supportsWasmGc()) return
   if (language !== 'csharp') return warmRuntime({ language: language === 'typescript' ? 'javascript' : language })
   const wrapped = csharpSolution(source)
   const efCore = csharpNeedsEfCore(pack.meta) ? { efCore: true as const } : {}
@@ -113,9 +117,17 @@ export function useRun() {
     state.value = { kind: 'compiling' }
     // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
     // SQL goes as written, with the lab's model to seed each case's database.
-    let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp' | 'sql'>
+    let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp' | 'java' | 'sql'>
     if (opts.language === 'python') {
       program = { language: 'python', source }
+    } else if (opts.language === 'java') {
+      if (!supportsWasmGc()) {
+        failed('unsupported_browser')
+        state.value = { kind: 'failed', message: UPGRADE_FOR_JAVA }
+        return
+      }
+      // Java compiles in the runner too, with teavm-javac, beside a generated Main.java that runs each case.
+      program = { language: 'java', source, java: { harness: javaHarness(pack.meta) } }
     } else if (opts.language === 'sql') {
       if (pack.meta.entry.kind !== 'query') throw new Error('SQL runs only on query labs')
       program = { language: 'sql', source, sql: sqlSetup(pack.meta.entry.model) }
@@ -142,7 +154,7 @@ export function useRun() {
     }
 
     const reports: CaseReport[] = []
-    if (opts.language !== 'csharp' && opts.language !== 'python') state.value = { kind: 'running', done: 0, total: cases.length }
+    if (opts.language !== 'csharp' && opts.language !== 'python' && opts.language !== 'java') state.value = { kind: 'running', done: 0, total: cases.length }
     handle = startRun(
       connection,
       {
@@ -163,7 +175,7 @@ export function useRun() {
         if (!current() || reports.length) return
         state.value = stage === 'testing'
           ? { kind: 'running', done: 0, total: cases.length }
-          : { kind: 'compiling', stage }
+          : { kind: 'compiling', stage, ...(opts.language === 'java' ? { java: true as const } : {}) }
       },
     )
     const end = await handle.done

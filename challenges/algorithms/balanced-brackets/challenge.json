@@ -17,6 +17,7 @@
   "icon": "braces",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

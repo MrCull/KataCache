@@ -17,6 +17,7 @@
   "icon": "trending-up",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

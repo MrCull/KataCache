@@ -17,6 +17,7 @@
   "icon": "map",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

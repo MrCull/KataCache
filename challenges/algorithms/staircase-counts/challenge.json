@@ -15,6 +15,7 @@
   "icon": "stairs-arrow-up-right",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

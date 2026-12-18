@@ -40,7 +40,9 @@ let active: ActiveRun | null = null
  * assemblies are never unloaded and would otherwise pile up.
  */
 const MAX_WARM_CS_RUNS = 25
+/** Python and Java load their runtime once and stay warm until a run ends abnormally (docs/decisions/2026-12-18-java.md). */
 let python: Worker | null = null
+let java: Worker | null = null
 let warmCs: { worker: Worker; runs: number } | null = null
 
 /**
@@ -52,6 +54,8 @@ let spare: { language: 'javascript' | 'sql'; worker: Worker } | null = null
 function spawn(language: ExecuteRequest['language']): Worker {
   return language === 'python'
     ? new Worker(new URL('./python-worker.ts', import.meta.url), { type: 'module', name: 'python-execution' })
+    : language === 'java'
+    ? new Worker(new URL('./java-worker.ts', import.meta.url), { type: 'module', name: 'java-execution' })
     : language === 'csharp'
       ? new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' })
       : language === 'sql'
@@ -62,6 +66,7 @@ function spawn(language: ExecuteRequest['language']): Worker {
 /** Forget a worker that is waiting for a run, wherever it is kept. */
 function drop(worker: Worker) {
   if (worker === python) python = null
+  if (worker === java) java = null
   if (worker === warmCs?.worker) warmCs = null
   if (worker === spare?.worker) spare = null
   worker.terminate()
@@ -81,6 +86,9 @@ function warm(request: WarmRequest) {
   if (language === 'python') {
     if (python) return
     worker = python = spawn('python')
+  } else if (language === 'java') {
+    if (java) return
+    worker = java = spawn('java')
   } else if (language === 'csharp') {
     // The worker loads only what it lacks: EF Core for a query lab, and one warm-up compile.
     worker = (warmCs ??= { worker: spawn('csharp'), runs: 0 }).worker
@@ -95,9 +103,10 @@ function warm(request: WarmRequest) {
 }
 
 function release(run: ActiveRun, normal: boolean) {
-  if (run.worker === python) {
+  if (run.worker === python || run.worker === java) {
     if (normal) return idle(run.worker)
-    python = null
+    if (run.worker === python) python = null
+    else java = null
   }
   if (run.language === 'csharp' && warmCs?.worker === run.worker) {
     if (normal && warmCs.runs < MAX_WARM_CS_RUNS) return idle(run.worker)
@@ -129,7 +138,7 @@ function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFail
 }
 
 /** C# needs a cold .NET + Roslyn load (up to 30 s in the brief) on top of the suite limit. */
-const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, python: 30_000, sql: 0 } as const
+const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, java: 30_000, python: 30_000, sql: 0 } as const
 
 function csWorker(): Worker {
   warmCs ??= { worker: spawn('csharp'), runs: 0 }
@@ -148,9 +157,11 @@ function startRun(request: ExecuteRequest) {
   const worker =
     request.language === 'python'
       ? (python ??= spawn('python'))
-      : request.language === 'csharp'
-        ? csWorker()
-        : disposableWorker(request.language)
+      : request.language === 'java'
+        ? (java ??= spawn('java'))
+        : request.language === 'csharp'
+          ? csWorker()
+          : disposableWorker(request.language)
   const run: ActiveRun = {
     runId: request.runId,
     language: request.language,
@@ -170,7 +181,8 @@ function startRun(request: ExecuteRequest) {
     // The worker is ours, but it hosts untrusted code: validate everything.
     if (!message || message.runId !== run.runId) return end(run.runId, 'runFailed', 'infrastructure')
     if (message.kind === 'runStage') {
-      if (run.language === 'python' && message.stage === 'testing' && !run.testing && !run.seen.size) {
+      // Python and Java can't stop a case themselves: at the suite limit, the case still running times out and the worker goes.
+      if ((run.language === 'python' || run.language === 'java') && message.stage === 'testing' && !run.testing && !run.seen.size) {
         run.testing = true
         clearTimeout(run.watchdog)
         run.watchdog = window.setTimeout(() => {
@@ -178,11 +190,12 @@ function startRun(request: ExecuteRequest) {
           if (active !== run || !next) return
           send({ kind: 'caseResult', protocolVersion: PROTOCOL_VERSION, runId: run.runId,
             caseId: next.caseId, outcome: 'timeout', stdout: '', durationMs: request.limits.executionMs })
-          python = null
+          if (run.worker === python) python = null
+          else if (run.worker === java) java = null
           end(run.runId, 'runComplete')
         }, request.limits.executionMs)
       }
-      if ((run.language === 'csharp' || run.language === 'python') && !run.seen.size) send(message)
+      if ((run.language === 'csharp' || run.language === 'python' || run.language === 'java') && !run.seen.size) send(message)
     } else if (message.kind === 'caseResult') {
       if (!run.expected.has(message.caseId) || run.seen.has(message.caseId)) return end(run.runId, 'runFailed', 'infrastructure')
       run.seen.add(message.caseId)

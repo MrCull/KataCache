@@ -4,7 +4,7 @@ import { isNamespace } from './usings.ts'
 import { MIN_SIZE_RATIO, SCALING_GOALS, type Scaling } from './scaling.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
 
-export const LANGUAGES = ['csharp', 'javascript', 'python', 'sql', 'typescript'] as const
+export const LANGUAGES = ['csharp', 'java', 'javascript', 'python', 'sql', 'typescript'] as const
 /** The languages a query lab may offer: EF Core in C#, or plain SQL. */
 export const QUERY_LANGUAGES: readonly Language[] = ['csharp', 'sql']
 export type Language = (typeof LANGUAGES)[number]

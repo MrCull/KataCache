@@ -19,6 +19,7 @@
   "icon": "chart-column-increasing",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

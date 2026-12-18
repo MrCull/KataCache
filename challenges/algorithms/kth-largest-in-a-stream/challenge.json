@@ -17,6 +17,7 @@
   "icon": "podium",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

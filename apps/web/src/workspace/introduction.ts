@@ -8,11 +8,13 @@ export const expressions: Record<IntroLanguage, readonly [string, string]> = {
   typescript: ['Math.min(...numbers)', 'Math.max(...numbers)'],
   python: ['min(numbers)', 'max(numbers)'],
   csharp: ['numbers.Min()', 'numbers.Max()'],
+  java: ['Arrays.stream(numbers).min().getAsInt()', 'Arrays.stream(numbers).max().getAsInt()'],
 }
 
 export function example(language: IntroLanguage, choice: 0 | 1, plain = false) {
   if (language === 'python') return 'def biggest_value(numbers: list[int]) -> int:\n    return ' + expressions.python[choice] + '\n'
   const body = 'return ' + expressions[language][choice] + ';'
+  if (language === 'java') return 'import java.util.*;\n\nclass Solution {\n    public int biggestValue(int[] numbers) {\n        ' + body + '\n    }\n}\n'
   if (language === 'csharp') return 'using System.Linq;\n\npublic int BiggestValue(int[] numbers)\n{\n    ' + body + '\n}'
   const signature = language === 'typescript' && !plain ? '(numbers: number[]): number' : '(numbers)'
   return 'export function biggestValue' + signature + ' {\n  ' + body + '\n}'
