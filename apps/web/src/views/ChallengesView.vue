@@ -18,7 +18,6 @@ import SegmentedControl from '../components/SegmentedControl.vue'
 import PathCard from '../components/PathCard.vue'
 import { pathProgress, type GuidedPath } from '../content/paths.ts'
 import { DIFFICULTY_LABELS, levelProgress } from '../content/levels.ts'
-import LevelMeter from '../components/LevelMeter.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -301,52 +300,46 @@ onMounted(async () => {
       </div>
       <div v-else ref="groupsEl" class="groups" data-testid="catalogue" @pointermove="spotlight">
         <section v-for="g in groups" :key="g.difficulty" class="group" :data-difficulty="g.difficulty" :aria-labelledby="`group-${g.difficulty}`">
-          <div class="group-head">
-            <h2 :id="`group-${g.difficulty}`">
-              <!-- The group says the difficulty once, so its rows don't repeat it. -->
-              <span class="level" :data-d="g.difficulty" aria-hidden="true">
-                <svg v-if="g.difficulty === 'tutorial'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
-                <svg v-else-if="g.difficulty === 'boss'" class="glyph" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" /></svg>
-                <svg v-else viewBox="0 0 19 12">
-                  <rect
-                    v-for="i in 4"
-                    :key="i"
-                    :x="(i - 1) * 5"
-                    :y="9 - (i - 1) * 3"
-                    width="3.2"
-                    :height="3 + (i - 1) * 3"
-                    rx="1"
-                    :class="{ on: i <= (LEVEL_BARS[g.difficulty] ?? 0) }"
-                  />
-                </svg>
-              </span>
-              {{ DIFFICULTY_LABELS[g.difficulty] }} <span class="n">{{ g.entries.length }}</span>
-            </h2>
-            <!-- Kept together, so Show doesn't wrap away from the count it belongs to. -->
-            <span class="level-side">
-              <LevelMeter
-                v-if="g.level.total"
-                class="level-progress"
-                :solved="g.level.solved"
-                :total="g.level.total"
-                :label="`${g.level.solved} of ${g.level.total} ${DIFFICULTY_LABELS[g.difficulty]} challenges solved in ${LANGUAGE_NAMES[practising]}`"
+          <h2 :id="`group-${g.difficulty}`">
+            <!-- A finished level folds: then the whole heading is the button that opens it. -->
+            <component
+              :is="g.done ? 'button' : 'span'"
+              class="group-title"
+              v-bind="g.done ? { type: 'button', 'aria-expanded': !g.folded, 'aria-controls': `list-${g.difficulty}`, 'data-testid': `level-toggle-${g.difficulty}` } : {}"
+              @click="g.done && toggleLevel(g.difficulty)"
+            >
+                <!-- The group says the difficulty once, so its rows don't repeat it. -->
+                <span class="level" :data-d="g.difficulty" aria-hidden="true">
+                  <svg v-if="g.difficulty === 'tutorial'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
+                  <svg v-else-if="g.difficulty === 'boss'" class="glyph" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" /></svg>
+                  <svg v-else viewBox="0 0 19 12">
+                    <rect
+                      v-for="i in 4"
+                      :key="i"
+                      :x="(i - 1) * 5"
+                      :y="9 - (i - 1) * 3"
+                      width="3.2"
+                      :height="3 + (i - 1) * 3"
+                      rx="1"
+                      :class="{ on: i <= (LEVEL_BARS[g.difficulty] ?? 0) }"
+                    />
+                  </svg>
+                </span>
+              {{ DIFFICULTY_LABELS[g.difficulty] }}
+              <!-- Once anything's solved the count says how far through you are; before that, just how many there are. -->
+              <span
+                v-if="g.level.solved"
+                class="n solved"
+                :class="{ done: g.level.solved === g.level.total }"
+                :title="`${g.level.solved} of ${g.level.total} ${DIFFICULTY_LABELS[g.difficulty]} challenges solved in ${LANGUAGE_NAMES[practising]}`"
                 :data-testid="`level-progress-${g.difficulty}`"
-              />
-              <button
-                v-if="g.done"
-                type="button"
-                class="level-toggle"
-                :aria-expanded="!g.folded"
-                :aria-controls="`list-${g.difficulty}`"
-                :aria-label="`${g.folded ? 'Show' : 'Hide'} ${DIFFICULTY_LABELS[g.difficulty]}`"
-                :data-testid="`level-toggle-${g.difficulty}`"
-                @click="toggleLevel(g.difficulty)"
               >
-                {{ g.folded ? 'Show' : 'Hide' }}
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              </button>
-            </span>
-          </div>
+                <svg v-if="g.level.solved === g.level.total" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{{ g.level.solved }}/{{ g.level.total }} solved
+              </span>
+              <span v-else class="n">{{ g.entries.length }}</span>
+              <svg v-if="g.done" class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </component>
+          </h2>
           <ul v-show="!g.folded" :id="`list-${g.difficulty}`" class="list">
             <li v-for="e in g.entries" :key="e.id" :data-flip="e.id" class="item">
               <div class="row" :data-testid="`challenge-${e.id}`">
@@ -566,58 +559,46 @@ kbd {
 .group {
   margin-top: 1.75rem;
 }
-.group-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.1rem;
-  margin: 0 0 0.85rem;
-}
-.level-side {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.level-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.level-toggle:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.level-toggle svg {
-  width: 0.9rem;
-  height: 0.9rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.level-toggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
 .group h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0;
+  margin: 0 0 0.85rem;
   font-size: 1.32rem;
   font-weight: 660;
   letter-spacing: -0.035em;
 }
+.group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+button.group-title {
+  cursor: pointer;
+}
+.chevron {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+[aria-expanded='false'] > .chevron {
+  transform: rotate(-90deg);
+}
+button.group-title:hover .chevron {
+  stroke: var(--accent);
+}
 .group .n {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   font-size: 0.82rem;
   letter-spacing: normal;
   font-weight: 600;
@@ -625,6 +606,22 @@ kbd {
   background: color-mix(in srgb, var(--border) 70%, transparent);
   border-radius: 7px;
   padding: 0.06rem 0.46rem;
+}
+.group .n.solved {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.group .n.done {
+  color: var(--ok);
+}
+.group .n svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .level {
   display: inline-flex;
@@ -987,9 +984,6 @@ kbd {
   }
 }
 @media (max-width: 34rem) {
-  .level-side :deep(.bar) {
-    display: none;
-  }
   .langbar :deep(.language-badge) {
     display: none;
   }
