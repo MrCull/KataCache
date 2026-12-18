@@ -81,10 +81,19 @@ export function patchLoader(source: string): string {
 
 const TYPES: Record<string, string> = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.bin': 'application/octet-stream' }
 
+/**
+ * The patched loader's served name carries a hash of its content. The asset path is cached
+ * as immutable, so a browser that kept an older patch (one that broke Java on Safari) must
+ * be sent a new name to fetch the new one.
+ */
+export function javaLoaderName(from: string): string {
+  return `loader-${createHash('sha256').update(javaFiles(from).get('loader.js')!).digest('hex').slice(0, 12)}.js`
+}
+
 export function javaRuntime(from: string): Plugin {
   const prefix = `/assets/java-${JAVA_VERSION}/`
   let files: Map<string, Buffer> | undefined
-  const load = () => (files ??= javaFiles(from))
+  const load = () => (files ??= new Map([...javaFiles(from)].map(([name, bytes]) => [name === 'loader.js' ? javaLoaderName(from) : name, bytes])))
   return {
     name: 'self-host-java',
     configureServer(server) {
