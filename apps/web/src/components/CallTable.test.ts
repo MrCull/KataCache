@@ -32,8 +32,13 @@ describe('call table', () => {
   })
 
   it('names methods as C# does', () => {
-    const w = mount(CallTable, { props: { entry, args, expected, csharp: true } })
+    const w = mount(CallTable, { props: { entry, args, expected, language: 'csharp' } })
     expect(rows(w).map((r) => r[1])).toEqual(['new LruCache(2)', 'Put(1, 10)', 'Get(1)', 'Get(2)'])
+  })
+
+  it('names methods and builds the object as Python does', () => {
+    const w = mount(CallTable, { props: { entry, args, expected, language: 'python' } })
+    expect(rows(w).map((r) => r[1])).toEqual(['LruCache(2)', 'put(1, 10)', 'get(1)', 'get(2)'])
   })
 
   it('shows your results and marks the call that went wrong', () => {

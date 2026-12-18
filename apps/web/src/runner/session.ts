@@ -8,6 +8,8 @@ export const LIMITS = {
   efExecutionMs: 15_000,
   coldLoadMs: 30_000,
   cancelAckMs: 2_000,
+  /** Python stops its own slow cases at the deadline and reports them: the parent waits this much longer first. */
+  selfTimedGraceMs: 1_000,
   outputBytes: 64 * 1024,
   memoryBytes: 64 * 1024 * 1024,
 } as const
@@ -119,7 +121,7 @@ export function startRun(
     (stage) => {
       // C# reports when compilation finishes. A stuck first case cannot stop
       // the parent's clock, and repeat events cannot extend either deadline.
-      if (stage === 'testing' && suiteTimer === undefined) suiteTimer = window.setTimeout(timeout, executionMs)
+      if (stage === 'testing' && suiteTimer === undefined) suiteTimer = window.setTimeout(timeout, executionMs + (request.language === 'python' ? LIMITS.selfTimedGraceMs : 0))
       onStage?.(stage)
     },
   )

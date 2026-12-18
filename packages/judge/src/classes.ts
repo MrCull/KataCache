@@ -20,7 +20,8 @@
  * results call by call and names the first one that differs.
  */
 import type { Parameter, Problem } from './challenge.ts'
-import { checkValue, csType, parseType, placeholderValue, tsType, type ValueType } from './types.ts'
+import type { Language } from './challenge.ts'
+import { checkValue, csType, parseType, placeholderValue, pyType, snakeCase, tsType, type ValueType } from './types.ts'
 
 export type Method = { name: string; parameters: Parameter[]; returns: string }
 export type ClassEntry = { kind: 'class'; name: string; constructor: Parameter[]; methods: Method[] }
@@ -138,14 +139,15 @@ export function classCaseProblem(entry: ClassEntry, args: unknown, expected: unk
 }
 
 /** `get(1, "a")`: a call as the learner reads it, with the method named for their language. */
-export function callText(call: readonly unknown[], csharp = false): string {
+export function callText(call: readonly unknown[], language?: Language): string {
   const name = String(call[0])
-  return `${csharp ? pascalName(name) : name}(${call.slice(1).map((a) => JSON.stringify(a)).join(', ')})`
+  const named = language === 'csharp' ? pascalName(name) : language === 'python' ? snakeCase(name) : name
+  return `${named}(${call.slice(1).map((a) => JSON.stringify(a)).join(', ')})`
 }
 
-/** `new LruCache(2)` */
-export function constructorText(entry: ClassEntry, args: readonly unknown[]): string {
-  return `new ${entry.name}(${args.map((a) => JSON.stringify(a)).join(', ')})`
+/** `new LruCache(2)`, or `LruCache(2)` in Python. */
+export function constructorText(entry: ClassEntry, args: readonly unknown[], language?: Language): string {
+  return `${language === 'python' ? '' : 'new '}${entry.name}(${args.map((a) => JSON.stringify(a)).join(', ')})`
 }
 
 /** Validates the runner's report for a class case. Returns an explanation when it isn't one. */
@@ -219,7 +221,8 @@ function csReturn(returns: string): string {
   return returns === VOID ? 'void' : csType(t(returns))
 }
 
-export function classStarter(entry: ClassEntry, language: 'javascript' | 'typescript' | 'csharp'): string {
+export function classStarter(entry: ClassEntry, language: 'javascript' | 'typescript' | 'csharp' | 'python'): string {
+  if (language === 'python') return pythonClassStarter(entry)
   /** The body's lines: the TODO, then a placeholder result so the starter compiles and runs. */
   const body = (returns?: string) => [TODO, ...(returns && returns !== VOID ? [`return ${placeholderValue(t(returns), language)}${language === 'csharp' ? ';' : ''}`] : [])]
   if (language === 'csharp') {
@@ -244,6 +247,18 @@ export function classStarter(entry: ClassEntry, language: 'javascript' | 'typesc
     ...entry.methods.map((m) => `${jsdoc(m.parameters, m.returns)}  ${m.name}(${params(m.parameters)})${ts ? `: ${tsReturn(m.returns)}` : ''} ${block(m.returns)}`),
   ]
   return `export class ${entry.name} {\n${members.join('\n\n')}\n}\n`
+}
+
+/** Python: snake_case members with type hints. A method that returns nothing ends in `pass`. */
+function pythonClassStarter(entry: ClassEntry): string {
+  const params = (ps: Parameter[]) => ['self', ...ps.map((p) => `${snakeCase(p.name)}: ${pyType(t(p.type))}`)].join(', ')
+  const member = (head: string, returns?: string) =>
+    `    def ${head}:\n        # Your code here\n        ${returns && returns !== VOID ? `return ${placeholderValue(t(returns), 'python')}` : 'pass'}`
+  const members = [
+    member(`__init__(${params(entry.constructor)})`),
+    ...entry.methods.map((m) => member(`${snakeCase(m.name)}(${params(m.parameters)}) -> ${m.returns === VOID ? 'None' : pyType(t(m.returns))}`, m.returns)),
+  ]
+  return `class ${entry.name}:\n${members.join('\n\n')}\n`
 }
 
 // ---------------------------------------------------------------------------

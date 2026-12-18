@@ -13,7 +13,9 @@
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@practice/contracts": "*",
     "@practice/js-exec": "*",
+    "@practice/py-exec": "*",
     "@practice/sql-exec": "*",
+    "pyodide": "314.0.8",
     "quickjs-emscripten-core": "0.32.0",
     "sql.js": "1.17.0"
   },

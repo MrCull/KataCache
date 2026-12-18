@@ -1,6 +1,6 @@
 # Validate a BST
 
-`root` is the root of a binary tree, or `null` for an empty tree. Each node is a `TreeNode` with a `val`, a `left` child and a `right` child. Return `true` if the tree is a binary search tree, and `false` if it isn't.
+`root` is the root of a binary tree, or `null` (`None` in Python) for an empty tree. Each node is a `TreeNode` with a `val`, a `left` child and a `right` child. Return `true` if the tree is a binary search tree, and `false` if it isn't.
 
 A binary search tree has, at every node, all values in its left subtree strictly smaller than the node's value, and all values in its right subtree strictly larger. So a repeated value makes it not a binary search tree. An empty tree is one.
 

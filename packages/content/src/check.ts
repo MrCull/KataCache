@@ -1,6 +1,8 @@
 import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
+import { PythonRunner } from '@practice/py-exec'
 import { runSqlCase } from '@practice/sql-exec'
+import { loadPyodide } from 'pyodide'
 import initSqlJs, { type SqlJsStatic } from 'sql.js'
 import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, sqlSetup, declarationsFor, findBannedUse, judgeCase, judgeSuite, parseType, runShape, scalingMessage, scalingNote, starterFor, type CaseReport, type ScalingNote, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
@@ -108,6 +110,28 @@ export async function runSqlSuite(challenge: LoadedChallenge, source: string): P
   return judgeSuite(challenge.meta, challenge.cases, reports)
 }
 
+let pyPromise: Promise<PythonRunner> | null = null
+const python = () => (pyPromise ??= loadPyodide().then((py) => PythonRunner.create(py)))
+
+/** Runs every case on Pyodide, the engine the browser runner uses for Python, with the same suite deadline. */
+export async function runPySuite(challenge: LoadedChallenge, source: string): Promise<SuiteResult | { syntaxError: string }> {
+  const runner = await python()
+  const diagnostic = runner.compile(source)
+  if (diagnostic) return { syntaxError: `line ${diagnostic.line}: ${diagnostic.message}` }
+  const deadline = Date.now() + SUITE_MS
+  const reports: CaseReport[] = challenge.cases.map((tc) => {
+    const left = deadline - Date.now()
+    if (left <= 0) return { caseId: tc.id, outcome: 'not-run', stdout: '', durationMs: 0 }
+    const started = performance.now()
+    const out = runner.run({ ...runShape(challenge.meta), args: tc.args }, left / 1000, 64 * 1024)
+    const base = { caseId: tc.id, stdout: out.stdout, durationMs: performance.now() - started }
+    if (out.outcome === 'returned') return { ...base, outcome: 'returned', value: out.value }
+    if (out.outcome === 'threw') return { ...base, outcome: 'threw', error: out.error }
+    return { ...base, outcome: out.outcome }
+  })
+  return judgeSuite(challenge.meta, challenge.cases, reports)
+}
+
 function describeFailures(result: SuiteResult): string {
   return result.cases
     .filter((c) => c.verdict !== 'passed')
@@ -133,6 +157,11 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     const source = challenge.references[language]!
     if (language === 'javascript') pass('JavaScript reference', await runJsSuite(challenge, source))
     else if (language === 'sql') pass('SQL reference', await runSqlSuite(challenge, source))
+    else if (language === 'python') {
+      const result = await runPySuite(challenge, source)
+      if ('syntaxError' in result) lines.push({ level: 'error', message: `${id}: Python reference does not compile – ${result.syntaxError}` })
+      else pass('Python reference', result)
+    }
     else if (language === 'typescript') {
       const { js, diagnostics } = compileTypeScript(source, declarationsFor(challenge.meta))
       if (!js) lines.push({ level: 'error', message: `${id}: TypeScript reference does not compile – ${diagnostics.join('; ')}` })
@@ -181,6 +210,24 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     if (!tsStarter.js) lines.push({ level: 'error', message: `${id}: generated TypeScript${label} starter does not compile – ${tsStarter.diagnostics.join('; ')}` })
     const jsStarter = await runJsSuite(challenge, starterFor(challenge.meta, 'javascript', style))
     if (jsStarter.score === 100) lines.push({ level: 'error', message: `${id}: the empty${label} starter already passes every case` })
+  }
+
+  // Python: the starter runs as written but doesn't already pass, and each accepted or wrong solution is checked.
+  if (challenge.meta.languages.includes('python')) {
+    const starter = await runPySuite(challenge, starterFor(challenge.meta, 'python'))
+    if ('syntaxError' in starter) lines.push({ level: 'error', message: `${id}: the Python starter does not compile – ${starter.syntaxError}` })
+    else if (starter.score === 100) lines.push({ level: 'error', message: `${id}: the Python starter already passes every case` })
+    for (const accepted of challenge.acceptedPy) {
+      const result = await runPySuite(challenge, accepted.source)
+      if ('syntaxError' in result) lines.push({ level: 'error', message: `${id}: ${accepted.file} does not compile – ${result.syntaxError}` })
+      else if (result.score === 100) lines.push({ level: 'ok', message: `${id}: ${accepted.file} passes ${result.passed}/${result.total}` })
+      else lines.push({ level: 'error', message: `${id}: ${accepted.file} should pass but fails – ${describeFailures(result)}` })
+    }
+    for (const wrong of challenge.wrongPy) {
+      const result = await runPySuite(challenge, wrong.source)
+      if (!('syntaxError' in result) && result.score === 100) lines.push({ level: 'error', message: `${id}: ${wrong.file} passes every case, so the tests miss that mistake` })
+      else lines.push({ level: 'ok', message: `${id}: ${wrong.file} is caught` })
+    }
   }
 
   // The style toggle's conversion keeps the references working as arrow functions.

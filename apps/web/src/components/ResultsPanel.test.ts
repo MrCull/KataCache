@@ -45,7 +45,7 @@ describe('results', () => {
   const props = { parameters: [], stale: false, source: '', banned: [], examples: ['basic'] }
 
   it('reports runtime milestones, progress and the actual test count', async () => {
-    const w = mount(ResultsPanel, { props: { ...props, csharp: true, state: { kind: 'compiling', stage: 'runtime' }, elapsed: 4, progress: 80 } })
+    const w = mount(ResultsPanel, { props: { ...props, language: 'csharp', state: { kind: 'compiling', stage: 'runtime' }, elapsed: 4, progress: 80 } })
     expect(w.get('[role=status]').text()).toBe('Loading C# runtime…')
     expect(w.get('.timer').text()).toBe('80%')
     expect(w.get('.meter .fill').attributes('style')).toContain('width: 80%')
@@ -55,6 +55,12 @@ describe('results', () => {
     expect(w.get('[role=status]').text()).toBe('Running tests… 1 of 10')
     await w.setProps({ state: { kind: 'cancelled' }, progress: null })
     expect(w.find('.timer').exists()).toBe(false)
+  })
+
+  it('says that the first Python run loads Python', () => {
+    const w = mount(ResultsPanel, { props: { ...props, language: 'python', state: { kind: 'compiling', stage: 'runtime', runtime: 'python' } } })
+    expect(w.get('[role=status]').text()).toBe('Loading Python…')
+    expect(w.text()).toContain('The first run loads Python in your browser.')
   })
 
   it('leads a failed query lab case with why and the two results, then the SQL, with the dataset closed', async () => {

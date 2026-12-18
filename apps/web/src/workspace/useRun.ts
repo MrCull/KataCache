@@ -10,7 +10,8 @@ import { track } from '../analytics.ts'
 export type RunState =
   | { kind: 'idle' }
   | { kind: 'preparing' }
-  | { kind: 'compiling'; stage?: Exclude<RunStageMessage['stage'], 'testing'> }
+  /** `stage` and `runtime`: what the runner is loading or compiling, for the languages that report it. */
+  | { kind: 'compiling'; stage?: Exclude<RunStageMessage['stage'], 'testing'>; runtime?: RuntimeLanguage }
   | { kind: 'running'; done: number; total: number }
   /** `unscored`: the untouched starter ran, so nothing was saved. */
   | { kind: 'complete'; result: SuiteResult; best?: number; completion?: Completion; unscored?: boolean }
@@ -18,7 +19,10 @@ export type RunState =
   | { kind: 'cancelled' }
   | { kind: 'failed'; message: string }
 
-export type RunLanguage = 'javascript' | 'typescript' | 'csharp' | 'sql'
+export type RunLanguage = 'javascript' | 'typescript' | 'csharp' | 'sql' | 'python'
+/** The languages whose runtime loads (and stays warm) in the runner, and which report each stage. */
+export type RuntimeLanguage = 'csharp' | 'python'
+const hasRuntime = (language: RunLanguage): language is RuntimeLanguage => language === 'csharp' || language === 'python'
 
 type Recorded = { best: number; completion: Completion | null }
 
@@ -103,10 +107,12 @@ export function useRun() {
     }
 
     state.value = { kind: 'compiling' }
-    // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
-    // SQL goes as written, with the lab's model to seed each case's database.
+    // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn,
+    // and Python in the runner's Pyodide. SQL goes as written, with the lab's model to seed each case's database.
     let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp' | 'sql'>
-    if (opts.language === 'sql') {
+    if (opts.language === 'python') {
+      program = { language: 'python', source }
+    } else if (opts.language === 'sql') {
       if (pack.meta.entry.kind !== 'query') throw new Error('SQL runs only on query labs')
       program = { language: 'sql', source, sql: sqlSetup(pack.meta.entry.model) }
     } else if (opts.language === 'csharp') {
@@ -132,7 +138,8 @@ export function useRun() {
     }
 
     const reports: CaseReport[] = []
-    if (opts.language !== 'csharp') state.value = { kind: 'running', done: 0, total: cases.length }
+    const runtime = hasRuntime(opts.language) ? opts.language : undefined
+    if (!runtime) state.value = { kind: 'running', done: 0, total: cases.length }
     handle = startRun(
       connection,
       {
@@ -153,7 +160,7 @@ export function useRun() {
         if (!current() || reports.length) return
         state.value = stage === 'testing'
           ? { kind: 'running', done: 0, total: cases.length }
-          : { kind: 'compiling', stage }
+          : { kind: 'compiling', stage, ...(runtime ? { runtime } : {}) }
       },
     )
     const end = await handle.done

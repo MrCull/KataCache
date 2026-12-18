@@ -123,7 +123,7 @@ test('a second run while one is active is refused as busy', async ({ page }) => 
 })
 
 test('malformed requests are refused without running anything', async ({ page }) => {
-  const bad = { ...execute('r8', pairSum), language: 'python' }
+  const bad = { ...execute('r8', pairSum), language: 'cobol' }
   const events = await session(page, [{ send: bad }], 1, 3000)
   expect(events.map((e) => e.data)).toContainEqual({ kind: 'runFailed', protocolVersion: 1, runId: 'r8', reason: 'invalid-request' })
   expect(events.filter((e) => e.data.kind === 'caseResult')).toEqual([])
@@ -134,4 +134,13 @@ test('the browser runner keeps a margin above the 1,000-level recursion budget',
   const events = await session(page, [{ send: execute('r9', deep, { cases: [{ id: 'deep', args: [1250, 0], expected: [1250, 0] }] }) }], 1)
   const result = events.find((e) => e.data.kind === 'caseResult')!.data
   expect(result).toMatchObject({ outcome: 'returned', value: [1250, 0] })
+})
+
+test('Python keeps a margin above the 1,000-level recursion budget, and stops deeper recursion with a clear error', async ({ page }) => {
+  const deep = 'def pair_sum(n, _):\n    def f(k):\n        return 0 if k == 0 else 1 + f(k - 1)\n    return [f(n), 0]\n'
+  const request = { ...execute('r10', deep, { cases: [{ id: 'deep', args: [2500, 0], expected: [2500, 0] }, { id: 'too-deep', args: [100_000, 0], expected: [0, 0] }] }), language: 'python' }
+  const events = await session(page, [{ send: request }], 1, 60_000)
+  const results = events.filter((e) => e.data.kind === 'caseResult').map((e) => e.data)
+  expect(results[0]).toMatchObject({ caseId: 'deep', outcome: 'returned', value: [2500, 0] })
+  expect(results[1]).toMatchObject({ caseId: 'too-deep', outcome: 'threw', error: expect.stringContaining('RecursionError') })
 })

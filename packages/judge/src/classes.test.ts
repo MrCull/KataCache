@@ -160,6 +160,19 @@ public class LruCache
     }
 }
 `)
+    expect(classStarter(entry, 'python')).toBe(`class LruCache:
+    def __init__(self, capacity: int):
+        # Your code here
+        pass
+
+    def get(self, key: int) -> int:
+        # Your code here
+        return 0
+
+    def put(self, key: int, value: int) -> None:
+        # Your code here
+        pass
+`)
     // A class has no function style to choose.
     expect(starterFor(meta, 'csharp', 'arrow')).toBe(starterFor(meta, 'csharp', 'standard'))
   })
@@ -180,6 +193,7 @@ public class LruCache
 
   it('spells calls for the learner', () => {
     expect(callText(['put', 1, 'a'])).toBe('put(1, "a")')
-    expect(callText(['put', 1, 'a'], true)).toBe('Put(1, "a")')
+    expect(callText(['put', 1, 'a'], 'csharp')).toBe('Put(1, "a")')
+    expect(callText(['hasPrefix', 'ca'], 'python')).toBe('has_prefix("ca")')
   })
 })

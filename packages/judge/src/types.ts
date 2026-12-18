@@ -129,12 +129,26 @@ export function tsType(type: ValueType): string {
  * The simplest value of a type, which starters return so they compile and run
  * as written: the first run shows real test results, not a compile error.
  */
-export function placeholderValue(type: ValueType, language: 'javascript' | 'typescript' | 'csharp'): string {
-  if (type.kind !== 'json') return 'null'
+export function placeholderValue(type: ValueType, language: 'javascript' | 'typescript' | 'csharp' | 'python'): string {
+  if (type.kind !== 'json') return language === 'python' ? 'None' : 'null'
   if (type.depth > 0) return '[]'
   if (type.scalar === 'int32') return '0'
-  if (type.scalar === 'boolean') return 'false'
+  if (type.scalar === 'boolean') return language === 'python' ? 'False' : 'false'
+  if (language === 'python') return '""'
   return language === 'csharp' ? '""' : "''"
+}
+
+/** Python's spelling of a camelCase name: `pairSum` → `pair_sum`. The Python runner calls the learner's code by it. */
+export const snakeCase = (name: string) => name.replace(/(?<!^)(?=[A-Z])/g, '_').toLowerCase()
+
+/** Python spelling (a type hint) used by starters. */
+export function pyType(type: ValueType): string {
+  if (type.kind === 'list') return 'ListNode | None'
+  if (type.kind === 'tree') return 'TreeNode | None'
+  const base = type.scalar === 'int32' ? 'int' : type.scalar === 'boolean' ? 'bool' : 'str'
+  let text = base
+  for (let i = 0; i < type.depth; i++) text = `list[${text}]`
+  return text
 }
 
 /** C# spelling used by starters and the harness. */

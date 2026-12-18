@@ -31,22 +31,26 @@ type ActiveRun = {
 let active: ActiveRun | null = null
 
 /**
- * Loading .NET + Roslyn takes seconds, so the C# worker stays warm between runs that end
- * normally. Each run compiles into a fresh assembly, so learner statics start clean. Stop,
- * a timeout or any failure terminates it; so does reaching MAX_WARM_CS_RUNS, because loaded
- * assemblies are never unloaded and would otherwise pile up.
+ * Loading .NET + Roslyn, or Pyodide, takes seconds, so those workers stay warm between
+ * runs that end normally. Each C# run compiles into a fresh assembly and each Python case
+ * runs in fresh globals, so learner state starts clean. Stop, a timeout or any failure
+ * terminates the worker; so does reaching MAX_WARM_RUNS, because .NET never unloads an
+ * assembly, and a learner's Python can leave changes to shared modules behind.
  */
-const MAX_WARM_CS_RUNS = 25
-let warmCs: { worker: Worker; runs: number } | null = null
+const MAX_WARM_RUNS = 25
+type WarmLanguage = 'csharp' | 'python'
+const warm: Partial<Record<WarmLanguage, { worker: Worker; runs: number }>> = {}
+const isWarm = (language: ExecuteRequest['language']): language is WarmLanguage => language === 'csharp' || language === 'python'
 
 function release(run: ActiveRun, normal: boolean) {
-  if (run.language === 'csharp' && warmCs?.worker === run.worker) {
-    if (normal && warmCs.runs < MAX_WARM_CS_RUNS) {
+  const kept = isWarm(run.language) ? warm[run.language] : undefined
+  if (kept?.worker === run.worker) {
+    if (normal && kept.runs < MAX_WARM_RUNS) {
       run.worker.onmessage = null
       run.worker.onerror = null
       return
     }
-    warmCs = null
+    delete warm[run.language as WarmLanguage]
   }
   run.worker.terminate()
 }
@@ -64,7 +68,7 @@ function end(runId: string, message: 'runComplete' | 'cancelled' | 'runFailed', 
   else send({ kind: message, protocolVersion: PROTOCOL_VERSION, runId })
 }
 
-/** C# compile errors end the run without executing anything. */
+/** C# and Python compile errors end the run without executing anything. */
 function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFailed' }>) {
   if (!active || active.runId !== message.runId) return
   clearTimeout(active.watchdog)
@@ -73,22 +77,32 @@ function endWithDiagnostics(message: Extract<RunEndMessage, { kind: 'compileFail
   send(message)
 }
 
-/** C# needs a cold .NET + Roslyn load (up to 30 s in the brief) on top of the suite limit. */
-const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, sql: 0 } as const
+/** C# and Python need a cold runtime load (up to 30 s in the brief) on top of the suite limit. */
+const COLD_LOAD_MS = { javascript: 0, csharp: 30_000, sql: 0, python: 30_000 } as const
 
-function csWorker(): Worker {
-  warmCs ??= { worker: new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' }), runs: 0 }
-  warmCs.runs++
-  return warmCs.worker
+/** Vite bundles a worker only from a literal `new Worker(new URL(...))`, so each is spelled out. */
+function newWorker(language: ExecuteRequest['language']): Worker {
+  switch (language) {
+    case 'csharp':
+      return new Worker(new URL('./cs-worker.ts', import.meta.url), { type: 'module', name: 'cs-execution' })
+    case 'python':
+      return new Worker(new URL('./py-worker.ts', import.meta.url), { type: 'module', name: 'py-execution' })
+    case 'sql':
+      return new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' })
+    case 'javascript':
+      return new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+  }
+}
+
+function workerFor(language: ExecuteRequest['language']): Worker {
+  if (!isWarm(language)) return newWorker(language)
+  const kept = (warm[language] ??= { worker: newWorker(language), runs: 0 })
+  kept.runs++
+  return kept.worker
 }
 
 function startRun(request: ExecuteRequest) {
-  const worker =
-    request.language === 'csharp'
-      ? csWorker()
-      : request.language === 'sql'
-        ? new Worker(new URL('./sql-worker.ts', import.meta.url), { type: 'module', name: 'sql-execution' })
-        : new Worker(new URL('./js-worker.ts', import.meta.url), { type: 'module', name: 'js-execution' })
+  const worker = workerFor(request.language)
   const run: ActiveRun = {
     runId: request.runId,
     language: request.language,
@@ -108,7 +122,7 @@ function startRun(request: ExecuteRequest) {
     // The worker is ours, but it hosts untrusted code: validate everything.
     if (!message || message.runId !== run.runId) return end(run.runId, 'runFailed', 'infrastructure')
     if (message.kind === 'runStage') {
-      if (run.language === 'csharp' && !run.seen.size) send(message)
+      if (isWarm(run.language) && !run.seen.size) send(message)
     } else if (message.kind === 'caseResult') {
       if (!run.expected.has(message.caseId) || run.seen.has(message.caseId)) return end(run.runId, 'runFailed', 'infrastructure')
       run.seen.add(message.caseId)

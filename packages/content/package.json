@@ -13,7 +13,9 @@
   "dependencies": {
     "@practice/js-exec": "*",
     "@practice/judge": "*",
+    "@practice/py-exec": "*",
     "@practice/sql-exec": "*",
-    "lucide": "^1.91.0"
+    "lucide": "^1.91.0",
+    "pyodide": "314.0.8"
   }
 }

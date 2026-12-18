@@ -52,6 +52,14 @@ describe('C# requests', () => {
   })
 })
 
+describe('Python requests', () => {
+  it('accepts a Python request, which needs neither a harness nor a model', () => {
+    const py = { ...request, language: 'python', source: 'def f():\n    return 1\n' }
+    expect(parseExecuteOrCancel(py)).toEqual(py)
+    expect(parseExecuteOrCancel({ ...py, csharp: { harness: '', lineOffset: 0 } })).toBeNull()
+  })
+})
+
 describe('SQL requests', () => {
   const sql = {
     ...request,

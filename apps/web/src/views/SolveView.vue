@@ -39,8 +39,8 @@ const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
 /** Languages that can run today. */
-const RUNNABLE: Language[] = ['csharp', 'javascript', 'sql', 'typescript']
-const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', sql: 'sql', typescript: 'ts' }
+const RUNNABLE: Language[] = ['csharp', 'javascript', 'python', 'sql', 'typescript']
+const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', python: 'py', sql: 'sql', typescript: 'ts' }
 
 type Load =
   | { kind: 'loading' }
@@ -563,7 +563,7 @@ function switchLanguage(next: Language) {
             :parameters="entryParameters(load.pack.meta)"
             :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"
             :class-entry="load.pack.meta.entry.kind === 'class' ? load.pack.meta.entry : undefined"
-            :csharp="language === 'csharp'"
+            :language="language"
             :stale="stale"
             :source="source"
             :banned="banned"

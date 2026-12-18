@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { scalingMessage, usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry } from '@practice/judge'
+import { scalingMessage, usingFix, type CaseVerdict, type ClassEntry, type Language, type Parameter, type QueryEntry } from '@practice/judge'
 import { runStatus } from '../workspace/runStatus.ts'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
@@ -24,8 +24,8 @@ const props = defineProps<{
   parameters: Parameter[]
   query?: QueryEntry | undefined
   classEntry?: ClassEntry | undefined
-  /** Name methods as C# does, in the calls table. */
-  csharp?: boolean
+  /** Names methods as this language does in the calls table, and explains its first, slower run. */
+  language?: Language
   stale: boolean
   source: string
   banned: readonly string[]
@@ -168,7 +168,7 @@ async function viewSql(caseId: string) {
     <div v-else-if="busyText" class="placeholder">
       <div class="stage">
         <span class="spinner" aria-hidden="true"></span>
-        <strong role="status" :data-testid="state.kind === 'compiling' && state.stage ? 'loading-csharp' : 'run-stage'">{{ busyText }}</strong>
+        <strong role="status" :data-testid="state.kind === 'compiling' && state.stage ? `loading-${language}` : 'run-stage'">{{ busyText }}</strong>
         <span v-if="progress != null" class="timer" aria-hidden="true">{{ progress }}%</span>
       </div>
       <div class="meter" aria-hidden="true">
@@ -176,8 +176,11 @@ async function viewSql(caseId: string) {
         <span v-else class="indeterminate"></span>
       </div>
       <p v-if="state.kind === 'running' && query && !state.done" class="muted">Running your query against the first SQLite dataset.</p>
-      <p v-else-if="csharp && state.kind === 'compiling' && state.stage !== 'compiling'" class="muted">
+      <p v-else-if="language === 'csharp' && state.kind === 'compiling' && state.stage !== 'compiling'" class="muted">
         The first run loads .NET{{ query ? ' and EF Core' : '' }} in your browser. Later runs reuse it.
+      </p>
+      <p v-else-if="language === 'python' && state.kind === 'compiling' && state.stage === 'runtime'" class="muted">
+        The first run loads Python in your browser. Later runs reuse it.
       </p>
       <p v-else-if="(elapsed ?? 0) >= 5" class="muted">You can stop this run and keep your code.</p>
     </div>
@@ -252,7 +255,7 @@ async function viewSql(caseId: string) {
             <dl v-else-if="classEntry" class="calls">
               <dt class="wide">Calls</dt>
               <dd class="wide">
-                <CallTable :entry="classEntry" :args="c.args" :expected="c.expected" :actual="c.actual ?? []" :failed-call="c.failedCall" :csharp="csharp" />
+                <CallTable :entry="classEntry" :args="c.args" :expected="c.expected" :actual="c.actual ?? []" :failed-call="c.failedCall" :language="language" />
               </dd>
               <template v-if="c.detail">
                 <dt>Details</dt>

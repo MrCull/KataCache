@@ -1,11 +1,11 @@
 /**
- * Every challenge's JS/TS reference solution must score 100 in the browser.
+ * Every challenge's JS/TS and Python reference solution must score 100 in the browser.
  * New challenge folders are picked up automatically. Two layers keep this
  * fast as the catalogue grows:
  *
  * 1. Runner sweep (Chromium only, one page): every reference, every case,
- *    through the real runner origin, worker, QuickJS and codecs, judged by
- *    the same judge as the app. Milliseconds per challenge.
+ *    through the real runner origin, workers, QuickJS, Pyodide and codecs,
+ *    judged by the same judge as the app. Milliseconds per challenge.
  * 2. Workspace journey (every browser): for one challenge per distinct
  *    signature shape (plain values, lists, trees…), submit each reference
  *    through the real UI, which covers the editor, Monaco's TS emit, storage
@@ -20,7 +20,7 @@ import { expect, test } from './fixtures.ts'
 import { setCode } from './helpers.ts'
 
 const { challenges } = await loadAll(resolve('challenges'))
-const RUNNABLE = ['javascript', 'typescript'] as const
+const RUNNABLE = ['javascript', 'typescript', 'python'] as const
 
 /** One representative per distinct combination of codecs, so every code path is covered in every browser. */
 function representatives(list: LoadedChallenge[]): LoadedChallenge[] {
@@ -68,8 +68,8 @@ test.describe('runner sweep', () => {
       for (const language of RUNNABLE) {
         if (!challenge.meta.languages.includes(language)) continue
         const source = challenge.references[language]!
-        const js = language === 'typescript' ? compileTypeScript(source, declarationsFor(challenge.meta)).js : source
-        if (!js) {
+        const code = language === 'typescript' ? compileTypeScript(source, declarationsFor(challenge.meta)).js : source
+        if (!code) {
           failures.push(`${challenge.meta.id} (${language}): reference does not compile`)
           continue
         }
@@ -77,8 +77,8 @@ test.describe('runner sweep', () => {
           kind: 'execute',
           protocolVersion: 1,
           runId: `sweep-${runs++}`,
-          language: 'javascript',
-          source: js,
+          language: language === 'python' ? 'python' : 'javascript',
+          source: code,
           ...runShape(challenge.meta),
           cases: challenge.cases.map((c) => ({ caseId: c.id, args: c.args })),
           limits: { executionMs: 5000, outputBytes: 65536, memoryBytes: 64 * 1024 * 1024 },

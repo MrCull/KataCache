@@ -110,7 +110,7 @@ defineExpose({
     <template v-else-if="pack.meta.entry.kind === 'class'">
       <h2>Examples</h2>
       <div v-for="c in examples" :key="c.id" class="class-example">
-        <CallTable :entry="pack.meta.entry" :args="c.args" :expected="c.expected" :csharp="language === 'csharp'" />
+        <CallTable :entry="pack.meta.entry" :args="c.args" :expected="c.expected" :language="language" />
       </div>
     </template>
     <template v-else>

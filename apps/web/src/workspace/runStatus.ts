@@ -1,12 +1,19 @@
-import type { RunState } from './useRun.ts'
+import type { RunStageMessage } from '@practice/contracts'
+import type { RunState, RuntimeLanguage } from './useRun.ts'
 
 export type RunStatus = { text: string; tone: 'ok' | 'bad' | 'busy' | 'plain' }
 
-const stageText = {
-  runtime: 'Loading C# runtime…',
-  references: 'Loading C# libraries…',
-  'ef-core': 'Loading EF Core…',
-  compiling: 'Compiling C#…',
+const stageText: Record<RuntimeLanguage, Partial<Record<RunStageMessage['stage'], string>>> = {
+  csharp: {
+    runtime: 'Loading C# runtime…',
+    references: 'Loading C# libraries…',
+    'ef-core': 'Loading EF Core…',
+    compiling: 'Compiling C#…',
+  },
+  python: {
+    runtime: 'Loading Python…',
+    compiling: 'Checking Python…',
+  },
 }
 
 /**
@@ -20,7 +27,7 @@ export function runStatus(state: RunState): RunStatus | null {
     case 'preparing':
       return { text: 'Starting runner…', tone: 'busy' }
     case 'compiling':
-      return { text: state.stage ? stageText[state.stage] : 'Checking code…', tone: 'busy' }
+      return { text: state.stage ? stageText[state.runtime ?? 'csharp'][state.stage] ?? 'Checking code…' : 'Checking code…', tone: 'busy' }
     case 'running':
       return { text: `Running… ${state.done}/${state.total}`, tone: 'busy' }
     case 'cancelled':

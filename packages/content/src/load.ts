@@ -31,6 +31,8 @@ export type LoadedChallenge = {
   /** The same for SQL (`checks/*.sql`), on query labs. */
   wrongSql: { file: string; source: string }[]
   acceptedSql: { file: string; source: string }[]
+  wrongPy: { file: string; source: string }[]
+  acceptedPy: { file: string; source: string }[]
   /** A language's own problem, hints and explanation (`problem.sql.md` and so on), where its wording differs from the main files'. */
   texts: Partial<Record<Language, LanguageText>>
 }
@@ -49,6 +51,7 @@ export type LoadResult = { challenge: LoadedChallenge | null; problems: (Problem
 const REFERENCE_FILES: Record<Language, string> = {
   csharp: 'solution.cs',
   javascript: 'solution.js',
+  python: 'solution.py',
   sql: 'solution.sql',
   typescript: 'solution.ts',
 }
@@ -56,7 +59,7 @@ const REFERENCE_FILES: Record<Language, string> = {
 const TEXT_FILES = ['problem', 'hints', 'explanation'] as const
 
 /** The language each kind of check file is written in. */
-const CHECK_LANGUAGES = { js: 'javascript', cs: 'csharp', sql: 'sql' } as const satisfies Record<string, Language>
+const CHECK_LANGUAGES = { js: 'javascript', cs: 'csharp', py: 'python', sql: 'sql' } as const satisfies Record<string, Language>
 
 const RAW_HTML = /<\/?[a-z][a-z0-9-]*(\s[^>]*)?>/i
 
@@ -144,6 +147,8 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   const acceptedCs: LoadedChallenge['acceptedCs'] = []
   const wrongSql: LoadedChallenge['wrongSql'] = []
   const acceptedSql: LoadedChallenge['acceptedSql'] = []
+  const wrongPy: LoadedChallenge['wrongPy'] = []
+  const acceptedPy: LoadedChallenge['acceptedPy'] = []
   const slow: LoadedChallenge['slow'] = []
   const checksDir = join(dir, 'checks')
   if ((await stat(checksDir).catch(() => null))?.isDirectory()) {
@@ -153,14 +158,14 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
         else slow.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
         continue
       }
-      const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|cs|sql)$/.exec(name)
+      const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|cs|py|sql)$/.exec(name)
       if (!match) {
-        add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs|sql, accepted-<name>.js|cs|sql or slow-<name>.js' }])
+        add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs|py|sql, accepted-<name>.js|cs|py|sql or slow-<name>.js' }])
         continue
       }
       const kind = match[1] as 'wrong' | 'accepted'
       const extension = match[2] as keyof typeof CHECK_LANGUAGES
-      const lists = { js: { wrong, accepted }, cs: { wrong: wrongCs, accepted: acceptedCs }, sql: { wrong: wrongSql, accepted: acceptedSql } }
+      const lists = { js: { wrong, accepted }, cs: { wrong: wrongCs, accepted: acceptedCs }, py: { wrong: wrongPy, accepted: acceptedPy }, sql: { wrong: wrongSql, accepted: acceptedSql } }
       const language = CHECK_LANGUAGES[extension]
       if (!meta.languages.includes(language)) add(`checks/${name}`, [{ path: '$', message: `needs "${language}" in languages` }])
       else lists[extension][kind].push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
@@ -199,6 +204,8 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
       acceptedCs,
       wrongSql,
       acceptedSql,
+      wrongPy,
+      acceptedPy,
       texts,
     },
     problems,

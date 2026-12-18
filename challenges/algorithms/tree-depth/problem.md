@@ -1,6 +1,6 @@
 # Tree depth
 
-`root` is the root of a binary tree, or `null` for an empty tree. Each node is a `TreeNode` with a `val`, a `left` child and a `right` child. Return the tree's depth: the number of nodes on the longest path from the root down to a leaf. An empty tree has depth `0`.
+`root` is the root of a binary tree, or `null` (`None` in Python) for an empty tree. Each node is a `TreeNode` with a `val`, a `left` child and a `right` child. Return the tree's depth: the number of nodes on the longest path from the root down to a leaf. An empty tree has depth `0`.
 
 - The tree written `[8,4,12,null,6,10]` has depth `3` (for example 8 → 4 → 6).
 - The tree written `[2,1]` has depth `2`.

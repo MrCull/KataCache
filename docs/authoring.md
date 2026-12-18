@@ -14,13 +14,16 @@ challenges/algorithms/pair-sum/
 ├── reference/
 │   ├── solution.cs       one per language in challenge.json "languages"
 │   ├── solution.js
+│   ├── solution.py
 │   └── solution.ts
 └── checks/               optional but encouraged
-    ├── wrong-*.js        plausible mistakes that the tests must catch
-    └── accepted-*.js     other correct approaches that must pass
+    ├── wrong-*.js        plausible mistakes that the tests must catch (.cs, .py and .sql too)
+    └── accepted-*.js     other correct approaches that must pass (.cs, .py and .sql too)
 ```
 
-Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself. Each starter returns a placeholder (`0`, `false`, `""`, `[]` or `null`) so it compiles and runs as written.
+Starter code for every language comes from the signature in `challenge.json`, so you don't write starters yourself. Each starter returns a placeholder (`0`, `false`, `""`, `[]` or `null`; `False` and `None` in Python) so it compiles and runs as written.
+
+Python references use the names Python learners see: the function, methods and parameters in snake_case (`pairSum` becomes `pair_sum`, `hasPrefix` becomes `has_prefix`), and the class name as written. `ListNode` and `TreeNode` are predefined, as in the other languages. Every algorithm challenge offers Python (docs/decisions/2026-12-17-sql-python-java.md), so a new one needs `reference/solution.py` and `"python"` in `languages`.
 
 Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https://lucide.dev/icons) name, such as `"coins"`. The checker rejects names Lucide doesn't have. Without one, the challenge gets its main topic's icon. Its colour always comes from its first topic, set once per topic in `packages/content/src/topics.ts`, so add a new topic there.
 
@@ -116,7 +119,7 @@ A case may make up to 20,000 calls, but keep the whole `cases.json` well under 2
 - Unknown fields are errors, so a typo can't pass silently.
 - Every case argument and expected value is checked against the signature (see Value types below).
 - Markdown must not contain raw HTML.
-- Every reference solution must pass every case. The generated starter must compile and must *not* pass every case. Each `checks/wrong-*.js` or `checks/wrong-*.cs` must fail at least one case, and each `checks/accepted-*.js` or `checks/accepted-*.cs` (another correct approach, such as the natural recursive one) must pass every case.
+- Every reference solution must pass every case. The generated starter must compile and must *not* pass every case. Each `checks/wrong-*` file (`.js`, `.cs`, `.py` or `.sql`) must fail at least one case, and each `checks/accepted-*` file (another correct approach, such as the natural recursive one) must pass every case. The Python reference and checks run on Pyodide, the engine learners use.
 - No list or tree in a case may be longer or deeper than 1,000 (the recursion budget).
 - With `scaling` in challenge.json, the references and each `checks/accepted-*.js` must not get the scaling note, and there must be at least one `checks/slow-*.js` (correct but too slow) that does. See Scaling note below.
 - `provenance` is `original`, or `adapted` with an `https://` source and notes. The licence must be MIT or CC-BY-4.0. Never copy text, examples or tests from interview sites.
@@ -124,7 +127,8 @@ A case may make up to 20,000 calls, but keep the whole `cases.json` well under 2
 ## Engine limits to design around
 
 - **Recursion:** the browser runner allows only about **2,000 nested calls** (QuickJS on WASM, limited by the host's stack). The checker enforces **1,000** as the maximum list length and tree depth, and a unit test pins the engine at 2,000 or more. Add the natural recursive solution as `checks/accepted-recursive.js` so it stays passing. For other structures (such as grids), keep recursion depth within 1,000 yourself, or say so in the bounds. If you deliberately exceed it, as Count islands does, the problem or hints must tell learners to use an explicit stack.
-- **Time:** 5 seconds for the whole suite, measured from engine start.
+- **Time:** 5 seconds for the whole suite, measured from engine start. CPython on WebAssembly is several times slower than JavaScript, so check that the Python reference passes the largest cases with room to spare.
+- **Python recursion:** about 3,000 calls deep, then a `RecursionError` that says so. That's well above the 1,000 budget.
 
 ## Value types
 

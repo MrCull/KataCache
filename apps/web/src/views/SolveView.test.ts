@@ -48,6 +48,7 @@ describe('solve page', () => {
     expect(w.findAll('.lang-link').map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['C#', '/solve/pair-sum/csharp'],
       ['JavaScript', '/solve/pair-sum/javascript'],
+      ['Python', '/solve/pair-sum/python'],
       ['TypeScript', '/solve/pair-sum/typescript'],
     ])
   })

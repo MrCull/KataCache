@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { VOID, callText, constructorText, type Call, type ClassEntry } from '@practice/judge'
+import { VOID, callText, constructorText, type Call, type ClassEntry, type Language } from '@practice/judge'
 
 /**
  * One class-style case as a table: the constructor, then each call with what
@@ -16,8 +16,8 @@ const props = defineProps<{
   actual?: unknown
   /** 0 for the constructor, then from 1 (CaseVerdict.failedCall). */
   failedCall?: number | undefined
-  /** Method names as C# spells them (PascalCase). */
-  csharp?: boolean
+  /** Method names as this language spells them (PascalCase in C#, snake_case in Python). */
+  language?: Language | undefined
 }>()
 
 /** Above this many calls, only the start and the rows around the failure are shown at first. */
@@ -81,7 +81,7 @@ function yours(i: number): string {
       <tbody>
         <tr :class="{ bad: failedCall === 0 }">
           <td class="num"></td>
-          <td><code>{{ constructorText(entry, (args[0] ?? []) as unknown[]) }}</code></td>
+          <td><code>{{ constructorText(entry, (args[0] ?? []) as unknown[], language) }}</code></td>
           <td></td>
           <td v-if="results">{{ failedCall === 0 ? 'threw' : '' }}</td>
         </tr>
@@ -92,7 +92,7 @@ function yours(i: number): string {
           </tr>
           <tr v-else :class="{ bad: failed(row.index) }" :data-testid="failed(row.index) ? 'failed-call' : undefined">
             <td class="num">{{ row.index + 1 }}</td>
-            <td><code>{{ callText(calls[row.index]!, csharp) }}</code></td>
+            <td><code>{{ callText(calls[row.index]!, language) }}</code></td>
             <td><code v-if="!isVoid(row.index)">{{ show(expected[row.index]) }}</code></td>
             <td v-if="results"><code v-if="yours(row.index)">{{ yours(row.index) }}</code></td>
           </tr>

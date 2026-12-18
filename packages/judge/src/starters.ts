@@ -1,7 +1,7 @@
 import type { ChallengeMeta, Language } from './challenge.ts'
 import { classStarter } from './classes.ts'
 import { queryDtoColumns, queryModel } from './query.ts'
-import { csType, parseType, placeholderValue, tsType, type ValueType } from './types.ts'
+import { csType, parseType, placeholderValue, pyType, snakeCase, tsType, type ValueType } from './types.ts'
 
 
 export function pascal(name: string): string {
@@ -33,6 +33,7 @@ export const FUNCTION_STYLES: Record<Language, readonly StyleOption[]> = {
     { style: 'arrow', label: '=> lambda', description: 'An expression-bodied method: public T Name(…) => …;' },
   ],
   sql: [{ style: 'standard', label: 'query', description: 'One SELECT statement' }],
+  python: [{ style: 'standard', label: 'def', description: 'A function: def name(…):' }],
 }
 
 export function defaultStyle(language: Language): FunctionStyle {
@@ -79,6 +80,24 @@ function sqlStarter(entry: Extract<ChallengeMeta['entry'], { kind: 'query' }>): 
   }
   const select = columns.map((c, i) => `  ${c.type === 'string' ? "''" : '0'} AS ${c.name}${i < columns.length - 1 ? ',' : ''}`)
   return `${guide.join('\n')}\nSELECT\n${select.join('\n')}${startFrom === null ? '' : `\nFROM ${startFrom}`};\n`
+}
+
+/** The comment a Python starter opens with when its signature uses a node class, which Python predefines. */
+const PY_NODES = {
+  ListNode: '# ListNode is predefined: ListNode(val=0, next=None)',
+  TreeNode: '# TreeNode is predefined: TreeNode(val=0, left=None, right=None)',
+}
+
+/** Python starter for a function: snake_case names with type hints, returning a placeholder. */
+function pyStarter(name: string, parameters: { name: string; type: string }[], returns: string): string {
+  const types = [...parameters.map((p) => t(p.type)), t(returns)]
+  const nodes = (['ListNode', 'TreeNode'] as const).filter((n) => types.some((ty) => ty.kind === (n === 'ListNode' ? 'list' : 'tree')))
+  const header = nodes.map((n) => `${PY_NODES[n]}\n`).join('') + (nodes.length ? '\n' : '')
+  const params = parameters.map((p) => `${snakeCase(p.name)}: ${pyType(t(p.type))}`)
+  const line = `def ${snakeCase(name)}(${params.join(', ')}) -> ${pyType(t(returns))}:`
+  // A long signature puts each parameter on its own line, as Black does, so the editor's default width shows it whole.
+  const signature = line.length <= CS_SIGNATURE_WIDTH ? line : `def ${snakeCase(name)}(\n${params.map((p) => `    ${p},\n`).join('')}) -> ${pyType(t(returns))}:`
+  return `${header}${signature}\n    # Your code here\n    return ${placeholderValue(t(returns), 'python')}\n`
 }
 
 /** `public T Name(params)`, with the parameters on their own line when the signature is long. */
@@ -144,6 +163,7 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
   // A class has no function style: it's the same starter either way.
   if (meta.entry.kind === 'class') return classStarter(meta.entry, language)
   const { name, parameters, returns } = meta.entry
+  if (language === 'python') return pyStarter(name, parameters, returns)
   const result = placeholderValue(t(returns), language)
   if (language === 'csharp') {
     const signature = csSignature(`public ${csType(t(returns))} ${pascal(name)}`, parameters.map((p) => `${csType(t(p.type))} ${p.name}`))

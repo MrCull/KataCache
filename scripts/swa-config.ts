@@ -19,6 +19,8 @@ const CACHE_ROUTES = [
   { route: '/assets/*', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
   { route: '/content/packs/*', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
   { route: '/content/index.json', headers: { 'Cache-Control': 'no-cache' } },
+  // The path names the Pyodide release, so a file there never changes.
+  { route: '/pyodide/*', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
   { route: '/', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/index.html', headers: { 'Cache-Control': 'no-cache' } },
   // The static pages for crawlers (scripts/seo-pages.ts) name hashed assets too.
@@ -109,6 +111,6 @@ export function runnerConfig(opts: { appOrigins: string }) {
       'Content-Security-Policy': csp,
       'Cross-Origin-Resource-Policy': 'same-origin',
     },
-    mimeTypes: { '.wasm': 'application/wasm', '.json': 'application/json' },
+    mimeTypes: { '.wasm': 'application/wasm', '.json': 'application/json', '.mjs': 'text/javascript', '.zip': 'application/zip' },
   }
 }

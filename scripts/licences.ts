@@ -21,13 +21,17 @@ const ROOTS: { dir: string; group: LicenceGroup }[] = [
   { dir: join(repo, 'node_modules/lucide'), group: 'site' },
 ]
 
-/** The runner's .NET build (src/dotnet), downloaded on a learner's first C# run. Not on npm, so listed here. */
-const DOTNET: LicenceEntry[] = [
+/**
+ * Not on npm, so listed here: the runner's .NET build (src/dotnet), downloaded on a learner's first
+ * C# run, and the CPython interpreter and standard library that Pyodide compiles to WebAssembly.
+ */
+const BUNDLED: LicenceEntry[] = [
   { name: '.NET runtime (WebAssembly)', version: '11', licence: 'MIT', url: 'https://github.com/dotnet/runtime', group: 'runs-code' },
   { name: 'Roslyn (Microsoft.CodeAnalysis.CSharp)', version: '5.12.0', licence: 'MIT', url: 'https://github.com/dotnet/roslyn', group: 'runs-code' },
   { name: 'Entity Framework Core (Microsoft.EntityFrameworkCore.Sqlite)', version: '11.0.1', licence: 'MIT', url: 'https://github.com/dotnet/efcore', group: 'runs-code' },
   { name: 'SQLitePCLRaw', version: '', licence: 'Apache-2.0', url: 'https://github.com/ericsink/SQLitePCL.raw', group: 'runs-code' },
   { name: 'SQLite', version: '', licence: 'Public domain', url: 'https://sqlite.org/copyright.html', group: 'runs-code' },
+  { name: 'CPython (in Pyodide)', version: '3.14.2', licence: 'PSF-2.0', url: 'https://docs.python.org/3/license.html', group: 'runs-code' },
 ]
 
 const NOTICE_FILE = /^(licen[cs]e|copying|notice|thirdpartynotices)(\.(md|txt))?$/i
@@ -84,7 +88,7 @@ export function collectLicences(bundled: Iterable<string>): Found[] {
   // The code runner first, so a package both parts use is listed with it.
   for (const { dir, group } of ROOTS) add(dir, group, true)
   for (const dir of bundled) add(dir, 'site', false)
-  return [...found.values(), ...DOTNET.map((d) => ({ ...d, texts: [] }))].sort((a, b) => a.name.localeCompare(b.name))
+  return [...found.values(), ...BUNDLED.map((d) => ({ ...d, texts: [] }))].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export function licenceFiles(bundled: Iterable<string>): { json: string; text: string } {

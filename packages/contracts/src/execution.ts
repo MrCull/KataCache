@@ -16,8 +16,8 @@ export const EXEC_LIMITS = {
   maxJsonDepth: 32,
 } as const
 
-export type ExecLanguage = 'javascript' | 'csharp' | 'sql'
-const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'sql']
+export type ExecLanguage = 'javascript' | 'csharp' | 'sql' | 'python'
+const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'sql', 'python']
 const isLanguage = (v: unknown): v is ExecLanguage => EXEC_LANGUAGES.includes(v as ExecLanguage)
 
 /** How a query lab's dataset (camelCase keys) seeds a table's columns. */
@@ -32,7 +32,7 @@ export type ExecuteRequest = {
   protocolVersion: number
   runId: string
   language: ExecLanguage
-  /** JavaScript: a plain module (TS is checked and emitted by the app first). C#: solution.cs, already wrapped. SQL: the learner's query. */
+  /** JavaScript: a plain module (TS is checked and emitted by the app first). C#: solution.cs, already wrapped. SQL: the learner's query. Python: solution.py. */
   source: string
   entry: string
   cases: { caseId: string; args: unknown[] }[]

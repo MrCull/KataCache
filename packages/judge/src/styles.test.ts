@@ -46,6 +46,24 @@ describe('starters', () => {
     expect(returning('tree<int32>', 'typescript')).toContain('return null\n')
   })
 
+  it('in Python use snake_case names and type hints, and return the simplest value', () => {
+    expect(starterFor(meta, 'python')).toBe('def pair_sum(numbers: list[int], target: int) -> list[int]:\n    # Your code here\n    return []\n')
+    const returning = (returns: string) => starterFor({ entry: { ...meta.entry, returns } } as ChallengeMeta, 'python')
+    expect(returning('boolean')).toContain('-> bool:\n    # Your code here\n    return False\n')
+    expect(returning('string')).toContain('-> str:\n    # Your code here\n    return ""\n')
+    expect(returning('string[][]')).toContain('-> list[list[str]]:')
+  })
+
+  it('in Python name the predefined node classes, and wrap a long signature one parameter a line', () => {
+    const merge = {
+      entry: { kind: 'function', name: 'mergeSortedLists', parameters: [{ name: 'first', type: 'list<int32>' }, { name: 'second', type: 'list<int32>' }], returns: 'list<int32>' },
+    } as ChallengeMeta
+    expect(starterFor(merge, 'python')).toBe(
+      '# ListNode is predefined: ListNode(val=0, next=None)\n\ndef merge_sorted_lists(\n    first: ListNode | None,\n    second: ListNode | None,\n) -> ListNode | None:\n    # Your code here\n    return None\n',
+    )
+    expect(isStarter(merge, 'python', starterFor(merge, 'python'))).toBe(true)
+  })
+
   it.each(LANGS)('in %s are recognised, whatever the style, until edited', (language) => {
     for (const { style } of FUNCTION_STYLES[language]) expect(isStarter(meta, language, `\n${starterFor(meta, language, style)}  `)).toBe(true)
     expect(isStarter(meta, language, '')).toBe(true)

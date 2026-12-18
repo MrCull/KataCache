@@ -1,6 +1,6 @@
 # Reverse a list
 
-`head` is the first node of a singly linked list, or `null` for an empty list. Each node is a `ListNode` with a `val` and a `next` pointer. Reverse the list and return the new head, which is the old last node.
+`head` is the first node of a singly linked list, or `null` (`None` in Python) for an empty list. Each node is a `ListNode` with a `val` and a `next` pointer. Reverse the list and return the new head, which is the old last node.
 
 - The list `6 → 1 → 8 → 3` becomes `3 → 8 → 1 → 6`.
 - The list `10 → 20` becomes `20 → 10`.
