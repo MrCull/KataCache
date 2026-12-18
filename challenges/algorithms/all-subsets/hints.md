@@ -1,3 +1,3 @@
-1. Sort the values first. Then think about each value in turn: every subset either includes it or doesn't.
-2. Backtracking builds subsets by choosing, for each value, to take it or skip it. Counting from 0 to 2ⁿ − 1 in binary does the same, with each bit saying take or skip.
-3. Once you have all 2ⁿ subsets with sorted values, sort the list of subsets by length, then compare equal-length subsets value by value.
+1. Sort the values first. What order should you try the possible subset sizes in?
+2. For a fixed size, try each first value in increasing order. Which values can still follow it?
+3. Choose the next value only if enough values remain to finish the subset. Once it is full, save a copy. Undo the last choice and try the next one.

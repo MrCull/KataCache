@@ -1,8 +1,12 @@
-Quickselect finds one position without sorting everything. Pick a pivot and split the range into values larger than it, equal to it and smaller than it. If the `k`th position falls among the larger values, carry on in that part only; if it falls among the equal values, the pivot is the answer; otherwise carry on among the smaller values, with `k` reduced by the number of values you skipped. Each round keeps only one side, so on average the work halves each time and the total is O(n). A bad run of pivots can make it O(n²). It needs O(1) extra space if you partition in place.
+Quickselect looks for index `k − 1` in descending order. Pick a random pivot from the current range. Split that range in place, with larger values before `left`, equal values from `left` to `right`, and smaller values after `right`.
 
-Splitting three ways matters when many values are equal. A two-way split around a pivot that equals most of the list barely shrinks the range.
+During the split, `i` points at the first unchecked value. Swap a larger value to the left and advance both `left` and `i`. Swap a smaller value to the right and decrease `right`. Keep `i` where it is in that case, because the value swapped in from the right still needs checking. For an equal value, just advance `i`.
 
-A min-heap is the other standard answer. Push each value, and when the heap holds more than `k` values, remove the smallest. The heap ends up with the `k` largest values, and its smallest is the answer. That's O(n log k) time and O(k) space. C# has `PriorityQueue`; in JavaScript or TypeScript you write a small heap yourself.
+If the target index lies in the equal block, return the pivot. Otherwise search only the side containing the target. The target index stays fixed because the blocks are already in the right order relative to each other. A random pivot gives O(n) expected time, though a run of poor pivots can take O(n²). The loop uses O(1) extra space.
+
+Splitting three ways matters when many values are equal. A split that puts every other copy on one side can discard just one value per round.
+
+A min-heap is the other standard answer. Push each value, and when the heap holds more than `k` values, remove the smallest. The heap ends up with the `k` largest values, and its smallest is the answer. That's O(n log k) time and O(k) space. Java provides `PriorityQueue` and Python provides `heapq`.
 
 Sorting from largest to smallest and taking index `k − 1` is O(n log n), which is fine for these sizes.
 

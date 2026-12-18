@@ -2,12 +2,14 @@ import java.util.*;
 
 class Solution {
     public boolean isBalanced(String text) {
-        Deque<Character> stack = new ArrayDeque<>();
-        for (char c : text.toCharArray()) {
-            char open = c == ')' ? '(' : c == ']' ? '[' : c == '}' ? '{' : 0;
-            if (open == 0) stack.push(c);
-            else if (stack.isEmpty() || stack.pop() != open) return false;
+        Deque<Character> expected = new ArrayDeque<>();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '(') expected.push(')');
+            else if (c == '[') expected.push(']');
+            else if (c == '{') expected.push('}');
+            else if (expected.isEmpty() || expected.pop() != c) return false;
         }
-        return stack.isEmpty();
+        return expected.isEmpty();
     }
 }

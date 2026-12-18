@@ -7,19 +7,22 @@ WITH totals AS (
   WHERE o.Status = 'Paid'
   GROUP BY o.Id, o.CustomerId
 )
-SELECT c.Id, c.Name, COUNT(t.Id), COALESCE(SUM(t.Total), 0), COALESCE(MAX(t.Total), 0)
+SELECT c.Id, c.Name, COUNT(t.Id) AS PaidOrders,
+       COALESCE(SUM(t.Total), 0) AS SpentPence,
+       COALESCE(MAX(t.Total), 0) AS LargestOrderPence
 FROM Customers AS c LEFT JOIN totals AS t ON t.CustomerId = c.Id
 GROUP BY c.Id, c.Name
-ORDER BY 4 DESC, c.Name
+ORDER BY SpentPence DESC, c.Name
 ```
 
 Totalling orders before joining is what keeps the count and the maximum about orders, not lines. Correlated subqueries in the select list, one per column, work too.
 
-Two things make this harder than it looks. First, aggregates over no rows: `COUNT` gives 0, but `SUM` and `MAX` give `NULL`, so a customer who hasn't paid needs `COALESCE`. Second, the sample data has no ties and everyone has paid, so a query that drops customers or forgets the tie-break looks right until it meets real data. That's why the tests are named for the traps.
+For a customer with no paid orders, the outer join still produces one row. Its order columns are all `NULL`. Here `COUNT(*)` would give 1, while `COUNT(t.Id)` skips the missing ID and gives 0. Both `SUM` and `MAX` give `NULL` and need `COALESCE`. A paid order with no lines still has an ID, so it counts once and contributes zero pence.
 
 The tests catch these mistakes:
 
 - An inner join, or `WHERE o.Status = 'Paid'` after a `LEFT JOIN`, which drops customers with no paid orders (`customer-with-no-orders`, `only-unpaid-orders`).
+- Counting the unmatched row with `COUNT(*)` (`customer-with-no-orders`).
 - Leaving out `COALESCE`, so a customer who hasn't paid gets `NULL` (`customer-with-no-orders`).
 - Joining lines straight onto customers, which counts lines instead of orders and takes the biggest line instead of the biggest order (`repeat-customers`).
 - Counting pending or cancelled orders (`only-unpaid-orders`).

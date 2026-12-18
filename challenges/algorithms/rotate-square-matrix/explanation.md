@@ -1,4 +1,4 @@
-A quarter turn clockwise sends the value at row `r`, column `c` to row `c`, column `n − 1 − r`. Equivalently, row `r` of the answer is column `r` of the grid read from bottom to top. Building a new grid this way is O(n²) time and O(n²) space.
+A quarter turn clockwise sends the value at row `r`, column `c` to row `c`, column `n − 1 − r`. Equivalently, row `r` of the answer is column `r` of the grid read from bottom to top. In Python, reversing the order of the rows and unpacking them into `zip` reads all the columns in that order. Building a new grid this way is O(n²) time and O(n²) space.
 
 In place, it's two simple passes. Transposing swaps each `grid[r][c]` with `grid[c][r]`, which mirrors the grid across its main diagonal. Reversing each row then mirrors it left to right. Together the two mirrors make a quarter turn clockwise, in O(n²) time and O(1) extra space. You can also rotate four cells at a time, ring by ring, from the outside in.
 

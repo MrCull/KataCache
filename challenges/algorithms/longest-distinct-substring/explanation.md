@@ -1,6 +1,6 @@
 Use a sliding window `[left, right]` with no repeated characters, and a map from each character to the position where it was last seen. For each `right`, if the character was last seen at or after `left`, it's inside the window, so move `left` to just past that position. Then record the character's new position and compare the window's length, `right − left + 1`, with the best so far.
 
-Both edges only move forwards, so it's O(n) time, and the map holds at most 95 characters.
+Both edges only move forwards, so it's O(n) time, with O(1) extra space because the map holds at most 95 printable ASCII characters.
 
 The tests catch these mistakes:
 

@@ -2,6 +2,7 @@ export function countIslands(grid) {
   const rows = grid.length
   const cols = rows ? grid[0].length : 0
   const seen = new Uint8Array(rows * cols)
+  const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]]
   let islands = 0
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -13,7 +14,7 @@ export function countIslands(grid) {
         const cell = stack.pop()
         const y = Math.floor(cell / cols)
         const x = cell % cols
-        for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (const [dy, dx] of steps) {
           const ny = y + dy
           const nx = x + dx
           if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue

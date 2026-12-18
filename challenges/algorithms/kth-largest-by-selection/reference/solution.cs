@@ -1,28 +1,36 @@
 using System;
-using System.Collections.Generic;
 
 public int KthLargest(int[] numbers, int k)
 {
-    var values = new List<int>(numbers);
-    int rank = k;
-    while (true)
+    int target = k - 1;
+    int low = 0, high = numbers.Length - 1;
+    while (low < high)
     {
-        int pivot = values[values.Count / 2];
-        var larger = values.FindAll(v => v > pivot);
-        var smaller = values.FindAll(v => v < pivot);
-        int equal = values.Count - larger.Count - smaller.Count;
-        if (rank <= larger.Count)
+        int pivot = numbers[Random.Shared.Next(low, high + 1)];
+        // Larger values go before left, smaller ones after right.
+        int left = low, right = high, i = low;
+        while (i <= right)
         {
-            values = larger;
+            if (numbers[i] > pivot)
+            {
+                (numbers[left], numbers[i]) = (numbers[i], numbers[left]);
+                left++;
+                i++;
+            }
+            else if (numbers[i] < pivot)
+            {
+                (numbers[i], numbers[right]) = (numbers[right], numbers[i]);
+                // Check the value swapped in from the right before advancing i.
+                right--;
+            }
+            else
+            {
+                i++;
+            }
         }
-        else if (rank <= larger.Count + equal)
-        {
-            return pivot;
-        }
-        else
-        {
-            rank -= larger.Count + equal;
-            values = smaller;
-        }
+        if (target < left) high = left - 1;
+        else if (target > right) low = right + 1;
+        else return pivot;
     }
+    return numbers[low];
 }

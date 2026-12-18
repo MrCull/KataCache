@@ -1,4 +1,4 @@
-`SELECT c.Id, c.Name FROM Customers AS c WHERE NOT EXISTS (SELECT 1 FROM Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.City, c.Name` is an anti-join: keep the rows that have no matching row. `LEFT JOIN Orders … WHERE o.Id IS NULL` and `WHERE c.Id NOT IN (SELECT CustomerId FROM Orders)` work too. Take care with `NOT IN` in general: if the subquery can return `NULL`, it matches nothing.
+`SELECT c.Id, c.Name FROM Customers AS c WHERE NOT EXISTS (SELECT 1 FROM Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.City, c.Name` is an anti-join: keep the rows that have no matching row. `LEFT JOIN Orders … WHERE o.Id IS NULL` and `WHERE c.Id NOT IN (SELECT CustomerId FROM Orders)` work too. Take care with `NOT IN` in general: if the subquery returns even one `NULL`, the filter keeps no rows.
 
 The tests catch these mistakes:
 

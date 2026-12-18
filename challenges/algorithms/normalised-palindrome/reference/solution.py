@@ -1,3 +1,13 @@
 def is_normalised_palindrome(text: str) -> bool:
-    clean = ''.join(c.lower() for c in text if c.isascii() and c.isalnum())
-    return clean == clean[::-1]
+    left, right = 0, len(text) - 1
+    while left < right:
+        if not text[left].isalnum():
+            left += 1
+        elif not text[right].isalnum():
+            right -= 1
+        elif text[left].lower() != text[right].lower():
+            return False
+        else:
+            left += 1
+            right -= 1
+    return True

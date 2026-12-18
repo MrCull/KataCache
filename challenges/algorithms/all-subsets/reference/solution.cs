@@ -7,28 +7,22 @@ public int[][] AllSubsets(int[] numbers)
     Array.Sort(values);
     var subsets = new List<int[]>();
     var current = new List<int>();
-    Choose(values, 0, current, subsets);
-    subsets.Sort(CompareSubsets);
+    for (int size = 0; size <= values.Length; size++)
+        Choose(0, size);
     return subsets.ToArray();
-}
 
-private static void Choose(int[] values, int i, List<int> current, List<int[]> subsets)
-{
-    if (i == values.Length)
+    void Choose(int start, int remaining)
     {
-        subsets.Add(current.ToArray());
-        return;
+        if (remaining == 0)
+        {
+            subsets.Add(current.ToArray());
+            return;
+        }
+        for (int i = start; i <= values.Length - remaining; i++)
+        {
+            current.Add(values[i]);
+            Choose(i + 1, remaining - 1);
+            current.RemoveAt(current.Count - 1);
+        }
     }
-    current.Add(values[i]);
-    Choose(values, i + 1, current, subsets);
-    current.RemoveAt(current.Count - 1);
-    Choose(values, i + 1, current, subsets);
-}
-
-private static int CompareSubsets(int[] a, int[] b)
-{
-    if (a.Length != b.Length) return a.Length.CompareTo(b.Length);
-    for (int i = 0; i < a.Length; i++)
-        if (a[i] != b[i]) return a[i].CompareTo(b[i]);
-    return 0;
 }

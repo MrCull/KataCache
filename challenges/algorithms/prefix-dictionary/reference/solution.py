@@ -6,9 +6,10 @@ class PrefixDictionary:
         node = self.root
         for char in word:
             node = node.setdefault(char, {})
+        # None marks a complete word and cannot clash with a letter.
         node[None] = True
 
-    def find(self, text):
+    def find(self, text: str) -> dict | None:
         node = self.root
         for char in text:
             if char not in node:
@@ -21,4 +22,4 @@ class PrefixDictionary:
         return node is not None and None in node
 
     def has_prefix(self, prefix: str) -> bool:
-        return bool(self.find(prefix))
+        return self.find(prefix) is not None

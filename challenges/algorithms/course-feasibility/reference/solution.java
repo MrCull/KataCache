@@ -13,8 +13,12 @@ class Solution {
         for (int i = 0; i < courseCount; i++) if (pending[i] == 0) ready.push(i);
         int finished = 0;
         while (!ready.isEmpty()) {
+            int done = ready.pop();
             finished++;
-            for (int course : outgoing.get(ready.pop())) if (--pending[course] == 0) ready.push(course);
+            for (int course : outgoing.get(done)) {
+                pending[course]--;
+                if (pending[course] == 0) ready.push(course);
+            }
         }
         return finished == courseCount;
     }

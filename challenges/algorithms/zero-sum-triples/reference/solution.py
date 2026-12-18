@@ -1,20 +1,22 @@
 def zero_sum_triples(numbers: list[int]) -> list[list[int]]:
-    values = sorted(numbers)
+    numbers.sort()
     triples = []
-    for i, first in enumerate(values):
-        if i and first == values[i - 1]:
+    for i, first in enumerate(numbers):
+        if first > 0:
+            break
+        if i and first == numbers[i - 1]:
             continue
-        left, right = i + 1, len(values) - 1
+        left, right = i + 1, len(numbers) - 1
         while left < right:
-            total = first + values[left] + values[right]
+            total = first + numbers[left] + numbers[right]
             if total < 0:
                 left += 1
             elif total > 0:
                 right -= 1
             else:
-                triples.append([first, values[left], values[right]])
+                triples.append([first, numbers[left], numbers[right]])
                 left += 1
                 right -= 1
-                while left < right and values[left] == values[left - 1]:
+                while left < right and numbers[left] == numbers[left - 1]:
                     left += 1
     return triples

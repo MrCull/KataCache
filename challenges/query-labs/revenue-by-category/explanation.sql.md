@@ -1,4 +1,6 @@
-Group the paid lines by their product's category and sum what each line earned: `SELECT p.Category, SUM(l.Quantity * l.UnitPricePence) FROM OrderLines AS l JOIN Orders AS o ON o.Id = l.OrderId JOIN Products AS p ON p.Id = l.ProductId WHERE o.Status = 'Paid' GROUP BY p.Category ORDER BY 2 DESC, p.Category`. Filtering in `WHERE`, before grouping, means categories with no paid lines never form a group.
+Join each line to its order for the status and its product for the category. Filter to paid orders before grouping by category. That way categories with no paid lines never form a group.
+
+For each group, `SUM(l.Quantity * l.UnitPricePence) AS RevenuePence` adds up what customers paid, even if the product price has changed since. Sort by `RevenuePence DESC, p.Category` so that categories with equal revenue appear alphabetically.
 
 The tests catch these mistakes:
 

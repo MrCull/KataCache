@@ -2,12 +2,17 @@ import java.util.*;
 
 class Solution {
     public boolean isNormalisedPalindrome(String text) {
-        StringBuilder clean = new StringBuilder();
-        for (char c : text.toCharArray()) {
-            boolean letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
-            if (letter) clean.append(Character.toLowerCase(c));
+        int left = 0, right = text.length() - 1;
+        while (left < right) {
+            char a = text.charAt(left), b = text.charAt(right);
+            if (!Character.isLetterOrDigit(a)) left++;
+            else if (!Character.isLetterOrDigit(b)) right--;
+            else if (Character.toLowerCase(a) != Character.toLowerCase(b)) return false;
+            else {
+                left++;
+                right--;
+            }
         }
-        String forward = clean.toString();
-        return forward.equals(clean.reverse().toString());
+        return true;
     }
 }

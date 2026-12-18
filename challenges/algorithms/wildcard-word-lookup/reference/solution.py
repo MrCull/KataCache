@@ -6,13 +6,18 @@ class WildcardDictionary:
         node = self.root
         for char in word:
             node = node.setdefault(char, {})
-        node[None] = True
+        node[None] = True  # Mark the end of a word separately from its children.
 
     def matches(self, pattern: str) -> bool:
-        nodes = [self.root]
-        for char in pattern:
-            if char == '.':
-                nodes = [child for node in nodes for key, child in node.items() if key is not None]
-            else:
-                nodes = [node[char] for node in nodes if char in node]
-        return any(None in node for node in nodes)
+        def search(node: dict, i: int) -> bool:
+            if i == len(pattern):
+                return None in node
+            letter = pattern[i]
+            if letter != '.':
+                return letter in node and search(node[letter], i + 1)
+            for key, child in node.items():
+                if key is not None and search(child, i + 1):
+                    return True
+            return False
+
+        return search(self.root, 0)

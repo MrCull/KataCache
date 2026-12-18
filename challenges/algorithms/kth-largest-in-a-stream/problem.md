@@ -11,4 +11,4 @@ Each test creates one tracker and calls `add` in order. The results table shows 
 
 - With `k = 3` and `values = [6, 11, 2, 9]`: `add(5)` returns `6` (the numbers are 11, 9, 6, 5, 2), `add(10)` returns `9`, and `add(12)` returns `10`.
 
-`k` is 1 to 1,000. `values` holds 0 to 10,000 numbers, and after every `add` at least `k` numbers have been seen. Numbers are any 32-bit integers. A test makes up to 5,000 calls. Aim for O(log k) time per `add`. Sorting everything on each call passes the tests, but misses the point.
+`k` is 1 to 1,000. `values` holds 0 to 10,000 numbers, and after every `add` at least `k` numbers have been seen. Numbers are signed 32-bit integers. Leave `values` unchanged. A test makes up to 5,000 calls. Aim for O(log k) time per `add`. Sorting everything on each call passes the tests, but misses the point.

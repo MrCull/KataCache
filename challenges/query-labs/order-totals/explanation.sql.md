@@ -1,6 +1,6 @@
-`SELECT o.Id, c.Name, COALESCE(SUM(l.Quantity * l.UnitPricePence), 0) FROM Orders AS o JOIN Customers AS c ON c.Id = o.CustomerId LEFT JOIN OrderLines AS l ON l.OrderId = o.Id GROUP BY o.Id, c.Name ORDER BY 3 DESC, o.Id DESC`. The `LEFT JOIN` keeps orders with no lines, and `COALESCE` turns their `NULL` sum into 0. A correlated subquery in the select list, `(SELECT SUM(…) FROM OrderLines WHERE OrderId = o.Id)`, works too, with the same `COALESCE`.
+Start with `Orders` and join each order to its customer for the name. A `LEFT JOIN` to `OrderLines` preserves orders with no lines. Group by the order ID and customer name so that two orders from the same customer stay separate.
 
-You write the one query yourself, so the lesson is the outer join.
+Use `COALESCE(SUM(l.Quantity * l.UnitPricePence), 0) AS TotalPence` to turn the missing lines' `NULL` sum into zero. Sort by `TotalPence DESC, o.Id DESC` so that order 8 comes before order 5 when both total 1,000.
 
 The tests catch these mistakes:
 

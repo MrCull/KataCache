@@ -15,17 +15,19 @@ class WildcardDictionary {
     }
 
     public boolean matches(String pattern) {
-        List<Node> nodes = new ArrayList<>();
-        nodes.add(root);
-        for (char c : pattern.toCharArray()) {
-            List<Node> next = new ArrayList<>();
-            for (Node node : nodes) {
-                if (c == '.') next.addAll(node.children.values());
-                else if (node.children.containsKey(c)) next.add(node.children.get(c));
-            }
-            nodes = next;
+        return search(root, pattern, 0);
+    }
+
+    private boolean search(Node node, String pattern, int i) {
+        if (i == pattern.length()) return node.word;
+        char letter = pattern.charAt(i);
+        if (letter != '.') {
+            Node child = node.children.get(letter);
+            return child != null && search(child, pattern, i + 1);
         }
-        for (Node node : nodes) if (node.word) return true;
+        for (Node child : node.children.values()) {
+            if (search(child, pattern, i + 1)) return true;
+        }
         return false;
     }
 }

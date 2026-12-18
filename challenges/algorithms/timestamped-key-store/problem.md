@@ -12,4 +12,4 @@ Each test creates one store and calls its methods in order. The results table sh
 
 - After `set("lamp", "off", 1)` and `set("lamp", "on", 5)`: `get("lamp", 4)` is `"off"`, `get("lamp", 5)` is `"on"`, `get("lamp", 9)` is `"on"`, and `get("lamp", 0)` is `""`.
 
-Keys and values have 1 to 20 letters and digits. Times are 0 to 10⁹. A test makes up to 5,000 calls. Aim for O(log n) time per `get`, where n is the number of `set` calls for that key. Scanning a key's history passes the tests, but misses the point.
+Keys and values contain 1 to 20 ASCII letters or digits. Keys are case-sensitive. Times are 0 to 10⁹. A test makes up to 5,000 calls. Aim for O(log n) time per `get`, where n is the number of `set` calls for that key. Scanning a key's history passes the tests, but misses the point.

@@ -6,18 +6,21 @@ class Solution {
         Arrays.sort(ordered);
         List<int[]> subsets = new ArrayList<>();
         // Smallest subsets first, each size in the order its positions appear.
-        for (int size = 0; size <= ordered.length; size++) choose(ordered, size, 0, new int[size], 0, subsets);
+        for (int size = 0; size <= ordered.length; size++) {
+            choose(ordered, 0, new int[size], 0, subsets);
+        }
         return subsets.toArray(new int[0][]);
     }
 
-    private void choose(int[] values, int size, int from, int[] chosen, int count, List<int[]> subsets) {
-        if (count == size) {
+    private void choose(int[] values, int from, int[] chosen, int count, List<int[]> subsets) {
+        int remaining = chosen.length - count;
+        if (remaining == 0) {
             subsets.add(chosen.clone());
             return;
         }
-        for (int i = from; i <= values.length - (size - count); i++) {
+        for (int i = from; i <= values.length - remaining; i++) {
             chosen[count] = values[i];
-            choose(values, size, i + 1, chosen, count + 1, subsets);
+            choose(values, i + 1, chosen, count + 1, subsets);
         }
     }
 }

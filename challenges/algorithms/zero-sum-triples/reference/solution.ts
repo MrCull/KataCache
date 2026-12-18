@@ -1,18 +1,19 @@
 export function zeroSumTriples(numbers: number[]): number[][] {
-  const sorted = [...numbers].sort((a, b) => a - b)
+  numbers.sort((a, b) => a - b)
   const triples: number[][] = []
-  for (let i = 0; i < sorted.length - 2; i++) {
-    if (i > 0 && sorted[i] === sorted[i - 1]) continue
+  for (let i = 0; i < numbers.length - 2; i++) {
+    if (numbers[i] > 0) break
+    if (i > 0 && numbers[i] === numbers[i - 1]) continue
     let low = i + 1
-    let high = sorted.length - 1
+    let high = numbers.length - 1
     while (low < high) {
-      const sum = sorted[i] + sorted[low] + sorted[high]
+      const sum = numbers[i] + numbers[low] + numbers[high]
       if (sum < 0) low++
       else if (sum > 0) high--
       else {
-        triples.push([sorted[i], sorted[low], sorted[high]])
-        const matched = sorted[low]
-        while (low < high && sorted[low] === matched) low++
+        triples.push([numbers[i], numbers[low], numbers[high]])
+        const matched = numbers[low]
+        while (low < high && numbers[low] === matched) low++
         high--
       }
     }
