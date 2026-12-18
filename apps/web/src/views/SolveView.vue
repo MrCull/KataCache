@@ -12,6 +12,7 @@ import FunctionStyleToggle from '../components/FunctionStyleToggle.vue'
 import CodeEditor from '../editor/CodeEditor.vue'
 import SplitHandle from '../components/SplitHandle.vue'
 import SolveHeader from '../components/SolveHeader.vue'
+import TapGuide from '../components/TapGuide.vue'
 import LanguagePicker from '../components/LanguagePicker.vue'
 import { shortcut } from '../shell/platform.ts'
 import PlainEditor from '../editor/PlainEditor.vue'
@@ -65,6 +66,9 @@ const replay = ref(false)
 const lessonCode = ref<string>()
 const lesson = ref(false)
 const demonstrating = ref(false)
+const runButton = ref<HTMLButtonElement>()
+/** The tutorial's run has started: lead the learner's eye from Run tests down to the results. */
+const following = ref<HTMLElement>()
 const related = shallowRef<TopicMatch | null>(null)
 const problemBox = ref<HTMLElement>()
 const codeBox = ref<HTMLElement>()
@@ -187,7 +191,7 @@ watch(() => lessonCode.value && (editorReady.value || usePlainEditor) && load.va
     if (!demonstrating.value) return
     demonstrating.value = false
     if (source.value === lessonCode.value && state.value.kind === 'idle') go()
-  }, 1500)
+  }, 2000)
   clean(() => {
     clearTimeout(timer)
     demonstrating.value = false
@@ -260,6 +264,7 @@ function go() {
   const scored = !isStarter(current.pack.meta, language.value, source.value)
   clock.tick()
   const automatic = lessonCode.value === source.value
+  const scrolledDown = automatic && lesson.value && followToResults()
   void run({
     pack: current.pack,
     packHash: current.entry.pack,
@@ -280,10 +285,25 @@ function go() {
       void refreshResume()
     },
   }).then(() => {
-    if (current === load.value && automatic && !stale.value && state.value.kind === 'complete' && state.value.result.score < 100) {
+    // On a phone, focusing the editor would scroll straight back up, away from the results the learner was just shown.
+    if (current === load.value && automatic && !scrolledDown && !stale.value && state.value.kind === 'complete' && state.value.result.score < 100) {
       editorRef.value?.focus()
     }
   })
+}
+
+/** Returns whether it scrolled the page down to the results. */
+function followToResults() {
+  const results = resultsBox.value
+  if (!results) return false
+  // On a phone the results are below the editor: bring them up first, at once, so the dot lands on them.
+  const phone = matchMedia('(max-width: 900px)').matches
+  if (phone) results.scrollIntoView({ block: 'start' })
+  following.value = results
+  window.setTimeout(() => {
+    if (following.value === results) following.value = undefined
+  }, 2000)
+  return phone
 }
 
 async function addUsing(ns: string) {
@@ -390,7 +410,7 @@ function switchLanguage(next: Language) {
       @commit="saveProblemShare"
     />
 
-    <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded, lesson, passed: unchanged && state.kind === 'complete' && state.completion }" aria-label="Code">
+    <section ref="codeBox" class="code" :class="{ 'pane-hidden': pane !== 'code', expanded, lesson, following, passed: unchanged && state.kind === 'complete' && state.completion }" aria-label="Code">
       <template v-if="!runnable">
         <p role="alert">This challenge isn't available in “{{ language }}”.</p>
         <p>Try <RouterLink v-for="l in pickerLanguages" :key="l" :to="`/solve/${id}/${l}`" class="lang-link">{{ LANGUAGE_NAMES[l] }}</RouterLink>.</p>
@@ -411,6 +431,7 @@ function switchLanguage(next: Language) {
           <!-- On phones these sit in a bar fixed to the bottom of the screen, always in reach. -->
           <span class="run-actions">
             <button
+              ref="runButton"
               type="button"
               :disabled="busy() || unchanged"
               :title="unchanged && !busy() ? 'Change your code to run again' : undefined"
@@ -425,6 +446,8 @@ function switchLanguage(next: Language) {
               Run tests <kbd aria-hidden="true">{{ shortcut('↵') }}</kbd>
             </button>
             <span v-if="demonstrating" class="run-guide" role="status">Tutorial · Step 3 of 3<br>Watch how to run tests</span>
+            <TapGuide v-if="demonstrating" :target="runButton" />
+            <TapGuide v-if="following" :from="runButton" :target="following" />
             <button type="button" class="stop" :disabled="!busy()" data-testid="stop" @click="stop">
               <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" /></svg>
               Stop
@@ -563,7 +586,7 @@ function switchLanguage(next: Language) {
                 :title="load.entry.title"
                 :milestone="milestone"
                 :untimed="replay || resultSource === lessonCode"
-                :celebrate="!stale"
+                :celebrate="!stale && !following"
                 :language="language"
                 :language-name="LANGUAGE_NAMES[language]"
                 :next="next"
@@ -1023,21 +1046,13 @@ button:disabled {
 .retry { margin: 0; padding: .7rem 1rem; background: var(--surface-2); color: var(--partial); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
   .lesson :is(.editor-box, .plain-editor) { animation: highlight .65s; }
-  .demonstrating { animation: press 1.5s ease-out; }
-  .demonstrating::after {
-    content: ''; position: absolute; left: 65%; top: 60%; width: 18px; height: 18px;
-    background: white; border: 2px solid var(--accent); border-radius: 50%;
-    pointer-events: none; animation: tap 1.5s both;
-  }
+  .following .results-wrap { animation: follow 2s; }
+  @keyframes follow { 62%, 90% { outline: 3px solid var(--accent-bright); outline-offset: -3px; } }
+  /* In step with TapGuide's dot, which lands on the button at 62% and presses at 72%. */
+  .demonstrating { animation: press 2s ease-out; }
   @keyframes press {
-    35%, 86% { box-shadow: 0 0 0 6px var(--accent-soft), 0 0 0 8px var(--accent); }
-    76% { transform: scale(.96); }
-  }
-  @keyframes tap {
-    0%, 40% { opacity: 0; transform: translateY(16px); }
-    68% { opacity: 1; transform: none; }
-    76% { opacity: 1; transform: scale(.7); }
-    100% { opacity: 0; transform: scale(2); }
+    50%, 90% { box-shadow: 0 0 0 6px var(--accent-soft), 0 0 0 8px var(--accent); }
+    72% { transform: scale(.96); }
   }
   .lesson .retry { animation: highlight .8s; }
   @keyframes highlight { 45% { outline: 3px solid var(--accent-bright); outline-offset: -3px; } }
