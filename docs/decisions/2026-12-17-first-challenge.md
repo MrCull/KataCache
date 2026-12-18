@@ -11,3 +11,5 @@ A first pass in a language opens a celebration with the next choices. Closing it
 This amends [completion stats](2026-12-13-completion-stats.md). Recommendations skip solved challenges in the chosen language and wrap in catalogue order. Warm-ups offer another warm-up and an Easy challenge where available. A guided path still takes priority. Detailed timings and extra languages move under More.
 
 This also amends [resume state](2026-12-16-resume-state.md). A saved draft says In progress. Partial scores show the percentage of tests passed on the best run in amber. Green marks a solve. The underlying scores and attempt history stay the same.
+
+Amended on 18 December 2026 by [Tutorial warm-ups](2026-12-18-tutorial-warm-ups.md).

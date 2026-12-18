@@ -8,7 +8,7 @@ import { shownTopics, topicLabel } from '../content/topics.ts'
 import { bestLabel, bestTitle, yourWork, type WorkItem } from '../workspace/yourWork.ts'
 import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
 import IntroductionDialog from '../components/IntroductionDialog.vue'
-import { introId } from '../workspace/introduction.ts'
+import { introIds } from '../workspace/introduction.ts'
 import HelpTags from '../components/HelpTags.vue'
 import { shortcut } from '../shell/platform.ts'
 import { rememberCatalogue, savedScroll } from '../shell/catalogueLink.ts'
@@ -188,7 +188,7 @@ onMounted(async () => {
       firstVisit.value = false
     }
     introduction.value = firstVisit.value && route.fullPath === '/challenges'
-      && index.challenges.some(e => e.id === introId)
+      && index.challenges.some(e => introIds.has(e.id))
       && !records.progress.length && !records.drafts.length && !records.attempts.length
       && !records.settings.some(s => s.key === 'introSeen' && s.value)
     if (savedView === 'list' || savedView === 'cards') view.value = savedView

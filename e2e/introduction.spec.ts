@@ -14,7 +14,11 @@ test('skip sticks until a full reset', async ({ page }) => {
   await expect(page.getByRole('dialog')).toContainText('Welcome, new apprentice.')
 })
 
-for (const language of ['JavaScript', 'TypeScript', 'Python', 'C#', 'Java']) {
+// The right answer (B) and the wrong one (A) in each language's lesson.
+const answers = (language: string) => language === 'SQL' ? { right: /FROM Customers/, wrong: /FROM Products/ } : { right: /a \+ b/, wrong: /a - b/ }
+const titles = (language: string) => language === 'SQL' ? 'List every customer' : 'Add up two numbers'
+
+for (const language of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java']) {
   test('first lesson runs once in ' + language, async ({ page }) => {
     test.skip(language === 'C#' && !existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP)
     test.setTimeout(90000)
@@ -23,18 +27,19 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'C#', 'Java']) {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Welcome, new apprentice.')
     await expect(dialog).toContainText('Which path will you walk?')
-    await expect(dialog.getByRole('button', { name: 'SQL' })).toHaveCount(0)
     await dialog.getByRole('button', { name: language, exact: true }).click()
     await expect(dialog).toContainText('Tutorial · Step 2 of 3')
-    await dialog.getByRole('button', { name: /max/i }).click()
+    await expect(dialog.getByRole('heading')).toHaveText(titles(language))
+    await dialog.getByRole('button', { name: answers(language).right }).click()
     await expect(dialog).toContainText('Taking you to the challenge area…')
     await expect(page.getByText('Watch how to run tests')).toBeInViewport({ timeout: 30000 })
     await expect(dialog).toContainText('Challenge solved!', { timeout: 60000 })
-    await expect(dialog).toContainText('Biggest value')
+    await expect(dialog).toContainText(titles(language))
     await expect(dialog).not.toContainText('tests passed')
     await expect(dialog.getByRole('img', { name: /summit of Mount Fuji/ })).toHaveJSProperty('naturalWidth', 1260)
-    await expect(dialog.getByRole('link', { name: /Continue · Basics/ })).toContainText('Duplicate detector')
-    await expect(dialog.getByRole('link', { name: /Skip ahead to Easy/ })).toContainText('Anagram test')
+    const sql = language === 'SQL'
+    await expect(dialog.getByRole('link', { name: /Continue · Basics/ })).toContainText(sql ? 'Customers in London' : 'Biggest value')
+    await expect(dialog.getByRole('link', { name: /Skip ahead to Easy/ })).toContainText(sql ? 'Customers who never ordered' : 'Anagram test')
     const catalogue = dialog.getByRole('link', { name: 'All challenges' })
     await expect(catalogue).toHaveAttribute('href', '/challenges')
     if (language === 'TypeScript') {
@@ -54,14 +59,14 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'C#', 'Java']) {
 }
 
 // The wrong choice must compile and fail the tests in every language, so "Look closer" teaches rather than shows a build error.
-for (const language of ['JavaScript', 'TypeScript', 'Python', 'C#', 'Java']) {
+for (const language of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java']) {
   test('the wrong first answer fails the tests in ' + language, async ({ page }) => {
     test.skip(language === 'C#' && !existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP)
     test.setTimeout(90000)
     await page.goto('/challenges')
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: language, exact: true }).click()
-    await dialog.getByRole('button', { name: /min/i }).click()
+    await dialog.getByRole('button', { name: answers(language).wrong }).click()
     await expect(page.getByText('Look closer. Try again.')).toBeVisible({ timeout: 60000 })
     await expect(page.getByTestId('run-summary')).toContainText(/Passed \d+ of 10 tests/)
   })
@@ -73,17 +78,17 @@ test.describe('touch introduction', () => {
     await page.goto('/challenges')
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'JavaScript' }).click()
-    await dialog.getByRole('button', { name: /Math.min/ }).click()
+    await dialog.getByRole('button', { name: /a - b/ }).click()
     await expect(page.getByText('Look closer. Try again.')).toBeVisible()
     const editor = page.getByTestId('plain-editor')
-    await editor.fill((await editor.inputValue()).replace('min', 'max') + '\n// my answer')
+    await editor.fill((await editor.inputValue()).replace('a - b', 'a + b') + '\n// my answer')
     await page.getByTestId('run-tests').click()
     await expect(dialog).toContainText('Challenge solved!')
     await dialog.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('link', { name: 'Progress', exact: true }).click()
     await page.getByRole('button', { name: 'Replay introduction' }).click()
     await dialog.getByRole('button', { name: 'JavaScript' }).click()
-    await dialog.getByRole('button', { name: /Math.min/ }).click()
+    await dialog.getByRole('button', { name: /a - b/ }).click()
     await expect(page.getByText('Look closer. Try again.')).toBeVisible()
     await page.reload()
     await page.getByTestId('tab-code').click()

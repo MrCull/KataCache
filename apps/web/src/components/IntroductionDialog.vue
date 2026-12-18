@@ -2,16 +2,16 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
-import { expressions, introId, introLanguages, startLesson, type IntroLanguage } from '../workspace/introduction.ts'
+import type { Language } from '@practice/judge'
+import { lessons, startLesson } from '../workspace/introduction.ts'
 import LanguageBadge from './LanguageBadge.vue'
 
 const props = defineProps<{ replay?: boolean }>()
-const emit = defineEmits<{ dismiss: []; choose: [IntroLanguage] }>()
+const emit = defineEmits<{ dismiss: []; choose: [Language] }>()
 const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 const title = ref<HTMLElement>()
-const selected = ref<IntroLanguage>()
-const languages = introLanguages(LANGUAGE_ORDER)
+const selected = ref<Language>()
 const answer = ref<0 | 1>()
 let departure: number | undefined
 onBeforeUnmount(() => clearTimeout(departure))
@@ -22,7 +22,7 @@ function cancel() {
   emit('dismiss')
 }
 
-function choose(language?: IntroLanguage) {
+function choose(language?: Language) {
   selected.value = language
   if (language) emit('choose', language)
   void nextTick(() => title.value?.focus())
@@ -36,10 +36,10 @@ function begin(choice?: 0 | 1) {
   departure = window.setTimeout(() => openChallenge(language, choice), 1100)
 }
 
-function openChallenge(language: IntroLanguage, choice?: 0 | 1) {
+function openChallenge(language: Language, choice?: 0 | 1) {
   startLesson({ language, replay: props.replay, ...(choice === undefined ? {} : { choice }) })
   emit('dismiss')
-  void router.push('/solve/' + introId + '/' + language)
+  void router.push('/solve/' + lessons[language].id + '/' + language)
 }
 </script>
 
@@ -49,21 +49,21 @@ function openChallenge(language: IntroLanguage, choice?: 0 | 1) {
     <div class="words" :class="{ lesson: selected, departing: answer !== undefined }">
       <div v-if="selected" class="top"><button :disabled="answer !== undefined" @click="choose()">← Back</button>{{ LANGUAGE_NAMES[selected] }}</div>
       <div id="step" class="step">Tutorial · Step {{ selected ? 2 : 1 }} of 3</div>
-      <h2 id="intro-title" ref="title" tabindex="-1" aria-describedby="step">{{ selected ? 'Biggest value' : 'Welcome, new apprentice.' }}</h2>
+      <h2 id="intro-title" ref="title" tabindex="-1" aria-describedby="step">{{ selected ? lessons[selected].title : 'Welcome, new apprentice.' }}</h2>
       <template v-if="!selected">
         <p>Which path will you walk?</p>
         <div class="langs">
-          <button v-for="language in languages" :key="language" @click="choose(language)">
+          <button v-for="language in LANGUAGE_ORDER" :key="language" @click="choose(language)">
             <LanguageBadge :language="language" />{{ LANGUAGE_NAMES[language] }}
           </button>
         </div>
       </template>
       <template v-else>
-        <p>Which returns the largest number?</p>
-        <pre>[3, 9, 4] → 9</pre>
+        <p>{{ lessons[selected].question }}</p>
+        <pre>{{ lessons[selected].sample }}</pre>
         <button v-for="i in ([0, 1] as const)" :key="i" class="pick" :class="{ chosen: answer === i }" :disabled="answer !== undefined" @click="begin(i)">
           <small>{{ i ? 'B' : 'A' }}</small>
-          <code><span>return</span> {{ expressions[selected][i] }}{{ selected === 'python' ? '' : ';' }}</code>
+          <code><span>{{ lessons[selected].keyword }}</span> {{ lessons[selected].answers[i] }}</code>
         </button>
       </template>
       <div role="status">

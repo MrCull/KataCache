@@ -1,36 +1,69 @@
 import type { Language } from '@practice/judge'
 
-export const introId = 'biggest-value'
-/** The introduction is an algorithm challenge, so SQL (query labs only) has no lesson. */
-export type IntroLanguage = Exclude<Language, 'sql'>
-export const expressions: Record<IntroLanguage, readonly [string, string]> = {
-  javascript: ['Math.min(...numbers)', 'Math.max(...numbers)'],
-  typescript: ['Math.min(...numbers)', 'Math.max(...numbers)'],
-  python: ['min(numbers)', 'max(numbers)'],
-  csharp: ['numbers.Min()', 'numbers.Max()'],
-  java: ['Arrays.stream(numbers).min().getAsInt()', 'Arrays.stream(numbers).max().getAsInt()'],
+/**
+ * The tutorial's first challenge in each language: Add up two numbers, or for
+ * SQL (query labs only) List every customer. Each lesson asks which of two
+ * answers is right; the first (A) runs and fails the tests, the second (B) solves it.
+ */
+type Lesson = {
+  id: string
+  title: string
+  question: string
+  sample: string
+  /** The keyword each answer starts with, then the rest of the answer, as shown in the dialog. */
+  keyword: string
+  answers: readonly [string, string]
 }
 
-export function example(language: IntroLanguage, choice: 0 | 1, plain = false) {
-  if (language === 'python') return 'def biggest_value(numbers: list[int]) -> int:\n    return ' + expressions.python[choice] + '\n'
-  const body = 'return ' + expressions[language][choice] + ';'
-  if (language === 'java') return 'import java.util.*;\n\nclass Solution {\n    public int biggestValue(int[] numbers) {\n        ' + body + '\n    }\n}\n'
-  if (language === 'csharp') return 'using System.Linq;\n\npublic int BiggestValue(int[] numbers)\n{\n    ' + body + '\n}'
-  const signature = language === 'typescript' && !plain ? '(numbers: number[]): number' : '(numbers)'
-  return 'export function biggestValue' + signature + ' {\n  ' + body + '\n}'
+const addUp = (end: string): Lesson => ({
+  id: 'add-up-two-numbers',
+  title: 'Add up two numbers',
+  question: 'Which returns their sum?',
+  sample: '3, 4 → 7',
+  keyword: 'return',
+  answers: ['a - b' + end, 'a + b' + end],
+})
+
+export const lessons: Record<Language, Lesson> = {
+  javascript: addUp(';'),
+  typescript: addUp(';'),
+  python: addUp(''),
+  sql: {
+    id: 'list-every-customer',
+    title: 'List every customer',
+    question: 'Which lists every customer, by ID?',
+    sample: 'Customers → (1, Zoe), (2, Ada), (3, Cal)',
+    keyword: 'SELECT',
+    answers: ['Id, Name FROM Products ORDER BY Id;', 'Id, Name FROM Customers ORDER BY Id;'],
+  },
+  csharp: addUp(';'),
+  java: addUp(';'),
+}
+
+/** The ids of every tutorial challenge. */
+export const introIds: ReadonlySet<string> = new Set(Object.values(lessons).map((l) => l.id))
+
+/** The full code of an answer, as the editor shows it. */
+export function example(language: Language, choice: 0 | 1, plain = false) {
+  const body = lessons[language].answers[choice]
+  if (language === 'sql') return 'SELECT ' + body.replace(' FROM', '\nFROM').replace(' ORDER BY', '\nORDER BY') + '\n'
+  const line = 'return ' + body
+  if (language === 'python') return 'def sum_two(a: int, b: int) -> int:\n    ' + line + '\n'
+  if (language === 'java') return 'import java.util.*;\n\nclass Solution {\n    public int sumTwo(int a, int b) {\n        ' + line + '\n    }\n}\n'
+  if (language === 'csharp') return 'using System;\n\npublic int SumTwo(int a, int b)\n{\n    ' + line + '\n}'
+  const signature = language === 'typescript' && !plain ? '(a: number, b: number): number' : '(a, b)'
+  return 'export function sumTwo' + signature + ' {\n  ' + line + '\n}'
 }
 
 // A single navigation can start a lesson. URLs, history and reloads never run code.
-type Lesson = { language: IntroLanguage; choice?: 0 | 1; replay: boolean }
-let pending: Lesson | undefined
-export function startLesson(lesson: Lesson) {
+type Start = { language: Language; choice?: 0 | 1; replay: boolean }
+let pending: Start | undefined
+export function startLesson(lesson: Start) {
   pending = lesson
 }
-
-export const introLanguages = (order: readonly Language[]) => order.filter((l): l is IntroLanguage => l in expressions)
 
 export function takeLesson(id: string, language: string) {
   const lesson = pending
   pending = undefined
-  return id === introId && lesson?.language === language ? lesson : undefined
+  return lesson?.language === language && lessons[lesson.language].id === id ? lesson : undefined
 }
