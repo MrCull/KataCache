@@ -18,6 +18,7 @@
   "languages": [
     "csharp",
     "javascript",
+    "python",
     "typescript"
   ],
   "entry": {

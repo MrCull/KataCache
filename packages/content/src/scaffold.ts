@@ -69,7 +69,7 @@ export function scaffoldFiles(opts: ScaffoldOptions): Record<string, string> {
     aliases: [],
     difficulty,
     topics: ['todo'],
-    languages: ['csharp', 'javascript', 'typescript'],
+    languages: ['csharp', 'javascript', 'python', 'typescript'],
     entry,
     comparison: { kind: 'exact' },
     provenance: { kind: 'original', licence: 'MIT' },
@@ -93,6 +93,7 @@ export function scaffoldFiles(opts: ScaffoldOptions): Record<string, string> {
     'explanation.md': 'TODO: the approach, its time and space complexity, and the common mistakes the tests catch.\n',
     'reference/solution.cs': todo(code.csharp!, 'TODO: reference solution'),
     'reference/solution.js': todo(code.javascript!, 'TODO: reference solution'),
+    'reference/solution.py': code.python!.replace('# Your code here', '# TODO: reference solution'),
     'reference/solution.ts': todo(code.typescript!, 'TODO: reference solution'),
   }
 }

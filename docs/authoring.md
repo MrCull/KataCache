@@ -161,3 +161,7 @@ When the statement asks for a complexity ("Aim for O(n) time"), you can opt in t
 - Size the large case so a slow solution makes about 2 million loop iterations (200 steps): too few and the note stays silent, too many and the slow solution may time out. Put both cases before the challenge's biggest cases, so a slow solution reaches them before the time limit.
 - Add a `checks/slow-<name>.js`: a correct but too slow solution. `npm run challenge:check` shows how much its work grew, and fails if it doesn't get the note.
 - The note can't see work done inside built-ins (`includes`, `slice`, spread), so don't write a slow check that hides its loop there.
+
+## Python algorithms
+
+Include `python` in every algorithm's languages and write `reference/solution.py`. Use the generated snake_case function or method names and type hints. Keep class names as declared. The runner provides ListNode(val, next) and TreeNode(val, left, right). Use only the bundled Python standard library. The browser suite checks every Python reference in the real worker with the shared judge. Run `npm run build` followed by `npx playwright test algorithm-runtimes.spec.ts --project=chromium`.

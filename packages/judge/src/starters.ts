@@ -1,3 +1,4 @@
+import { pythonStarter } from './python.ts'
 import type { ChallengeMeta, Language } from './challenge.ts'
 import { classStarter } from './classes.ts'
 import { queryDtoColumns, queryModel } from './query.ts'
@@ -32,6 +33,7 @@ export const FUNCTION_STYLES: Record<Language, readonly StyleOption[]> = {
     { style: 'standard', label: 'method', description: 'A method with a block body: public T Name(…) { … }' },
     { style: 'arrow', label: '=> lambda', description: 'An expression-bodied method: public T Name(…) => …;' },
   ],
+  python: [{ style: 'standard', label: 'def', description: 'Python function' }],
   sql: [{ style: 'standard', label: 'query', description: 'One SELECT statement' }],
 }
 
@@ -107,6 +109,7 @@ function csStarter(usings: string, signature: string, result: string, style: Fun
  * first run shows which tests fail rather than a compile error.
  */
 export function starterFor(meta: ChallengeMeta, language: Language, style: FunctionStyle = defaultStyle(language)): string {
+  if (language === 'python') return pythonStarter(meta.entry)
   if (language === 'sql') {
     if (meta.entry.kind !== 'query') throw new Error('SQL is only for query labs')
     return sqlStarter(meta.entry)

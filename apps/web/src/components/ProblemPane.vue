@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import type { Language } from '@practice/judge'
+import { snakeCase, type Language } from '@practice/judge'
 import { textFor } from '@practice/content'
 import type { ChallengePack } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES } from '../content/languages.ts'
@@ -110,14 +110,14 @@ defineExpose({
     <template v-else-if="pack.meta.entry.kind === 'class'">
       <h2>Examples</h2>
       <div v-for="c in examples" :key="c.id" class="class-example">
-        <CallTable :entry="pack.meta.entry" :args="c.args" :expected="c.expected" :csharp="language === 'csharp'" />
+        <CallTable :entry="pack.meta.entry" :args="c.args" :expected="c.expected" :python="language === 'python'" :csharp="language === 'csharp'" />
       </div>
     </template>
     <template v-else>
       <h2>Examples</h2>
       <ul class="examples">
         <li v-for="c in examples" :key="c.id">
-          <code>{{ pack.meta.entry.name }}({{ c.args.map((a) => JSON.stringify(a)).join(', ') }})</code>
+          <code>{{ language === 'python' ? snakeCase(pack.meta.entry.name) : pack.meta.entry.name }}({{ c.args.map((a) => JSON.stringify(a)).join(', ') }})</code>
           → <code>{{ JSON.stringify(c.expected) }}</code>
         </li>
       </ul>

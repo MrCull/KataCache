@@ -72,6 +72,7 @@ export function collectLicences(bundled: Iterable<string>): Found[] {
         .filter((f) => NOTICE_FILE.test(f))
         .sort()
         .map((file) => ({ file, text: readFileSync(join(dir, file), 'utf8').trim() }))
+      if (name === 'pyodide') texts.push({ file: 'LICENSE', text: readFileSync(join(repo, 'scripts/licences/pyodide.txt'), 'utf8') })
       const licence = typeof manifest.license === 'string' ? manifest.license : 'See licence text'
       found.set(key, { name, version: manifest.version as string, licence, url: url(manifest, name), group, texts })
     }

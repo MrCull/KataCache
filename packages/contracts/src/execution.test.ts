@@ -14,6 +14,12 @@ const request = {
 }
 
 describe('execute requests', () => {
+  it('uses the existing codecs for Python and accepts its load stage', () => {
+    const python = { ...request, language: 'python', source: 'def f(xs, n): return n' }
+    expect(parseExecuteOrCancel(python)).toEqual(python)
+    const stage = { kind: 'runStage', protocolVersion: 1, runId: 'r1', stage: 'python' }
+    expect(parseExecutionEvent(stage)).toEqual(stage)
+  })
   it('accepts a valid request', () => {
     expect(parseExecuteOrCancel(request)).toEqual(request)
   })

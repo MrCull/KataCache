@@ -18,7 +18,7 @@ export type RunState =
   | { kind: 'cancelled' }
   | { kind: 'failed'; message: string }
 
-export type RunLanguage = 'javascript' | 'typescript' | 'csharp' | 'sql'
+export type RunLanguage = 'javascript' | 'typescript' | 'csharp' | 'python' | 'sql'
 
 type Recorded = { best: number; completion: Completion | null }
 
@@ -106,7 +106,9 @@ export function useRun() {
     // JS/TS are checked (and TS emitted) in the app first. C# compiles in the runner, with Roslyn.
     // SQL goes as written, with the lab's model to seed each case's database.
     let program: Pick<Parameters<typeof startRun>[1], 'language' | 'source' | 'csharp' | 'sql'>
-    if (opts.language === 'sql') {
+    if (opts.language === 'python') {
+      program = { language: 'python', source }
+    } else if (opts.language === 'sql') {
       if (pack.meta.entry.kind !== 'query') throw new Error('SQL runs only on query labs')
       program = { language: 'sql', source, sql: sqlSetup(pack.meta.entry.model) }
     } else if (opts.language === 'csharp') {
@@ -132,7 +134,7 @@ export function useRun() {
     }
 
     const reports: CaseReport[] = []
-    if (opts.language !== 'csharp') state.value = { kind: 'running', done: 0, total: cases.length }
+    if (opts.language !== 'csharp' && opts.language !== 'python') state.value = { kind: 'running', done: 0, total: cases.length }
     handle = startRun(
       connection,
       {
