@@ -1,6 +1,40 @@
-import type { Language } from '@practice/judge'
+import { callText, constructorText, snakeCase, type ClassEntry, type Language } from '@practice/judge'
 
 export const LANGUAGE_NAMES: Record<Language, string> = { csharp: 'C#', java: 'Java', javascript: 'JavaScript', python: 'Python', sql: 'SQL', typescript: 'TypeScript' }
+
+/** How the workspace treats each language. Behaviour that differs by language belongs here, not in `language === '…'` checks. */
+export type LanguageTraits = {
+  /** File extension of the editor model. */
+  extension: string
+  /** Spaces per indent level in the editor. */
+  indent: 2 | 4
+  /** What the phone's plain editor lacks that the desktop editor has, or null when it lacks nothing. */
+  desktopOnly: string | null
+}
+
+export const LANGUAGE_TRAITS: Record<Language, LanguageTraits> = {
+  csharp: { extension: 'cs', indent: 4, desktopOnly: 'Autocomplete is available on desktop.' },
+  java: { extension: 'java', indent: 4, desktopOnly: null },
+  javascript: { extension: 'js', indent: 2, desktopOnly: 'Autocomplete is available on desktop.' },
+  python: { extension: 'py', indent: 4, desktopOnly: null },
+  sql: { extension: 'sql', indent: 2, desktopOnly: null },
+  typescript: { extension: 'ts', indent: 2, desktopOnly: 'Autocomplete and type checking are available on desktop.' },
+}
+
+/** A challenge's function or parameter name as the learner's language spells it: Python uses snake_case. */
+export function nameIn(language: Language | undefined, name: string): string {
+  return language === 'python' ? snakeCase(name) : name
+}
+
+/** One call of a class challenge as the learner's language writes it: `get(1)`, C# `Get(1)`, Python `get(1)` in snake_case. */
+export function callIn(language: Language | undefined, call: readonly unknown[]): string {
+  return language === 'python' ? callText(call).replace(/^\w+/, snakeCase) : callText(call, language === 'csharp')
+}
+
+/** A class challenge's constructor call: `new LruCache(2)`, or `LruCache(2)` in Python. */
+export function constructorIn(language: Language | undefined, entry: ClassEntry, args: readonly unknown[]): string {
+  return constructorText(entry, args).slice(language === 'python' ? 4 : 0)
+}
 
 /**
  * JavaScript first for newcomers (docs/decisions/2026-12-14-javascript-default.md). SQL comes before

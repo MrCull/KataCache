@@ -23,7 +23,7 @@ import { example, takeLesson } from '../workspace/introduction.ts'
 import { useRun, warmUp, type RunLanguage } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
-import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
+import { LANGUAGE_NAMES, LANGUAGE_ORDER, LANGUAGE_TRAITS } from '../content/languages.ts'
 import { shownTopics, topicLabel } from '../content/topics.ts'
 import { refreshResume, rememberOpened } from '../shell/lastOpened.ts'
 import { bestLabel, bestRunOf, bestTitle, scoredBest, type BestRun } from '../workspace/yourWork.ts'
@@ -39,7 +39,6 @@ import { challengeTitle } from '../seo.ts'
 const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
-const EXTENSIONS: Record<Language, string> = { csharp: 'cs', java: 'java', javascript: 'js', python: 'py', sql: 'sql', typescript: 'ts' }
 
 type Load =
   | { kind: 'loading' }
@@ -144,7 +143,7 @@ const unchanged = computed(() => savedSource.value === source.value)
 /** Before this visit's first run, Results summarise the last saved one. */
 const lastRun = computed(() => (lastAttempt.value ? { attempt: lastAttempt.value, best: best.value, bestRun: bestRun.value, changed: lastAttempt.value.source !== source.value } : null))
 const modelUri = computed(() =>
-  pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/${replay.value ? 'practice' : 'solution'}.${EXTENSIONS[language.value] ?? 'js'}` : '',
+  pack.value ? `file:///${pack.value.meta.id}/r${pack.value.meta.revision}/${replay.value ? 'practice' : 'solution'}.${LANGUAGE_TRAITS[language.value]?.extension ?? 'js'}` : '',
 )
 
 let opening = 0
@@ -500,8 +499,8 @@ function switchLanguage(next: Language) {
           </span>
         </div>
         <p v-if="lesson && unchanged && state.kind === 'complete' && state.result.score < 100" class="retry" role="status">Look closer. Try again.</p>
-        <p v-if="usePlainEditor && language !== 'sql' && language !== 'python' && language !== 'java'" class="phone-note">
-          {{ language === 'typescript' ? 'Autocomplete and type checking are available on desktop.' : 'Autocomplete is available on desktop.' }}
+        <p v-if="usePlainEditor && LANGUAGE_TRAITS[language].desktopOnly" class="phone-note">
+          {{ LANGUAGE_TRAITS[language].desktopOnly }}
         </p>
         <PlainEditor
           v-if="usePlainEditor"
@@ -574,8 +573,7 @@ function switchLanguage(next: Language) {
             :parameters="entryParameters(load.pack.meta)"
             :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"
             :class-entry="load.pack.meta.entry.kind === 'class' ? load.pack.meta.entry : undefined"
-            :python="language === 'python'"
-            :csharp="language === 'csharp'"
+            :language="language"
             :stale="stale"
             :source="source"
             :banned="banned"

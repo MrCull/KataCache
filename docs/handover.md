@@ -13,10 +13,10 @@ The owner asked for an architecture and duplication review, then a refactor that
 
 1. Runner frame: worker lifetimes in one `RUNTIMES` table; `STAGED_LANGUAGES` in contracts shared by the frame and `useRun`; `exceedsValueLimit` shared by the workers; the unreachable "language support is on its way" branch removed; `docs/architecture.md` added.
 
+2. App languages: `LANGUAGE_TRAITS` (extension, indent, phone editor note) and `nameIn`/`callIn`/`constructorIn` in `content/languages.ts`; `ResultsPanel` and `CallTable` take a `language` prop instead of `python` and `csharp` booleans.
+
 ## Next
 
-2. One table of per-language traits in the app (file extension, tab size, phone editor note, the `python`/`csharp` boolean props on `ResultsPanel`, `ProblemPane` and `CallTable`), so a language's behaviour is in one place.
 3. Split `SolveView` into composables (`useWorkspaceLayout` for the saved splits and wrap setting, `useLessonDemo` for the tutorial run, the challenge loading) and a header component.
 4. Split `ChallengesView` (row and card components), `ResultsPanel` and `ProgressView`.
 
-Steps 2 to 4 touch the Solve header, the catalogue card, the Progress page and the results panel, which the "% passed label" work is changing: start them once that has merged.

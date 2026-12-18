@@ -2,11 +2,13 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { monaco as Monaco } from './monaco.ts'
 import { theme } from '../theme.ts'
+import type { Language } from '@practice/judge'
+import { LANGUAGE_TRAITS } from '../content/languages.ts'
 
 const props = defineProps<{
   modelUri: string
   wrapLines: boolean
-  language: 'csharp' | 'java' | 'javascript' | 'python' | 'sql' | 'typescript'
+  language: Language
   value: string
   declarations: string
   bannedNamespaces: readonly string[]
@@ -58,7 +60,7 @@ onMounted(async () => {
     overviewRulerBorder: false,
     wordWrap: props.wrapLines ? 'on' : 'off',
     wrappingIndent: 'indent',
-    tabSize: props.language === 'csharp' || props.language === 'python' || props.language === 'java' ? 4 : 2,
+    tabSize: LANGUAGE_TRAITS[props.language].indent,
     // C# suggestions come from Roslyn; words from the file would only add noise.
     wordBasedSuggestions: props.language === 'csharp' ? 'off' : 'currentDocument',
     scrollBeyondLastLine: false,
