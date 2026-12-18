@@ -197,6 +197,38 @@ describe('catalogue', () => {
     expect(level('boss').attributes('title')).toBe('1 of 1 Boss challenges solved in C#')
   })
 
+  it('folds a finished level on the plain list, and opens it on request or when you search', async () => {
+    await submitForTest('pair-sum', 'typescript', 100)
+    await setSetting('preferredLanguage', 'typescript')
+    const { wrapper, router } = await mountCatalogue()
+    const list = () => wrapper.get('#list-basics')
+    const toggle = () => wrapper.get('[data-testid=level-toggle-basics]')
+    expect(list().isVisible()).toBe(false)
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    expect(toggle().attributes('aria-label')).toBe('Show Basics')
+    // An unfinished level has no toggle.
+    expect(wrapper.find('[data-testid=level-toggle-medium]').exists()).toBe(false)
+    expect(wrapper.get('#list-medium').isVisible()).toBe(true)
+
+    await toggle().trigger('click')
+    expect(list().isVisible()).toBe(true)
+    expect(toggle().attributes('aria-label')).toBe('Hide Basics')
+    await toggle().trigger('click')
+    expect(list().isVisible()).toBe(false)
+
+    // A search shows every match, finished level or not.
+    await router.replace('/challenges?q=pair')
+    await flushPromises()
+    expect(list().isVisible()).toBe(true)
+    expect(wrapper.find('[data-testid=level-toggle-basics]').exists()).toBe(false)
+
+    // In another language the level isn't finished.
+    await router.replace('/challenges')
+    await flushPromises()
+    await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
+    expect(list().isVisible()).toBe(true)
+  })
+
   it('keeps the search, filters and scroll for Back to challenges', async () => {
     const { wrapper, router } = await mountCatalogue('/challenges?q=pair&difficulty=basics')
     expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=basics')
