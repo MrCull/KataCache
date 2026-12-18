@@ -8,6 +8,9 @@ import { catalogueLink } from '../shell/catalogueLink.ts'
 import { bestLabel, bestTitle, type BestRun } from '../workspace/yourWork.ts'
 import ChallengeIcon from './ChallengeIcon.vue'
 import LanguagePicker from './LanguagePicker.vue'
+import LevelMeter from './LevelMeter.vue'
+import { DIFFICULTY_LABELS } from '../content/levels.ts'
+import { LANGUAGE_NAMES } from '../content/languages.ts'
 import ReportProblem from './ReportProblem.vue'
 
 /** The workspace's title row: back link, title, difficulty, topics, best score, guided path step, Report a problem and C#'s rules. */
@@ -19,6 +22,8 @@ const props = defineProps<{
   bestRun: BestRun | null
   /** The guided path this challenge is a step of, in this language. */
   path: PathProgress | null
+  /** How many challenges at this difficulty are solved in this language, out of how many. */
+  level: { solved: number; total: number } | null
   /** When the challenge doesn't offer the language: the languages it does offer, to pick from here. */
   picker: Language[] | null
   failing: CaseVerdict | null
@@ -27,6 +32,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'switch-language': [language: Language] }>()
 
 const banned = computed(() => props.meta.bannedNamespaces ?? [])
+const levelLabel = computed(() => !props.level ? '' : `${props.level.solved} of ${props.level.total} ${DIFFICULTY_LABELS[props.entry.difficulty]} challenges solved in ${LANGUAGE_NAMES[props.language]}`)
 const pathStep = computed(() => (props.path ? props.path.steps.findIndex((s) => s.entry.id === props.meta.id) + 1 : 0))
 </script>
 
@@ -40,6 +46,9 @@ const pathStep = computed(() => (props.path ? props.path.steps.findIndex((s) => 
       <h1>{{ meta.title }}</h1>
       <span class="meta">
         <span class="difficulty" :data-level="entry.difficulty">{{ meta.difficulty.replace('-', ' ') }}</span>
+        <RouterLink v-if="level" :to="`/challenges?difficulty=${entry.difficulty}`" class="level-link" data-testid="level-progress">
+          <LevelMeter :solved="level.solved" :total="level.total" :label="levelLabel" />
+        </RouterLink>
         <span v-for="topic in shownTopics(entry.topics, language).slice(0, 2)" :key="topic" class="topic">
           {{ topicLabel(topic) }}
         </span>
@@ -135,6 +144,15 @@ const pathStep = computed(() => (props.path ? props.path.steps.findIndex((s) => 
 .difficulty[data-level='boss'] {
   background: #9b4fd122;
   color: color-mix(in srgb, #9b4fd1, var(--text) 25%);
+}
+.level-link {
+  display: inline-flex;
+  text-decoration: none;
+  padding: 0.1rem 0.2rem;
+  border-radius: 6px;
+}
+.level-link:hover {
+  background: var(--surface-2);
 }
 .topic + .topic {
   border-left: 1px solid var(--border-strong);
