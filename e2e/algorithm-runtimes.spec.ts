@@ -110,3 +110,25 @@ test('Java reports compile errors, exceptions, output and timeouts, then restart
   expect(spin.reports[0]?.outcome, JSON.stringify(spin)).toBe('timeout')
   expect((await check('        return new int[] {0, 1};')).reports[0]).toMatchObject({ outcome: 'returned', value: [0, 1] })
 })
+
+test('a warm request loads Java before the first run, so the run only compiles and tests', async ({ page }) => {
+  test.setTimeout(120000)
+  const port = await connect(page)
+  const { challenges } = await loadAll(resolve('challenges'))
+  const { meta, cases, references } = challenges.find(c => c.meta.id === 'pair-sum')!
+  await port.evaluate((channel, message) => channel.postMessage(message), { kind: 'warm', protocolVersion: PROTOCOL_VERSION, language: 'java' })
+  // Give the compiler time to load before Run tests, as a learner reading the problem would.
+  await page.waitForTimeout(20000)
+  const stages = await port.evaluate((channel, message) => new Promise<unknown[]>(resolve => {
+    const seen: unknown[] = []
+    channel.onmessage = ({ data }) => {
+      if (data.kind === 'runStage') seen.push(data.stage)
+      else if (data.kind !== 'caseResult') resolve([...seen, data.kind])
+    }
+    channel.postMessage(message)
+  }), {
+    ...base, ...runShape(meta), language: 'java', runId: 'warm', source: references.java!,
+    java: { harness: javaHarness(meta) }, cases: cases.map(c => ({ caseId: c.id, args: c.args })),
+  } as ExecuteRequest)
+  expect(stages).toEqual(['compiling', 'testing', 'runComplete'])
+})
