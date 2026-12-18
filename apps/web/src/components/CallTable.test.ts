@@ -32,7 +32,7 @@ describe('call table', () => {
   })
 
   it('names methods as C# does', () => {
-    const w = mount(CallTable, { props: { entry, args, expected, csharp: true } })
+    const w = mount(CallTable, { props: { entry, args, expected, language: 'csharp' } })
     expect(rows(w).map((r) => r[1])).toEqual(['new LruCache(2)', 'Put(1, 10)', 'Get(1)', 'Get(2)'])
   })
 

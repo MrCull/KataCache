@@ -61,8 +61,8 @@ Adding or changing a language touches:
 - `packages/contracts/src/execution.ts`: `ExecLanguage`, and `STAGED_LANGUAGES` if its worker reports load stages
 - `apps/runner/src/main.ts`: its entry in `RUNTIMES`, and a `*-worker.ts`
 - `apps/web/src/workspace/useRun.ts`: how its program is prepared
-- `apps/web/src/content/languages.ts`: its name and its place in `LANGUAGE_ORDER`
-- A few `language === '…'` checks in the workspace components (being folded into one table)
+- `apps/web/src/content/languages.ts`: its name, its place in `LANGUAGE_ORDER`, its `LANGUAGE_TRAITS` (file extension, indent, what the phone editor lacks), and how it spells names (`nameIn`, `callIn`, `constructorIn`)
+- C#-only features that check `language === 'csharp'` directly: usings and banned namespaces, live analysis in the editor, and its load stages in the results panel
 - `packages/content`: how the checker runs its reference solution
 
 ## Tests
