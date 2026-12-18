@@ -25,17 +25,17 @@ const VIEWS = [
   { value: 'list', label: 'List view', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' },
   { value: 'cards', label: 'Card view', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z' },
 ] as const
-const DIFFICULTY_LABELS: Record<Difficulty, [one: string, group: string]> = {
-  'warm-up': ['Warm-up', 'Warm-ups'],
-  basics: ['Basics', 'Basics'],
-  easy: ['Easy', 'Easy'],
-  medium: ['Medium', 'Medium'],
-  hard: ['Hard', 'Hard'],
-  boss: ['Boss', 'Boss'],
+const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  'warm-up': 'Warm-up',
+  basics: 'Basics',
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+  boss: 'Boss',
 }
 /** How many of the four bars light up; Warm-up and Boss show a glyph instead. */
 const LEVEL_BARS: Partial<Record<Difficulty, number>> = { basics: 1, easy: 2, medium: 3, hard: 4 }
-const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d][0] }))]
+const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }))]
 
 const entries = shallowRef<IndexEntry[]>([])
 const paths = shallowRef<GuidedPath[]>([])
@@ -295,7 +295,7 @@ onMounted(async () => {
                 />
               </svg>
             </span>
-            {{ DIFFICULTY_LABELS[g.difficulty][1] }} <span class="n">{{ g.entries.length }}</span>
+            {{ DIFFICULTY_LABELS[g.difficulty] }} <span class="n">{{ g.entries.length }}</span>
           </h2>
           <ul class="list">
             <li v-for="e in g.entries" :key="e.id" :data-flip="e.id" class="item">
@@ -674,14 +674,14 @@ kbd {
   gap: 1px;
 }
 @media (min-width: 85rem) {
-  [data-layout='list'] .group:not([data-difficulty='warm-up']) .list {
+  [data-layout='list'] .group .list {
     border: none;
     background: none;
     box-shadow: none;
     gap: 0 1rem;
     overflow: visible;
   }
-  [data-layout='list'] .group:not([data-difficulty='warm-up']) .item {
+  [data-layout='list'] .group .item {
     overflow: clip;
     border: 1px solid var(--border);
     border-top: none;
@@ -703,6 +703,7 @@ kbd {
   [data-layout='list'] .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  [data-layout='list'] .item:only-child { grid-column: 1 / -1; }
   [data-layout='list'] .topics {
     max-width: 9rem;
     justify-content: flex-end;
@@ -716,9 +717,7 @@ kbd {
     max-width: 7.5rem;
   }
 }
-/* Give each of the three starting exercises a distinct target, even in list view. */
-[data-layout='cards'] .list,
-[data-layout='list'] [data-difficulty='warm-up'] .list {
+[data-layout='cards'] .list {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
   gap: 1rem;
   border: 0;
@@ -726,44 +725,27 @@ kbd {
   background: transparent;
   overflow: visible;
 }
-[data-layout='list'] [data-difficulty='warm-up'] .list {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-[data-layout='list'] [data-difficulty='warm-up'] .row {
-  grid-template-rows: 1fr auto;
-}
-[data-layout='cards'] .row,
-[data-difficulty='warm-up'] .row {
+[data-layout='cards'] .row {
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'i t a' 'p p s';
   gap: 0.9rem;
   align-items: start;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   padding: 1.2rem;
-}
-[data-layout='cards'] .row {
   grid-template-areas: 'i s a' 't t t' 'p p p';
   grid-template-rows: auto 1fr auto;
 }
 [data-layout='cards'] .state {
   justify-self: end;
 }
-[data-layout='cards'] .open,
-[data-difficulty='warm-up'] .open {
+[data-layout='cards'] .open {
   margin-top: 0.24rem;
-}
-[data-difficulty='warm-up'] .topics {
-  padding-left: 3.7rem;
-  max-width: none;
-  justify-content: start;
 }
 [data-layout='cards'] .topics {
   padding-left: 0;
 }
-[data-layout='cards'] .row:hover,
-[data-difficulty='warm-up'] .row:hover {
+[data-layout='cards'] .row:hover {
   border-color: var(--accent-bright);
   box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-bright);
   background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--surface);
@@ -805,18 +787,6 @@ kbd {
   }
   .search kbd {
     display: none;
-  }
-  [data-layout='list'] [data-difficulty='warm-up'] .list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.6rem;
-  }
-  [data-layout='list'] [data-difficulty='warm-up'] .row {
-    grid-template-areas: 'i t p s a';
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-    align-items: center;
-  }
-  [data-layout='list'] [data-difficulty='warm-up'] .topics {
-    padding-left: 0;
   }
 }
 @media (55rem < width <= 74.375rem) {

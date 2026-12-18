@@ -1,0 +1,182 @@
+[
+  {
+    "id": "two-pools",
+    "group": "example",
+    "args": [
+      [
+        4,
+        1,
+        3,
+        0,
+        2
+      ]
+    ],
+    "expected": 4
+  },
+  {
+    "id": "open-end",
+    "group": "example",
+    "args": [
+      [
+        1,
+        2,
+        3,
+        1
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "empty",
+    "group": "submit",
+    "args": [
+      []
+    ],
+    "expected": 0
+  },
+  {
+    "id": "one-bar",
+    "group": "submit",
+    "args": [
+      [
+        6
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "two-bars",
+    "group": "submit",
+    "args": [
+      [
+        2,
+        6
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "plateau",
+    "group": "submit",
+    "args": [
+      [
+        4,
+        4,
+        4
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "deep-centre",
+    "group": "submit",
+    "args": [
+      [
+        8,
+        0,
+        8
+      ]
+    ],
+    "expected": 8
+  },
+  {
+    "id": "equal-peaks",
+    "group": "submit",
+    "args": [
+      [
+        3,
+        0,
+        3,
+        0,
+        3
+      ]
+    ],
+    "expected": 6
+  },
+  {
+    "id": "low-left",
+    "group": "submit",
+    "args": [
+      [
+        2,
+        0,
+        1,
+        7
+      ]
+    ],
+    "expected": 3
+  },
+  {
+    "id": "low-right",
+    "group": "submit",
+    "args": [
+      [
+        7,
+        1,
+        0,
+        2
+      ]
+    ],
+    "expected": 3
+  },
+  {
+    "id": "steps-down",
+    "group": "submit",
+    "args": [
+      [
+        5,
+        4,
+        2,
+        1,
+        0
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "nested-ridges",
+    "group": "submit",
+    "args": [
+      [
+        0,
+        6,
+        2,
+        4,
+        1,
+        3,
+        5,
+        0
+      ]
+    ],
+    "expected": 10
+  },
+  {
+    "id": "wide-pool",
+    "group": "submit",
+    "args": [
+      [
+        9,
+        0,
+        0,
+        0,
+        0,
+        9
+      ]
+    ],
+    "expected": 36
+  },
+  {
+    "id": "high-walls",
+    "group": "submit",
+    "args": [
+      [
+        100000,
+        1,
+        99999,
+        2,
+        100000
+      ]
+    ],
+    "expected": 199998
+  }
+]

@@ -8,7 +8,7 @@
   "aliases": [
     "two sum"
   ],
-  "difficulty": "basics",
+  "difficulty": "easy",
   "topics": [
     "arrays",
     "hashing"
