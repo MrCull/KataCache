@@ -35,8 +35,11 @@ describe('runCase', () => {
     expect(run('while (true) {}\nexport function solve() {}', [], 200).outcome).toBe('timeout')
   })
 
-  it('reports memory exhaustion separately', () => {
-    const out = run('export function solve() { const a = []; while (true) a.push(new Array(1e5).fill(1)) }', [], 5000, {
+  // A generous deadline: memory runs out in well under a second, but a loaded
+  // full run once took 7.6s and reported 'timeout'. The run still ends as soon
+  // as memory does.
+  it('reports memory exhaustion separately', { timeout: 30_000 }, () => {
+    const out = run('export function solve() { const a = []; while (true) a.push(new Array(1e5).fill(1)) }', [], 30_000, {
       memoryBytes: 16 * 1024 * 1024,
     })
     expect(out.outcome).toBe('memory')
