@@ -3,7 +3,7 @@ import type { IndexEntry } from './catalogue.ts'
 import type { Progress } from '../storage/db.ts'
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  'warm-up': 'Warm-up',
+  tutorial: 'Tutorial',
   basics: 'Basics',
   easy: 'Easy',
   medium: 'Medium',

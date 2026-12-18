@@ -4,13 +4,13 @@
   "revision": 1,
   "track": "query-labs",
   "title": "List every customer",
-  "summary": "A first SQL warm-up: select two columns from one table, in ID order.",
+  "summary": "The SQL tutorial challenge: select two columns from one table, in ID order.",
   "aliases": [
     "select from"
   ],
-  "difficulty": "warm-up",
+  "difficulty": "tutorial",
   "topics": [
-    "warm-up"
+    "tutorial"
   ],
   "icon": "users",
   "languages": [

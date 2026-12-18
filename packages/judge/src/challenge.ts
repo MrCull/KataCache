@@ -8,7 +8,7 @@ export const LANGUAGES = ['csharp', 'java', 'javascript', 'python', 'sql', 'type
 /** The languages a query lab may offer: EF Core in C#, or plain SQL. */
 export const QUERY_LANGUAGES: readonly Language[] = ['csharp', 'sql']
 export type Language = (typeof LANGUAGES)[number]
-export const DIFFICULTIES = ['warm-up', 'basics', 'easy', 'medium', 'hard', 'boss'] as const
+export const DIFFICULTIES = ['tutorial', 'basics', 'easy', 'medium', 'hard', 'boss'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
 export const TRACKS = ['algorithms', 'query-labs'] as const
 export type Track = (typeof TRACKS)[number]

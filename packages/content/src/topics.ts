@@ -7,7 +7,7 @@
 export type TopicStyle = { hue: number; icon: string }
 
 export const TOPIC_STYLES: Record<string, TopicStyle> = {
-  'warm-up': { hue: 42, icon: 'sparkles' },
+  tutorial: { hue: 42, icon: 'sparkles' },
   arithmetic: { hue: 42, icon: 'calculator' },
   arrays: { hue: 255, icon: 'brackets' },
   strings: { hue: 22, icon: 'type' },

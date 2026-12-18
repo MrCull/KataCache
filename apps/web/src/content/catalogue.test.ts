@@ -18,17 +18,17 @@ const entry = (id: string, languages: IndexEntry['languages']): IndexEntry => ({
   pack: `${id}.json`,
 })
 
-it('keeps one warm-up, the tutorial\'s first challenge, and a Boss for every catalogue language', async () => {
+it('keeps one tutorial challenge and a Boss for every catalogue language', async () => {
   const { challenges } = await loadAll(resolve(import.meta.dirname, '../../../../challenges'))
   const entries = challenges.map(c => c.meta)
   for (const language of new Set(entries.flatMap(e => e.languages))) {
-    expect(entries.filter(e => e.difficulty === 'warm-up' && e.languages.includes(language)).map(e => e.id)).toEqual([lessons[language].id])
+    expect(entries.filter(e => e.difficulty === 'tutorial' && e.languages.includes(language)).map(e => e.id)).toEqual([lessons[language].id])
     expect(entries.some(e => e.difficulty === 'boss' && e.languages.includes(language))).toBe(true)
   }
 })
 
 describe('suggestions', () => {
-  const warm = { ...entry('b', ['javascript']), difficulty: 'warm-up' as const }
+  const warm = { ...entry('b', ['javascript']), difficulty: 'tutorial' as const }
   const other = { ...warm, id: 'a', difficulty: 'basics' as const }
   const easy = entry('easy', ['javascript'])
   const entries = [warm, other, entry('cs', ['csharp']), easy]

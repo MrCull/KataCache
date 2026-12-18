@@ -8,3 +8,5 @@ The owner asked for every language's tutorial to start with the warm-up, Add up 
 - This isn't a guided path: the owner still doesn't want a SQL path ([No SQL guided path](2026-12-18-sql-wording-no-sql-path.md)).
 
 Amends [First challenge](2026-12-17-first-challenge.md) and [Difficulty ladder](2026-12-18-difficulty-ladder.md).
+
+Amended on 18 December 2026 by [Tutorial level](2026-12-18-tutorial-level.md).
