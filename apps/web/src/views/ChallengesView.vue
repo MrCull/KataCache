@@ -322,27 +322,30 @@ onMounted(async () => {
               </span>
               {{ DIFFICULTY_LABELS[g.difficulty] }} <span class="n">{{ g.entries.length }}</span>
             </h2>
-            <LevelMeter
-              v-if="g.level.total"
-              class="level-progress"
-              :solved="g.level.solved"
-              :total="g.level.total"
-              :label="`${g.level.solved} of ${g.level.total} ${DIFFICULTY_LABELS[g.difficulty]} challenges solved in ${LANGUAGE_NAMES[practising]}`"
-              :data-testid="`level-progress-${g.difficulty}`"
-            />
-            <button
-              v-if="g.done"
-              type="button"
-              class="level-toggle"
-              :aria-expanded="!g.folded"
-              :aria-controls="`list-${g.difficulty}`"
-              :aria-label="`${g.folded ? 'Show' : 'Hide'} ${DIFFICULTY_LABELS[g.difficulty]}`"
-              :data-testid="`level-toggle-${g.difficulty}`"
-              @click="toggleLevel(g.difficulty)"
-            >
-              {{ g.folded ? 'Show' : 'Hide' }}
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-            </button>
+            <!-- Kept together, so Show doesn't wrap away from the count it belongs to. -->
+            <span class="level-side">
+              <LevelMeter
+                v-if="g.level.total"
+                class="level-progress"
+                :solved="g.level.solved"
+                :total="g.level.total"
+                :label="`${g.level.solved} of ${g.level.total} ${DIFFICULTY_LABELS[g.difficulty]} challenges solved in ${LANGUAGE_NAMES[practising]}`"
+                :data-testid="`level-progress-${g.difficulty}`"
+              />
+              <button
+                v-if="g.done"
+                type="button"
+                class="level-toggle"
+                :aria-expanded="!g.folded"
+                :aria-controls="`list-${g.difficulty}`"
+                :aria-label="`${g.folded ? 'Show' : 'Hide'} ${DIFFICULTY_LABELS[g.difficulty]}`"
+                :data-testid="`level-toggle-${g.difficulty}`"
+                @click="toggleLevel(g.difficulty)"
+              >
+                {{ g.folded ? 'Show' : 'Hide' }}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </span>
           </div>
           <ul v-show="!g.folded" :id="`list-${g.difficulty}`" class="list">
             <li v-for="e in g.entries" :key="e.id" :data-flip="e.id" class="item">
@@ -405,9 +408,11 @@ onMounted(async () => {
 [data-theme='dark'] .head :is(h2, p) {
   color: #c3e3db;
 }
-.langbar { max-width: min(100%, 37rem); }
-@media (55rem < width < 82rem) {
-  .langbar { max-width: 21rem; }
+/* Six languages in two rows of three, each column as wide as its widest name, so the rows line up. */
+.langbar {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
 }
 .langbar :deep(button) {
   height: 2.8rem;
@@ -563,12 +568,15 @@ kbd {
 }
 .group-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem 1.1rem;
   margin: 0 0 0.85rem;
 }
-.level-progress {
-  margin-left: auto;
+.level-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 .level-toggle {
   display: inline-flex;
@@ -920,10 +928,10 @@ kbd {
 }
 @media (max-width: 44rem) {
   .langbar {
+    grid-template-columns: repeat(3, 1fr);
     gap: 0.3rem;
   }
   .langbar :deep(button) {
-    flex: auto;
     justify-content: center;
     height: 2.5rem;
     padding: 0 0.35rem;
@@ -979,7 +987,9 @@ kbd {
   }
 }
 @media (max-width: 34rem) {
-  .langbar :deep(button) { flex: 1 0 29%; }
+  .level-side :deep(.bar) {
+    display: none;
+  }
   .langbar :deep(.language-badge) {
     display: none;
   }
