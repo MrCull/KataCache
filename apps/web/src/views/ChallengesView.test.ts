@@ -8,7 +8,7 @@ import { catalogueLink } from '../shell/catalogueLink.ts'
 import type { GuidedPath } from '../content/paths.ts'
 
 const challenges = [
-  entry('add-up', 'Add up', { difficulty: 'warm-up' }),
+  entry('add-up', 'Add up', { difficulty: 'tutorial' }),
   entry('pair-sum', 'Pair sum', { aliases: ['two sum'], difficulty: 'basics' }),
   entry('edit-distance', 'Edit distance', { difficulty: 'medium' }),
   entry('top-spenders', 'Top spenders', { difficulty: 'boss', languages: ['csharp'], track: 'query-labs' }),
@@ -55,7 +55,7 @@ describe('catalogue', () => {
 
   it('groups challenges by difficulty, said once on the group', async () => {
     const { wrapper } = await mountCatalogue('/challenges?all=1')
-    expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Warm-up 1', 'Basics 1', 'Medium 1', 'Boss 1'])
+    expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Tutorial 1', 'Basics 1', 'Medium 1', 'Boss 1'])
     expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
     expect(wrapper.get('[data-testid=challenge-edit-distance]').text()).not.toContain('Medium')
   })

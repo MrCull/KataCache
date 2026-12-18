@@ -6,12 +6,13 @@ import type { Language } from '@practice/judge'
 import { lessons, startLesson } from '../workspace/introduction.ts'
 import LanguageBadge from './LanguageBadge.vue'
 
-const props = defineProps<{ replay?: boolean }>()
+/** `language` skips the language step: the learner picked the tutorial challenge from the catalogue. */
+const props = defineProps<{ replay?: boolean, language?: Language | undefined }>()
 const emit = defineEmits<{ dismiss: []; choose: [Language] }>()
 const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 const title = ref<HTMLElement>()
-const selected = ref<Language>()
+const selected = ref<Language | undefined>(props.language)
 const answer = ref<0 | 1>()
 let departure: number | undefined
 onBeforeUnmount(() => clearTimeout(departure))
@@ -53,8 +54,8 @@ function openChallenge(language: Language, choice?: 0 | 1) {
       <template v-if="!selected">
         <p>Which path will you walk?</p>
         <div class="langs">
-          <button v-for="language in LANGUAGE_ORDER" :key="language" @click="choose(language)">
-            <LanguageBadge :language="language" />{{ LANGUAGE_NAMES[language] }}
+          <button v-for="l in LANGUAGE_ORDER" :key="l" @click="choose(l)">
+            <LanguageBadge :language="l" />{{ LANGUAGE_NAMES[l] }}
           </button>
         </div>
       </template>

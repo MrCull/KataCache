@@ -24,9 +24,9 @@ Starter code for every language comes from the signature in `challenge.json`, so
 
 Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https://lucide.dev/icons) name, such as `"coins"`. The checker rejects names Lucide doesn't have. Without one, the challenge gets its main topic's icon. Its colour always comes from its first topic, set once per topic in `packages/content/src/topics.ts`, so add a new topic there.
 
-Difficulty runs `warm-up`, `basics`, `easy`, `medium`, `hard`, `boss`, judged by the insight needed more than the code's length:
+Difficulty runs `tutorial`, `basics`, `easy`, `medium`, `hard`, `boss`, judged by the insight needed more than the code's length:
 
-- `warm-up`: reserved for the tutorial's first challenge, one per language: Add up two numbers, and List every customer for SQL (see `apps/web/src/workspace/introduction.ts`).
+- `tutorial`: reserved for the tutorial's challenge, one per language: Add up two numbers, and List every customer for SQL (see `apps/web/src/workspace/introduction.ts`).
 - `basics`: one well-known idea with nothing tricky, such as a hash set or a single pass.
 - `easy`: one standard technique or structure, applied directly.
 - `medium`: a technique you have to recognise, or several combined.

@@ -30,7 +30,7 @@ const command = positionals[0]
 if (command === 'new') {
   const id = positionals[1]
   if (!id || !values.title || !values.signature) {
-    console.error('Usage: npm run challenge:new -- <id> --title "Title" --signature "name(param: type): type" [--difficulty warm-up|basics|easy|medium|hard|boss]')
+    console.error('Usage: npm run challenge:new -- <id> --title "Title" --signature "name(param: type): type" [--difficulty tutorial|basics|easy|medium|hard|boss]')
     process.exit(2)
   }
   try {

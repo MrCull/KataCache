@@ -6,8 +6,8 @@ describe('topic tags', () => {
     expect(['ef-core', 'linq', 'top-n-per-group'].map(topicLabel)).toEqual(['EF Core', 'LINQ', 'top n per group'])
   })
 
-  it('hides the C# tags from a SQL learner, and warm-up from everyone', () => {
-    const topics = ['warm-up', 'ef-core', 'linq', 'grouping']
+  it('hides the C# tags from a SQL learner, and the tutorial tag from everyone', () => {
+    const topics = ['tutorial', 'ef-core', 'linq', 'grouping']
     expect(shownTopics(topics, 'sql')).toEqual(['grouping'])
     expect(shownTopics(topics, 'csharp')).toEqual(['ef-core', 'linq', 'grouping'])
   })

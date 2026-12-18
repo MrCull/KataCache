@@ -10,7 +10,7 @@ export function topicLabel(topic: string): string {
   return topic.replaceAll('-', ' ')
 }
 
-/** The tags to show a learner working in this language, in order, without warm-up. */
+/** The tags to show a learner working in this language, in order, without the tutorial tag. */
 export function shownTopics(topics: readonly string[], language: Language): string[] {
-  return topics.filter((t) => t !== 'warm-up' && !(language === 'sql' && CSHARP_ONLY.has(t)))
+  return topics.filter((t) => t !== 'tutorial' && !(language === 'sql' && CSHARP_ONLY.has(t)))
 }

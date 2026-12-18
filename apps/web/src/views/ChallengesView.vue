@@ -8,7 +8,7 @@ import { shownTopics, topicLabel } from '../content/topics.ts'
 import { bestLabel, bestTitle, yourWork, type BestRun, type WorkItem } from '../workspace/yourWork.ts'
 import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
 import IntroductionDialog from '../components/IntroductionDialog.vue'
-import { introIds } from '../workspace/introduction.ts'
+import { introIds, lessons } from '../workspace/introduction.ts'
 import HelpTags from '../components/HelpTags.vue'
 import { shortcut } from '../shell/platform.ts'
 import { rememberCatalogue, savedScroll } from '../shell/catalogueLink.ts'
@@ -27,14 +27,14 @@ const VIEWS = [
   { value: 'cards', label: 'Card view', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z' },
 ] as const
 const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  'warm-up': 'Warm-up',
+  tutorial: 'Tutorial',
   basics: 'Basics',
   easy: 'Easy',
   medium: 'Medium',
   hard: 'Hard',
   boss: 'Boss',
 }
-/** How many of the four bars light up; Warm-up and Boss show a glyph instead. */
+/** How many of the four bars light up; Tutorial and Boss show a glyph instead. */
 const LEVEL_BARS: Partial<Record<Difficulty, number>> = { basics: 1, easy: 2, medium: 3, hard: 4 }
 const DIFFICULTY_OPTIONS = [{ value: '', label: 'All' }, ...DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }))]
 
@@ -60,6 +60,15 @@ async function dismiss() {
   introduction.value = false
 }
 const firstVisit = ref(true)
+/** The tutorial challenge, opened from the catalogue: run the same A/B choice and guided run as the welcome. */
+const tutorial = ref<{ language: Language, replay: boolean }>()
+function openTutorial(event: MouseEvent, e: IndexEntry) {
+  const language = linkLanguage(e)
+  if (lessons[language].id !== e.id || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  // Practice only when they already have work here, so the lesson's code never replaces their draft or best.
+  tutorial.value = { language, replay: work.value.has(`${e.id}/${language}`) }
+}
 const groupsEl = ref<HTMLElement>()
 
 // Search and difficulty live in the URL so Back and shared links restore them.
@@ -208,6 +217,7 @@ onMounted(async () => {
 <template>
   <div class="catalogue-page" :data-layout="view">
     <IntroductionDialog v-if="introduction" @dismiss="dismiss" @choose="choose" />
+    <IntroductionDialog v-else-if="tutorial" :language="tutorial.language" :replay="tutorial.replay" @dismiss="tutorial = undefined" />
     <header class="head ridge" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
       <h2 v-if="firstVisit">Which language do you want to practise?</h2>
@@ -281,7 +291,7 @@ onMounted(async () => {
           <h2 :id="`group-${g.difficulty}`">
             <!-- The group says the difficulty once, so its rows don't repeat it. -->
             <span class="level" :data-d="g.difficulty" aria-hidden="true">
-              <svg v-if="g.difficulty === 'warm-up'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
+              <svg v-if="g.difficulty === 'tutorial'" class="glyph" viewBox="0 0 24 24"><path d="M13 2c1 5-4 6-3 10 2 1 4-1 5-3 7 6 3 13-3 13S2 16 7 9c0 2 1 3 1 3-1-4 2-6 5-10Z" /></svg>
               <svg v-else-if="g.difficulty === 'boss'" class="glyph" viewBox="0 0 24 24"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" /></svg>
               <svg v-else viewBox="0 0 19 12">
                 <rect
@@ -303,7 +313,7 @@ onMounted(async () => {
               <div class="row" :data-testid="`challenge-${e.id}`">
                 <ChallengeIcon :icon="e.icon" :topic="e.topics[0]" />
                 <span class="txt">
-                  <RouterLink :to="`/solve/${e.id}/${linkLanguage(e)}`" class="name">{{ e.title }}</RouterLink>
+                  <RouterLink :to="`/solve/${e.id}/${linkLanguage(e)}`" class="name" @click.capture="openTutorial($event, e)">{{ e.title }}</RouterLink>
                   <span class="desc">{{ e.summary }}</span>
                   <HelpTags :hint-used="helpUsed(e)?.hintUsed" :solution-revealed="helpUsed(e)?.solutionRevealed" class="row-tags" />
                 </span>
@@ -539,7 +549,7 @@ kbd {
 .level svg {
   width: 1.2rem;
 }
-.level[data-d='warm-up'] {
+.level[data-d='tutorial'] {
   color: #db701f;
 }
 .level[data-d='boss'] {

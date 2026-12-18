@@ -1,6 +1,6 @@
 # List every customer
 
-A first warm-up to learn how the site works. Write one SQL `SELECT` that returns every row of the `Customers` table, as its `Id` and `Name`, in that order, sorted by `Id` from lowest to highest.
+The tutorial challenge, to learn how the site works. Write one SQL `SELECT` that returns every row of the `Customers` table, as its `Id` and `Name`, in that order, sorted by `Id` from lowest to highest.
 
 - In the small store, the customers are Zoe (1), Ada (2) and Cal (3), so the result is `(1, Zoe)`, `(2, Ada)`, `(3, Cal)`.
 - With no customers, the result is no rows.

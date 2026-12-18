@@ -4,11 +4,11 @@
   "revision": 1,
   "track": "algorithms",
   "title": "Add up two numbers",
-  "summary": "A first warm-up: return the sum of two whole numbers.",
+  "summary": "The tutorial challenge: return the sum of two whole numbers.",
   "aliases": [],
-  "difficulty": "warm-up",
+  "difficulty": "tutorial",
   "topics": [
-    "warm-up",
+    "tutorial",
     "arithmetic"
   ],
   "icon": "plus",

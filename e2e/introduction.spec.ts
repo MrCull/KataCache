@@ -96,3 +96,17 @@ test.describe('touch introduction', () => {
     await expect(page.getByTestId('last-run')).toContainText('10/10')
   })
 })
+
+test('the tutorial challenge, opened from the catalogue, asks the same question and runs the answer', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.goto('/challenges')
+  await page.getByRole('button', { name: 'I know the way.' }).click()
+  await expect(page.getByRole('heading', { name: /^Tutorial/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Add up two numbers' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Tutorial · Step 2 of 3')
+  await expect(page).toHaveURL(/\/challenges$/)
+  await dialog.getByRole('button', { name: /a \+ b/ }).click()
+  await expect(page.getByText('Watch how to run tests')).toBeInViewport({ timeout: 30000 })
+  await expect(dialog).toContainText('Challenge solved!', { timeout: 60000 })
+})

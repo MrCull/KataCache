@@ -1,6 +1,6 @@
 # Add up two numbers
 
-A first warm-up to learn how the site works. Return a + b.
+The tutorial challenge, to learn how the site works. Return a + b.
 
 - 3 and 4 return 7.
 - 12 and −5 return 7.
