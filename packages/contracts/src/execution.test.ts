@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isJsonData, parseExecuteOrCancel, parseExecutionEvent, parseWarm } from './execution.ts'
+import { exceedsValueLimit, isJsonData, parseExecuteOrCancel, parseExecutionEvent, parseWarm } from './execution.ts'
 
 const request = {
   kind: 'execute',
@@ -190,5 +190,14 @@ describe('isJsonData', () => {
     let deep: unknown = 1
     for (let i = 0; i < 40; i++) deep = [deep]
     expect(isJsonData(deep)).toBe(false)
+  })
+})
+
+describe('exceedsValueLimit', () => {
+  it('allows a value up to 1 MiB of JSON and refuses a bigger one', () => {
+    const quotes = 2
+    expect(exceedsValueLimit('a'.repeat(1024 * 1024 - quotes))).toBe(false)
+    expect(exceedsValueLimit('a'.repeat(1024 * 1024 - quotes + 1))).toBe(true)
+    expect(exceedsValueLimit(undefined)).toBe(false)
   })
 })

@@ -1,6 +1,7 @@
 # Agent notes
 
 - **What we're building:** `docs/brief/` (the owner's spec; start at `OUTCOMES.md`). **`docs/decisions/` overrides it**: read it before changing scope, hosting, security headers or language order.
+- **Finding your way around:** `docs/architecture.md` (what lives where, and one run end to end). Keep it true when you move things.
 - **Work spanning several PRs:** keep `docs/handover.md` (what's done, what's next) up to date with each push, and delete it with the last PR. If it exists, read it first.
 - **Adding or editing a challenge:** `docs/authoring.md`.
 - **Reviewing a PR:** `CODING_STANDARDS.md` (judgement calls the checks can't make).
