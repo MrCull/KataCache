@@ -88,7 +88,8 @@ function openChallenge(language: Language, choice?: 0 | 1) {
 h2 { font: normal clamp(26px, 7vw, 38px)/1.14 Georgia, serif; letter-spacing: -.03em; margin: 6px 0 9px; outline: none; }
 p { color: var(--muted); margin: 0 0 22px; }
 button { background: none; color: var(--accent); font-weight: 600; border: none; padding: 6px 0; }
-.langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(42%, 112px), 1fr)); gap: 8px; }
+/* Six languages: three across (3 + 3), or two across (2 + 2 + 2) when three won't fit. */
+.langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(30%, 92px), 1fr)); gap: 8px; }
 .langs button, .pick {
   display: flex; align-items: center; gap: 10px; padding: 16px 2px;
   border: 1px solid var(--border-strong); border-radius: 12px;
