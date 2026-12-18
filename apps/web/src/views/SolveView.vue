@@ -24,6 +24,7 @@ import { useRun } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../content/languages.ts'
+import { shownTopics, topicLabel } from '../content/topics.ts'
 import { refreshResume, rememberOpened } from '../shell/lastOpened.ts'
 import { bestLabel, bestTitle, scoredBest } from '../workspace/yourWork.ts'
 import { catalogueLink } from '../shell/catalogueLink.ts'
@@ -373,8 +374,8 @@ function switchLanguage(next: Language) {
         <h1>{{ load.pack.meta.title }}</h1>
         <span class="meta">
           <span class="difficulty" :data-level="load.entry.difficulty">{{ load.pack.meta.difficulty.replace('-', ' ') }}</span>
-          <span v-for="topic in load.entry.topics.filter((t) => t !== 'warm-up').slice(0, 2)" :key="topic" class="topic">
-            {{ topic === 'ef-core' ? 'EF Core' : topic.replaceAll('-', ' ') }}
+          <span v-for="topic in shownTopics(load.entry.topics, language).slice(0, 2)" :key="topic" class="topic">
+            {{ topicLabel(topic) }}
           </span>
           <span v-if="best !== null" class="best" :class="{ partial: best < 100 }" :title="bestTitle(best)" data-testid="best-score">{{ bestLabel(best) }}</span>
           <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">

@@ -9,3 +9,5 @@
 - **Left for later:** a "try my own input" panel and a "redo later" queue (both logged as issues), more paths, and accounts, leaderboards and AI hints, which we're not doing.
 
 Amended on 16 December 2026 by [Browsing and solving challenges](2026-12-16-practice-workspace.md).
+
+Amended on 18 December 2026 by [No SQL guided path](2026-12-18-sql-wording-no-sql-path.md).

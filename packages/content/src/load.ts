@@ -61,6 +61,14 @@ const CHECK_LANGUAGES = { js: 'javascript', cs: 'csharp', sql: 'sql' } as const 
 
 const RAW_HTML = /<\/?[a-z][a-z0-9-]*(\s[^>]*)?>/i
 
+/** C# and EF Core words a SQL learner should never be shown. */
+const CSHARP_WORDING = /\b(EF Core|EF|Entity Framework|LINQ|DbSet|DbContext|IQueryable|Skip and Take)\b/
+
+/** The first C# or EF Core term in text a SQL learner reads, or null. */
+export function csharpWording(text: string): string | null {
+  return CSHARP_WORDING.exec(text)?.[1] ?? null
+}
+
 /** Recursively finds every folder that contains a challenge.json. */
 export async function findChallengeDirs(root: string): Promise<string[]> {
   const found: string[] = []
@@ -129,6 +137,16 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
     if (text === null || !text.trim()) add(file, [{ path: '$', message: 'is required and must not be empty' }])
     else if (RAW_HTML.test(text)) add(file, [{ path: '$', message: 'must not contain raw HTML' }])
     else markdown[file] = text
+  }
+
+  // The summary shows in every language, and the SQL files only in SQL, so neither may talk about EF Core.
+  if (meta.languages.includes('sql')) {
+    const sqlTexts: [string, string, string][] = [['challenge.json', '$.summary', meta.summary]]
+    for (const f of TEXT_FILES) if (markdown[`${f}.sql.md`]) sqlTexts.push([`${f}.sql.md`, '$', markdown[`${f}.sql.md`]!])
+    for (const [file, path, text] of sqlTexts) {
+      const term = csharpWording(text)
+      if (term) add(file, [{ path, message: `mentions "${term}", but SQL learners read it` }])
+    }
   }
 
   const references: LoadedChallenge['references'] = {}
