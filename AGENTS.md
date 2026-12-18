@@ -33,4 +33,4 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 ### Domain docs
 
-Single-context: one root `CONTEXT.md`, with `docs/decisions/` as the decision record. See `docs/agents/domain.md`.
+Single-context: one root `GLOSSARY.md` (the glossary, created lazily), with `docs/decisions/` as the decision record. See `docs/agents/domain.md`.
