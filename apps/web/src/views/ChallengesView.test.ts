@@ -162,8 +162,8 @@ describe('catalogue', () => {
     await setSetting('preferredLanguage', 'javascript')
     const { wrapper } = await mountCatalogue('/challenges?all=1')
     expect(wrapper.get('[data-testid=status-pair-sum]').text()).toBe('Solved')
-    expect(wrapper.get('[data-testid=status-edit-distance]').text()).toBe('40% passed')
-    expect(wrapper.get('[data-testid=status-edit-distance]').attributes('title')).toBe('Your best run passed 40% of the tests')
+    expect(wrapper.get('[data-testid=status-edit-distance]').text()).toBe('3 of 5 tests failing')
+    expect(wrapper.get('[data-testid=status-edit-distance]').attributes('title')).toBe('Your best run passed 2 of 5 tests')
     expect(wrapper.get('[data-testid=status-add-up]').text()).toBe('Not started')
     // Out of the challenges that offer JavaScript: a C#-only solve shows on its row but doesn't count.
     expect(wrapper.get('[data-testid=status-top-spenders]').text()).toBe('Solved')

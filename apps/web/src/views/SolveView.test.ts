@@ -158,7 +158,7 @@ describe('solve page', () => {
 
     const w = await solve('pair-sum', 'javascript')
     await vi.waitFor(() => expect(w.find('[data-testid=last-run]').exists()).toBe(true))
-    expect(w.get('[data-testid=last-run-summary]').text()).toBe('✓ Solved · Last run 2/2')
+    expect(w.get('[data-testid=last-run-summary]').text()).toBe('✓ Solved · Last run 2/2 passed')
     expect(w.find('[data-testid=last-run-changed]').exists()).toBe(false)
     expect(w.get('[data-testid=last-run]').text()).toContain('example-1')
     expect(w.find('[data-testid=compare-reference]').exists()).toBe(true)
@@ -181,5 +181,28 @@ describe('solve page', () => {
     expect(w.find('[data-testid=best-score]').exists()).toBe(false)
     expect(w.get('[data-testid=last-run-summary]').text()).toBe("Your last run didn't compile")
     expect(w.find('[data-testid=compare-reference]').exists()).toBe(false)
+  })
+
+  it('says how many tests the best run still fails, and adds it to the last run only when it beats it', async () => {
+    phone()
+    // After the compile-error test, which ran TypeScript too: a later scored run still sets the best.
+    const { recordSubmission } = await import('../storage/db.ts')
+    const run = (attemptId: string, passed: number, submittedUtc: string) => ({
+      attemptId, challengeId: 'pair-sum', revision: content[0]!.pack.meta.revision, language: 'typescript' as const, source: attemptId,
+      packHash: 'h', outcome: 'scored' as const, score: passed * 50, passed, total: 2, cases: [], submittedUtc, pinned: false,
+    })
+    await recordSubmission(run('half', 1, new Date(Date.now() + 1000).toISOString()))
+    let w = await solve('pair-sum', 'typescript')
+    await vi.waitFor(() => expect(w.find('[data-testid=last-run]').exists()).toBe(true))
+    expect(w.get('[data-testid=best-score]').text()).toBe('1 of 2 tests failing')
+    expect(w.get('[data-testid=best-score]').attributes('title')).toBe('Your best run passed 1 of 2 tests')
+    expect(w.get('[data-testid=last-run-summary]').text()).toBe('Last run 1/2 passed')
+    w.unmount()
+
+    await recordSubmission(run('worse', 0, new Date(Date.now() + 2000).toISOString()))
+    w = await solve('pair-sum', 'typescript')
+    await vi.waitFor(() => expect(w.find('[data-testid=last-run]').exists()).toBe(true))
+    expect(w.get('[data-testid=last-run-summary]').text()).toBe('Last run 0/2 passed · best run 1 of 2 tests failing')
+    w.unmount()
   })
 })

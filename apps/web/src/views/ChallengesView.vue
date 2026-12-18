@@ -5,7 +5,7 @@ import { DIFFICULTIES, LANGUAGES, type Difficulty, type Language } from '@practi
 import { loadIndex, search, type IndexEntry } from '../content/catalogue.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER, openingLanguage } from '../content/languages.ts'
 import { shownTopics, topicLabel } from '../content/topics.ts'
-import { bestLabel, bestTitle, yourWork, type WorkItem } from '../workspace/yourWork.ts'
+import { bestLabel, bestTitle, yourWork, type BestRun, type WorkItem } from '../workspace/yourWork.ts'
 import { allRecords, getSetting, setSetting, type Activity, type Progress } from '../storage/db.ts'
 import IntroductionDialog from '../components/IntroductionDialog.vue'
 import { introIds } from '../workspace/introduction.ts'
@@ -109,12 +109,12 @@ function linkLanguage(e: IndexEntry): Language {
   return openingLanguage(e.languages, practising.value)
 }
 
-type Status = { kind: 'solved' | 'tried' | 'new'; best: number | null }
+type Status = { kind: 'solved' | 'tried' | 'new'; best: number | null; bestRun: BestRun | null }
 /** Progress in the language this challenge opens in. */
 function status(e: IndexEntry): Status {
   const row = work.value.get(`${e.id}/${linkLanguage(e)}`)
-  if (!row) return { kind: 'new', best: null }
-  return { kind: row.best === 100 ? 'solved' : 'tried', best: row.best }
+  if (!row) return { kind: 'new', best: null, bestRun: null }
+  return { kind: row.best === 100 ? 'solved' : 'tried', best: row.best, bestRun: row.bestRun }
 }
 
 /** The help used on this challenge's latest solve in the language it opens in. */
@@ -311,11 +311,11 @@ onMounted(async () => {
                   <span v-if="!e.languages.includes(practising)" class="tag only">{{ e.languages.map((l) => LANGUAGE_NAMES[l]).join(', ') }} only</span>
                   <span v-for="t in shownTopics(e.topics, practising).slice(0, 2)" :key="t" class="tag">{{ topicLabel(t) }}</span>
                 </span>
-                <span class="state" :class="{ partial: status(e).best !== null }" :data-s="status(e).kind" :data-testid="`status-${e.id}`" :title="status(e).kind === 'tried' && status(e).best !== null ? bestTitle(status(e).best!) : undefined">
+                <span class="state" :class="{ partial: status(e).best !== null }" :data-s="status(e).kind" :data-testid="`status-${e.id}`" :title="status(e).kind === 'tried' && status(e).best !== null ? bestTitle(status(e).best!, status(e).bestRun) : undefined">
                   <template v-if="status(e).kind === 'solved'">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Solved
                   </template>
-                  <template v-else-if="status(e).kind === 'tried'">{{ status(e).best === null ? 'In progress' : bestLabel(status(e).best!) }}</template>
+                  <template v-else-if="status(e).kind === 'tried'">{{ status(e).best === null ? 'In progress' : bestLabel(status(e).best!, status(e).bestRun) }}</template>
                   <!-- Not started is the usual case: said to screen readers, quiet on screen, so Solved and Best stand out. -->
                   <span v-else class="visually-hidden">Not started</span>
                 </span>
@@ -868,9 +868,10 @@ kbd {
   .group {
     margin-top: 1.2rem;
   }
+  /* The status gets its own column under the title, so a long one ("4 of 5 tests failing") doesn't widen the chevron's and squeeze the title. */
   [data-layout='list'] .list .row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'i t a' 'i p s';
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'i t t a' 'i p s s';
     padding: 0.9rem;
     gap: 0.55rem 0.75rem;
     align-items: start;

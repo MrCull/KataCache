@@ -7,6 +7,7 @@ import { recordSubmission, type Attempt, type Completion, type Effort } from '..
 import { newRunId, runner, startRun, warmRuntime, type RunHandle } from '../runner/session.ts'
 import { UPGRADE_FOR_JAVA, supportsWasmGc } from '../runner/wasmGc.ts'
 import { track } from '../analytics.ts'
+import type { BestRun } from './yourWork.ts'
 
 export type RunState =
   | { kind: 'idle' }
@@ -73,8 +74,8 @@ export function useRun() {
     compile: Compiler
     /** Effort since the last record, saved with the attempt. */
     effort: Effort
-    /** `scoredRun`: the run reached the tests (it wasn't a compile error). */
-    onRecorded?: (best: number, scoredRun: boolean) => void
+    /** `scoredRun`: the run reached the tests (it wasn't a compile error). `newBest`: this run's counts, when it set or matched the best. */
+    onRecorded?: (best: number, scoredRun: boolean, newBest: BestRun | null) => void
     /** False for the untouched starter: show its results, but save no attempt and don't block running it again. */
     scored?: boolean
     /** Replay shows real results without recording attempts or changing progress. */
@@ -238,7 +239,7 @@ export function useRun() {
   }
 
   async function record(
-    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; effort: Effort; onRecorded?: (best: number, scoredRun: boolean) => void },
+    opts: { pack: ChallengePack; packHash: string; language: RunLanguage; source: string; effort: Effort; onRecorded?: (best: number, scoredRun: boolean, newBest: BestRun | null) => void },
     summary: Pick<Attempt, 'outcome' | 'score' | 'passed' | 'total' | 'cases'>,
   ): Promise<Recorded | undefined> {
     const attempt: Attempt = {
@@ -254,7 +255,9 @@ export function useRun() {
     }
     try {
       const { progress, completion } = await recordSubmission(attempt, opts.effort)
-      opts.onRecorded?.(progress.best, summary.outcome === 'scored')
+      // Matching the best counts too: after a compile error set best 0, a run scoring 0 is what the label describes.
+      const newBest = progress.best === attempt.score ? { passed: attempt.passed, total: attempt.total } : null
+      opts.onRecorded?.(progress.best, summary.outcome === 'scored', newBest)
       return { best: progress.best, completion }
     } catch {
       return undefined

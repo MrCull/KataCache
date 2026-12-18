@@ -4,7 +4,7 @@ import { snakeCase, scalingMessage, usingFix, type CaseVerdict, type ClassEntry,
 import { runStatus } from '../workspace/runStatus.ts'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
-import { bestLabel, bestTitle } from '../workspace/yourWork.ts'
+import { bestLabel, bestTitle, type BestRun } from '../workspace/yourWork.ts'
 import CallTable from './CallTable.vue'
 import DatasetTables from './query/DatasetTables.vue'
 import QueryCompare from './query/QueryCompare.vue'
@@ -36,7 +36,7 @@ const props = defineProps<{
    * compact summary (docs/decisions/2026-12-16-resume-state.md). `best` counts only
    * runs that reached the tests; `changed` is true when the code differs from that run's.
    */
-  lastRun?: { attempt: Attempt; best: number | null; changed: boolean } | null
+  lastRun?: { attempt: Attempt; best: number | null; bestRun: BestRun | null; changed: boolean } | null
 }>()
 const emit = defineEmits<{ reveal: [line: number, column: number]; addUsing: [namespace: string] }>()
 
@@ -145,8 +145,11 @@ async function viewSql(caseId: string) {
         <strong v-if="lastRun.best === 100" class="status-ok">✓ Solved</strong>
         <template v-if="lastRun.best === 100"> · </template>
         <template v-if="lastRun.attempt.outcome === 'compile-error'">Your last run didn't compile</template>
-        <template v-else>Last run {{ lastRun.attempt.passed }}/{{ lastRun.attempt.total }}</template>
-        <template v-if="lastRun.best !== null && lastRun.best !== 100"> · <span class="partial-score" :title="bestTitle(lastRun.best)">{{ bestLabel(lastRun.best) }}</span></template>
+        <template v-else>Last run {{ lastRun.attempt.passed }}/{{ lastRun.attempt.total }} passed</template>
+        <!-- The best only adds something when it beats the last run: otherwise it's the same numbers twice. -->
+        <template v-if="lastRun.best !== null && lastRun.best !== 100 && (lastRun.attempt.outcome === 'compile-error' || lastRun.best > lastRun.attempt.score)">
+          · <span class="partial-score" :title="bestTitle(lastRun.best, lastRun.bestRun)" data-testid="last-run-best">best run {{ bestLabel(lastRun.best, lastRun.bestRun) }}</span>
+        </template>
       </p>
       <p v-if="lastRun.changed" class="changed" data-testid="last-run-changed">Code changed since your last run.</p>
       <ol v-if="lastRun.attempt.cases.length" class="ticks" aria-label="Tests in your last run">
