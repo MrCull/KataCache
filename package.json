@@ -17,6 +17,7 @@
     "test": "vitest run",
     "serve:dist": "node scripts/serve-dist.mjs",
     "e2e": "playwright test",
+    "serve": "node scripts/serve.mjs",
     "content:build": "node packages/content/src/cli.ts build",
     "challenge:check": "node packages/content/src/cli.ts check",
     "lint": "eslint .",

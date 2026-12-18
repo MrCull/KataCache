@@ -53,6 +53,20 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'C#', 'Java']) {
   })
 }
 
+// The wrong choice must compile and fail the tests in every language, so "Look closer" teaches rather than shows a build error.
+for (const language of ['JavaScript', 'TypeScript', 'Python', 'C#', 'Java']) {
+  test('the wrong first answer fails the tests in ' + language, async ({ page }) => {
+    test.skip(language === 'C#' && !existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP)
+    test.setTimeout(90000)
+    await page.goto('/challenges')
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: language, exact: true }).click()
+    await dialog.getByRole('button', { name: /min/i }).click()
+    await expect(page.getByText('Look closer. Try again.')).toBeVisible({ timeout: 60000 })
+    await expect(page.getByTestId('run-summary')).toContainText(/Passed \d+ of 10 tests/)
+  })
+}
+
 test.describe('touch introduction', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
   test('correct a mistake and replay without changing the saved answer', async ({ page }) => {
