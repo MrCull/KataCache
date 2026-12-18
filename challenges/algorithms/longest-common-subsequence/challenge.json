@@ -10,7 +10,7 @@
     "common subsequence",
     "string similarity"
   ],
-  "difficulty": "medium",
+  "difficulty": "hard",
   "topics": [
     "strings",
     "dynamic-programming"

@@ -10,7 +10,7 @@
     "3sum",
     "triplets summing to zero"
   ],
-  "difficulty": "medium",
+  "difficulty": "hard",
   "topics": [
     "arrays",
     "two-pointers",

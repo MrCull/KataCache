@@ -9,7 +9,7 @@
     "kth largest element in a stream",
     "running kth largest"
   ],
-  "difficulty": "easy",
+  "difficulty": "medium",
   "topics": [
     "design",
     "heaps"

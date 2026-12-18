@@ -10,7 +10,7 @@
     "clockwise order",
     "matrix spiral"
   ],
-  "difficulty": "easy",
+  "difficulty": "medium",
   "topics": [
     "matrices",
     "simulation"

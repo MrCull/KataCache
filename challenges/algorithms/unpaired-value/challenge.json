@@ -10,7 +10,7 @@
     "lonely integer",
     "odd one out"
   ],
-  "difficulty": "basics",
+  "difficulty": "easy",
   "topics": [
     "bits",
     "hashing"

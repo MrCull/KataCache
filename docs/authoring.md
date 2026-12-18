@@ -29,7 +29,7 @@ Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https
 
 Difficulty runs `warm-up`, `basics`, `easy`, `medium`, `hard`, `boss`, judged by the insight needed more than the code's length:
 
-- `warm-up`: only for very easy challenges meant to teach how the site works. Warm-ups come first in the catalogue.
+- `warm-up`: reserved for Add up two numbers, the single introduction to the editor.
 - `basics`: one well-known idea with nothing tricky, such as a hash set or a single pass.
 - `easy`: one standard technique or structure, applied directly.
 - `medium`: a technique you have to recognise, or several combined.

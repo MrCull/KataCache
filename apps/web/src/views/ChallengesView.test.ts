@@ -55,7 +55,7 @@ describe('catalogue', () => {
 
   it('groups challenges by difficulty, said once on the group', async () => {
     const { wrapper } = await mountCatalogue('/challenges?all=1')
-    expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Warm-ups 1', 'Basics 1', 'Medium 1', 'Boss 1'])
+    expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Warm-up 1', 'Basics 1', 'Medium 1', 'Boss 1'])
     expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
     expect(wrapper.get('[data-testid=challenge-edit-distance]').text()).not.toContain('Medium')
   })

@@ -33,8 +33,8 @@ for (const language of ['JavaScript', 'TypeScript', 'C#']) {
     await expect(dialog).toContainText('Biggest value')
     await expect(dialog).not.toContainText('tests passed')
     await expect(dialog.getByRole('img', { name: /summit of Mount Fuji/ })).toHaveJSProperty('naturalWidth', 1260)
-    await expect(dialog.getByRole('link', { name: /Continue · Warm-up/ })).toContainText('Reverse a string')
-    await expect(dialog.getByRole('link', { name: /Skip Basics → Easy/ })).toContainText('Balanced brackets')
+    await expect(dialog.getByRole('link', { name: /Continue · Basics/ })).toContainText('Duplicate detector')
+    await expect(dialog.getByRole('link', { name: /Skip ahead to Easy/ })).toContainText('Anagram test')
     const catalogue = dialog.getByRole('link', { name: 'All challenges' })
     await expect(catalogue).toHaveAttribute('href', '/challenges')
     if (language === 'TypeScript') {
