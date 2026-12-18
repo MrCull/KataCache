@@ -4,6 +4,7 @@ export type RunStatus = { text: string; tone: 'ok' | 'bad' | 'busy' | 'plain' }
 
 const stageText = {
   python: 'Loading Python…',
+  java: 'Loading Java…',
   runtime: 'Loading C# runtime…',
   references: 'Loading C# libraries…',
   'ef-core': 'Loading EF Core…',
@@ -21,7 +22,7 @@ export function runStatus(state: RunState): RunStatus | null {
     case 'preparing':
       return { text: 'Starting runner…', tone: 'busy' }
     case 'compiling':
-      return { text: state.stage ? stageText[state.stage] : 'Checking code…', tone: 'busy' }
+      return { text: state.java && state.stage === 'compiling' ? 'Compiling Java…' : state.stage ? stageText[state.stage] : 'Checking code…', tone: 'busy' }
     case 'running':
       return { text: `Running… ${state.done}/${state.total}`, tone: 'busy' }
     case 'cancelled':

@@ -16,8 +16,8 @@ export const EXEC_LIMITS = {
   maxJsonDepth: 32,
 } as const
 
-export type ExecLanguage = 'javascript' | 'csharp' | 'python' | 'sql'
-const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'python', 'sql']
+export type ExecLanguage = 'javascript' | 'csharp' | 'java' | 'python' | 'sql'
+const EXEC_LANGUAGES: ExecLanguage[] = ['javascript', 'csharp', 'java', 'python', 'sql']
 const isLanguage = (v: unknown): v is ExecLanguage => EXEC_LANGUAGES.includes(v as ExecLanguage)
 
 /** How a query lab's dataset (camelCase keys) seeds a table's columns. */
@@ -45,6 +45,8 @@ export type ExecuteRequest = {
    * `efCore` also compiles against EF Core and SQLite, for query labs; those references load on first use.
    */
   csharp?: { harness: string; lineOffset: number; efCore?: true }
+  /** Java only: the generated Main.java, compiled beside the learner's Solution.java. */
+  java?: { harness: string }
   /** SQL only: the query lab model's `CREATE TABLE` statements, and how each case's dataset seeds them, in order. */
   sql?: { schema: string; tables: SqlTableSeed[] }
 }
@@ -76,7 +78,7 @@ export type RunStageMessage = {
   kind: 'runStage'
   protocolVersion: number
   runId: string
-  stage: 'python' | 'runtime' | 'references' | 'ef-core' | 'compiling' | 'testing'
+  stage: 'java' | 'python' | 'runtime' | 'references' | 'ef-core' | 'compiling' | 'testing'
 }
 
 export type RunEndMessage =
@@ -124,8 +126,8 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     return { kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   }
   if (value.kind !== 'execute') return null
-  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'classEntry', 'csharp', 'sql'])) return null
-  const { runId, language, source, entry, cases, limits, codecs, classEntry, csharp, sql } = value
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'classEntry', 'csharp', 'java', 'sql'])) return null
+  const { runId, language, source, entry, cases, limits, codecs, classEntry, csharp, java, sql } = value
   if (!isId(runId) || !isLanguage(language) || !isIdent(entry)) return null
   if (typeof source !== 'string' || utf8(source) > EXEC_LIMITS.maxSourceBytes) return null
   if (!Array.isArray(cases) || cases.length === 0 || cases.length > EXEC_LIMITS.maxCases) return null
@@ -161,6 +163,11 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     if (csharp.efCore !== undefined && csharp.efCore !== true) return null
     cs = { harness: csharp.harness, lineOffset: csharp.lineOffset, ...(csharp.efCore ? { efCore: true as const } : {}) }
   } else if (csharp !== undefined) return null
+  let jv: ExecuteRequest['java']
+  if (language === 'java') {
+    if (!isRec(java) || !hasOnly(java, ['harness']) || typeof java.harness !== 'string' || utf8(java.harness) > EXEC_LIMITS.maxSourceBytes) return null
+    jv = { harness: java.harness }
+  } else if (java !== undefined) return null
   let seed: ExecuteRequest['sql']
   if (language === 'sql') {
     seed = parseSqlSeed(sql) ?? undefined
@@ -178,6 +185,7 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     codecs: { params: params as WireCodec[], returns: codecs.returns as WireCodec },
     ...(instance ? { classEntry: instance } : {}),
     ...(cs ? { csharp: cs } : {}),
+    ...(jv ? { java: jv } : {}),
     ...(seed ? { sql: seed } : {}),
   }
 }
@@ -214,7 +222,7 @@ export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStag
     case 'runStage': {
       if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'stage'])) return null
       const stage = value.stage
-      if (stage !== 'python' && stage !== 'runtime' && stage !== 'references' && stage !== 'ef-core' && stage !== 'compiling' && stage !== 'testing') return null
+      if (stage !== 'java' && stage !== 'python' && stage !== 'runtime' && stage !== 'references' && stage !== 'ef-core' && stage !== 'compiling' && stage !== 'testing') return null
       return { kind: 'runStage', ...base, stage }
     }
     case 'runComplete':

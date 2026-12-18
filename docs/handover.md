@@ -8,10 +8,22 @@ Updated with every push, so another agent can carry on. The spec is issue #111. 
 - The open-source licences page at `/licences` (#115).
 - Python on all 45 algorithm challenges, the tutorial included (#117). Decision: `docs/decisions/2026-12-18-python.md`. #118 was a second Python implementation, closed as superseded.
 
-## In progress: Java
+## In progress: Java (branch `claude/java-17975541678769`)
 
-- Plan: teavm-javac (OpenJDK javac plus TeaVM, compiled to WebAssembly GC). The owner approved patching its loader, because `compiler.wasm-runtime.js` calls `new Function`, so the runner's CSP can stay unchanged. Browsers without WebAssembly GC get an "it's time to upgrade" message. Java gets a text label only, with no logo.
-- Binaries: teavm.org/playground publishes them. That host isn't on the cloud environment's allowlist (an allowlist change has been requested). The npm package `@browserrun/java` 0.1.0 repackages the same four files; its SHA256SUMS are in the sandrun repository. Check the files against teavm.org before shipping.
-- The licences page must link to the javac source (GPL-2.0 with the Classpath exception), at the OpenJDK revision pinned in teavm-javac's `gradle.properties`.
-- TeaVM has no JSON parser, so the harness needs its own reader for case arguments.
-- Follow the Python pattern on main: a protocol language, a runner worker, starters, references for every algorithm challenge, browser tests for all references, docs and a decision file.
+Built so far (lint, typecheck and unit tests pass):
+
+- `scripts/java-runtime.ts`: takes the four teavm-javac files from the npm repack `@browserrun/java` 0.1.0 (a runner dependency, pinned exactly), checks their SHA-256, patches the loader so it needs no `new Function` or `eval` (the runner CSP stays unchanged), and serves them at `/assets/java-0.1.0/`. `.bin` gets a MIME type in `scripts/swa-config.ts`. The owner approved running these files; still check them against teavm.org before shipping (teavm.org is blocked in the cloud sandbox).
+- `apps/runner/src/java-worker.ts`: a warm worker. It compiles `Solution.java` (the learner's code) plus `Main.java` (the harness), generates WebAssembly with TeaVM, then runs each case in a fresh instance. The report goes to stderr behind a random token.
+- `packages/judge/src/java.ts`: `javaStarter` and `javaHarness` (its own JSON reader, ListNode and TreeNode, class challenges). TeaVM lacks `getClass()` and `Throwable.getMessage()`, so the harness avoids them.
+- The protocol has a `java` language and stage. App wiring: language order JS, TS, Python, SQL, C#, Java; a text badge; Monaco; "Loading Java…"; a WebAssembly GC check that says it's time to upgrade (`apps/web/src/runner/wasmGc.ts`).
+- References written and checked in Node: pair-sum, lru-cache, merge-sorted-lists, level-traversal. No challenge lists `java` yet.
+
+Next:
+
+1. `npm run build`, then try Java in Chromium e2e under the runner CSP.
+2. Java references for the other 41 algorithm challenges, then add `java` to each `challenge.json` and to the scaffold.
+3. Add Java to the reference e2e tests (see how #117 did Python) and an e2e spec for the starter, a compile error and a timeout.
+4. Check the intro example compiles (TeaVM may lack `Arrays.stream`).
+5. Licences entry for javac source; decision file `docs/decisions/2026-12-18-java.md` (main.ts refers to it); `docs/authoring.md`.
+
+Scratch harness used in the spike: compile and run a reference in Node with `node --disallow-code-generation-from-strings`, loading the patched loader and `javaHarness` from `packages/judge`.

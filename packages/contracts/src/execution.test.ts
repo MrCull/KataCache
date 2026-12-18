@@ -58,6 +58,17 @@ describe('C# requests', () => {
   })
 })
 
+describe('Java requests', () => {
+  const java = { ...request, language: 'java', source: 'class Solution {}', java: { harness: 'public class Main {}' } }
+  it('accepts a Java request with its harness, and requires the harness only for Java', () => {
+    expect(parseExecuteOrCancel(java)).toEqual(java)
+    const { java: _harness, ...noHarness } = java
+    expect(parseExecuteOrCancel(noHarness)).toBeNull()
+    expect(parseExecuteOrCancel({ ...request, java: java.java })).toBeNull()
+    expect(parseExecuteOrCancel({ ...java, java: { harness: 1 } })).toBeNull()
+  })
+})
+
 describe('SQL requests', () => {
   const sql = {
     ...request,

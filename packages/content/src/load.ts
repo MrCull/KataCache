@@ -49,6 +49,7 @@ export type LoadResult = { challenge: LoadedChallenge | null; problems: (Problem
 const REFERENCE_FILES: Record<Language, string> = {
   csharp: 'solution.cs',
   javascript: 'solution.js',
+  java: 'solution.java',
   python: 'solution.py',
   sql: 'solution.sql',
   typescript: 'solution.ts',

@@ -39,8 +39,8 @@ const props = defineProps<{ id: string; language: string }>()
 const router = useRouter()
 
 /** Languages that can run today. */
-const RUNNABLE: Language[] = ['csharp', 'javascript', 'python', 'sql', 'typescript']
-const EXTENSIONS: Record<Language, string> = { csharp: 'cs', javascript: 'js', python: 'py', sql: 'sql', typescript: 'ts' }
+const RUNNABLE: Language[] = ['csharp', 'java', 'javascript', 'python', 'sql', 'typescript']
+const EXTENSIONS: Record<Language, string> = { csharp: 'cs', java: 'java', javascript: 'js', python: 'py', sql: 'sql', typescript: 'ts' }
 
 type Load =
   | { kind: 'loading' }
@@ -489,7 +489,7 @@ function switchLanguage(next: Language) {
           </span>
         </div>
         <p v-if="lesson && unchanged && state.kind === 'complete' && state.result.score < 100" class="retry" role="status">Look closer. Try again.</p>
-        <p v-if="usePlainEditor && language !== 'sql' && language !== 'python'" class="phone-note">
+        <p v-if="usePlainEditor && language !== 'sql' && language !== 'python' && language !== 'java'" class="phone-note">
           {{ language === 'typescript' ? 'Autocomplete and type checking are available on desktop.' : 'Autocomplete is available on desktop.' }}
         </p>
         <PlainEditor

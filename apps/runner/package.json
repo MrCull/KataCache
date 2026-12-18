@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@browserrun/java": "0.1.0",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@practice/contracts": "*",
     "@practice/js-exec": "*",
