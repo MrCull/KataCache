@@ -18,13 +18,19 @@ import type { Language } from '../packages/judge/src/challenge.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../apps/web/src/content/languages.ts'
 import { siteName } from '../apps/web/src/site.ts'
 import {
-  HOME_DESCRIPTION, HOME_TITLE, SITE_URL, challengeDescription, challengeHeading, challengeTitle,
+  HOME_DESCRIPTION, HOME_TITLE, PAGE_TITLES, SITE_URL, challengeDescription, challengeHeading, challengeTitle,
 } from '../apps/web/src/seo.ts'
 
 export const OG_IMAGE = { path: '/og.png', width: 1200, height: 630 }
 
 /** Pages that hold only the learner's own data: nothing to index. */
 const PRIVATE_PATHS = ['/progress', '/diagnostics']
+
+/**
+ * The app's other routes (apps/web/src/router.ts), with their route names. There
+ * is no SPA fallback, so each needs a file or it's a 404; Vue fills it in.
+ */
+export const APP_ONLY_ROUTES: Record<string, string> = { '/progress': 'progress', '/licences': 'licences', '/diagnostics': 'diagnostics' }
 
 const TRACK_NAMES: Record<IndexEntry['track'], string> = { algorithms: 'Coding challenges', 'query-labs': 'EF Core query labs' }
 
@@ -156,11 +162,18 @@ function challengePage(template: string, entry: IndexEntry, pack: ChallengePack,
   return { path: `${path}/index.html`, html: fill(template, { title, description, path, jsonLd }, body) }
 }
 
+/** The bare app with its title set: Vue renders the page, crawlers get nothing to index. */
+function appShell(template: string, title: string | undefined, body = ''): string {
+  const titled = title ? template.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`) : template
+  return body ? titled.replace('<div id="app"></div>', `<div id="app">${body}</div>`) : titled
+}
+
 /**
  * Every static page: `/` and `/challenges` (the catalogue; `/` redirects there,
- * so both name it as canonical) and one page per challenge and language.
- * `/index.html` is also the fallback for every other route, so its text is
- * the catalogue, which suits any of them.
+ * so both name it as canonical), one page per challenge and language, the app's
+ * other routes, and `/404.html`, which the host serves with a 404 status for
+ * any other URL (scripts/swa-config.ts). It is the app too, so the router shows
+ * its not-found page.
  */
 export function seoPages(template: string, index: ContentIndex, packs: ReadonlyMap<string, ChallengePack>): Page[] {
   const catalogue = fill(template, {
@@ -172,6 +185,11 @@ export function seoPages(template: string, index: ContentIndex, packs: ReadonlyM
     if (!pack) throw new Error(`No pack for ${entry.id}`)
     for (const language of languagesOf(entry)) pages.push(challengePage(template, entry, pack, language))
   }
+  for (const [path, name] of Object.entries(APP_ONLY_ROUTES)) pages.push({ path: `${path}/index.html`, html: appShell(template, PAGE_TITLES[name]) })
+  pages.push({
+    path: '/404.html',
+    html: appShell(template, PAGE_TITLES['not-found'], '<main id="main"><h1>Page not found</h1><p><a href="/challenges">Browse challenges</a></p></main>'),
+  })
   return pages
 }
 
