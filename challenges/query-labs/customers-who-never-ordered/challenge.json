@@ -4,7 +4,7 @@
   "revision": 1,
   "track": "query-labs",
   "title": "Customers who never ordered",
-  "summary": "Find rows with no related rows: an anti-join in EF Core.",
+  "summary": "Find rows with no related rows: an anti-join.",
   "aliases": [
     "not exists",
     "anti join"

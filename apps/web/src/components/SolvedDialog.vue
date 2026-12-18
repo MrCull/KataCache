@@ -1,18 +1,37 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+
+/** How long the fireworks go off over the dimmed page before the card appears. */
+const FIREWORKS_MS = 1400
 
 const props = defineProps<{ panel: HTMLElement | undefined; title: string; milestone: boolean }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const dialog = ref<HTMLDialogElement>()
 const summit = ref<HTMLImageElement>()
 const closing = ref(false)
+const revealed = ref(false)
+let revealing: ReturnType<typeof setTimeout> | undefined
 
-onMounted(() => dialog.value?.showModal())
+// Dim the page and let the fireworks go off first, then bring in the card. Without motion there are no fireworks to wait for.
+onMounted(() => {
+  dialog.value?.showModal()
+  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FIREWORKS_MS
+  revealing = setTimeout(reveal, delay)
+})
+onBeforeUnmount(() => clearTimeout(revealing))
+
+async function reveal() {
+  revealed.value = true
+  await nextTick()
+  // The card was hidden when the dialog opened, so nothing in it could take focus then.
+  if (!closing.value) dialog.value?.querySelector<HTMLElement>('.scene :is(a[href], button)')?.focus()
+}
 
 async function dismiss() {
   const el = dialog.value
   if (!el || closing.value) return
   closing.value = true
+  clearTimeout(revealing)
   const panel = props.panel
   if (panel) {
     panel.scrollIntoView({ block: 'nearest', behavior: 'instant' })
@@ -39,7 +58,7 @@ async function dismiss() {
 
 <template>
   <dialog ref="dialog" class="journey" :class="{ closing }" aria-labelledby="win-title" @cancel.prevent="dismiss">
-    <div class="scene">
+    <div class="scene" :class="{ waiting: !revealed }" data-testid="solved-card">
       <img ref="summit" class="summit" src="../summit.webp" width="1260" height="420" alt="The apprentice reaches the summit of Mount Fuji at sunrise." />
       <div class="caption">
         <h2 id="win-title">Challenge solved!</h2>
@@ -52,7 +71,7 @@ async function dismiss() {
       </div>
       <button class="close" aria-label="Close" @click="dismiss">×</button>
     </div>
-    <div class="festival" aria-hidden="true">
+    <div class="festival" aria-hidden="true" data-testid="fireworks">
       <div v-for="burst in milestone ? 3 : 2" :key="burst" class="firework">
         <i v-for="ray in 36" :key="ray" :style="{ rotate: ray * 10 + 'deg' }"></i>
       </div>
@@ -70,6 +89,8 @@ async function dismiss() {
 dialog.journey { width: min(624px, 100% - 28px); overflow: visible; background: transparent; }
 dialog.journey::backdrop { transition: opacity .44s; }
 .closing .festival { display: none; }
+.scene.waiting { visibility: hidden; }
+.scene:not(.waiting) { animation: arrive .38s cubic-bezier(.2,.8,.3,1); }
 .closing::backdrop { opacity: 0; }
 .scene {
   position: relative; z-index: 1; border-radius: inherit; overflow: auto;
@@ -97,6 +118,7 @@ button, footer a { color: var(--muted); text-decoration: underline; text-underli
 .firework i:nth-child(even) { background: #ffab98; scale: .72; }
 .festival b { position: absolute; width: 11px; height: 17px; background: #ffbdb7; clip-path: polygon(0 0,50% 17%,100% 0,100% 100%,0 100%); border-radius: 45% 45% 60% 60%; animation: petal 1.5s ease-out both; }
 .festival b:nth-child(odd) { background: #fff0e4; }
+@keyframes arrive { from { opacity: 0; transform: translateY(16px) scale(.96); } }
 @keyframes burst {
   from { transform: translateX(0); opacity: 0; }
   18% { opacity: 1; }
@@ -110,5 +132,6 @@ button, footer a { color: var(--muted); text-decoration: underline; text-underli
 @media (prefers-reduced-motion: reduce) {
   .festival { display: none; }
   dialog.journey::backdrop { transition: none; }
+  .scene:not(.waiting) { animation: none; }
 }
 </style>

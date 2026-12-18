@@ -4,7 +4,7 @@
   "revision": 1,
   "track": "query-labs",
   "title": "Best seller per category",
-  "summary": "Pick the top row in each group with one EF Core query.",
+  "summary": "Pick the top row in each group with one query.",
   "aliases": [
     "top 1 per group",
     "greatest n per group"

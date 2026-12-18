@@ -4,7 +4,7 @@
   "revision": 1,
   "track": "query-labs",
   "title": "Highest spending customers",
-  "summary": "Write an EF Core query for the three customers who have paid the most.",
+  "summary": "Find the three customers who have paid the most, in one query.",
   "aliases": [
     "top customers by spend"
   ],

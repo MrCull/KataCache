@@ -4,7 +4,7 @@
   "revision": 1,
   "track": "query-labs",
   "title": "Customers in London",
-  "summary": "Filter and sort customers with an EF Core query.",
+  "summary": "Filter and sort customers in one query.",
   "aliases": [
     "where and order by"
   ],
