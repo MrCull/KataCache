@@ -20,6 +20,10 @@ fi
 if [ -x "$node_dir/bin/node" ]; then
   export PATH="$node_dir/bin:$PATH"
   if [ -n "${CLAUDE_ENV_FILE:-}" ]; then echo "export PATH=\"$node_dir/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"; fi
+  # Also for later shells when this is run by hand: ~/.local/bin comes before the
+  # container's own Node on PATH.
+  mkdir -p "$HOME/.local/bin"
+  for tool in node npm npx; do ln -sf "$node_dir/bin/$tool" "$HOME/.local/bin/$tool"; done
 fi
 
 # jsc (JavaScriptCore, Safari's engine) for npm run challenge:check:java-safari. Best effort.
