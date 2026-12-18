@@ -180,15 +180,19 @@ describe('catalogue', () => {
     await setSetting('preferredLanguage', 'javascript')
     const { wrapper, router } = await mountCatalogue('/challenges?all=1')
     const level = (d: string) => wrapper.find(`[data-testid=level-progress-${d}]`)
+    const heading = (d: string) => wrapper.get(`#group-${d}`).text()
+    expect(heading('basics')).toBe('Basics 1/1 solved')
     expect(level('basics').attributes('title')).toBe('1 of 1 Basics challenges solved in JavaScript')
-    expect(level('medium').attributes('title')).toBe('0 of 1 Medium challenges solved in JavaScript')
+    // Nothing solved yet: the heading just says how many there are.
+    expect(heading('medium')).toBe('Medium 1')
+    expect(level('medium').exists()).toBe(false)
     // Boss has nothing in JavaScript, so there's no progress to show.
-    expect(level('boss').exists()).toBe(false)
+    expect(heading('boss')).toBe('Boss 1')
 
     await router.replace('/challenges?status=unsolved')
     await flushPromises()
     expect(level('basics').exists()).toBe(false)
-    expect(level('medium').attributes('title')).toBe('0 of 1 Medium challenges solved in JavaScript')
+    expect(heading('medium')).toBe('Medium 1')
 
     await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
     expect(level('boss').exists()).toBe(false) // solved, so filtered out
@@ -205,14 +209,14 @@ describe('catalogue', () => {
     const toggle = () => wrapper.get('[data-testid=level-toggle-basics]')
     expect(list().isVisible()).toBe(false)
     expect(toggle().attributes('aria-expanded')).toBe('false')
-    expect(toggle().attributes('aria-label')).toBe('Show Basics')
+    expect(toggle().text()).toBe('Basics 1/1 solved')
     // An unfinished level has no toggle.
     expect(wrapper.find('[data-testid=level-toggle-medium]').exists()).toBe(false)
     expect(wrapper.get('#list-medium').isVisible()).toBe(true)
 
     await toggle().trigger('click')
     expect(list().isVisible()).toBe(true)
-    expect(toggle().attributes('aria-label')).toBe('Hide Basics')
+    expect(toggle().attributes('aria-expanded')).toBe('true')
     await toggle().trigger('click')
     expect(list().isVisible()).toBe(false)
 
