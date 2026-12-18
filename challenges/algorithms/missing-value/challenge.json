@@ -19,6 +19,7 @@
   "icon": "puzzle",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

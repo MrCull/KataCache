@@ -18,6 +18,7 @@
   "icon": "shield-check",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

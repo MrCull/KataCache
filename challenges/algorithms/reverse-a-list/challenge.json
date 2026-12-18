@@ -15,6 +15,7 @@
   "icon": "arrow-down-up",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

@@ -17,6 +17,7 @@
   "icon": "droplets",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

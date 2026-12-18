@@ -19,6 +19,7 @@
   "icon": "text-cursor-input",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

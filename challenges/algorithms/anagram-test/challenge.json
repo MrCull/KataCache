@@ -18,6 +18,7 @@
   "icon": "shuffle",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"

@@ -41,6 +41,9 @@ async function boot() {
 }
 
 /** A trap in the WebAssembly (not a Java exception) as the Java error a learner would expect. */
+const NEVER_RETURNS =
+  "Java couldn't build this code. This happens when a method can never return, such as one that ends in a `while (true)` loop with no `return` or `break` inside."
+
 function describeTrap(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
   if (/call stack|stack overflow/i.test(message)) return 'StackOverflowError: your code went too many calls deep.'
@@ -86,6 +89,12 @@ self.onmessage = async ({ data }: MessageEvent<ExecuteRequest>) => {
     if (!compiler.generateWebAssembly({ outputName: 'app', mainClass: 'Main' })) throw new Error('TeaVM could not generate WebAssembly')
     const out = compiler.getWebAssemblyOutputFile('app.wasm')
     module = new Uint8Array(out.buffer, out.byteOffset, out.length).slice()
+    // TeaVM can emit invalid WebAssembly for a method that never returns, such as one that ends in `while (true) {}`.
+    if (!WebAssembly.validate(module))
+      return post({
+        kind: 'compileFailed',
+        diagnostics: [{ line: 1, column: 1, message: NEVER_RETURNS }],
+      })
   } catch (e) {
     console.info(`[java-worker] compiler failed: ${String(e)}`)
     return post({ kind: 'runFailed', reason: 'infrastructure' })

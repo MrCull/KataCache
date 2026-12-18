@@ -19,6 +19,7 @@
   "icon": "triangle",
   "languages": [
     "csharp",
+    "java",
     "javascript",
     "python",
     "typescript"
