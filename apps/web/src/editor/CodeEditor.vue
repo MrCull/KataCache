@@ -8,6 +8,7 @@ import { LANGUAGE_TRAITS } from '../content/languages.ts'
 const props = defineProps<{
   modelUri: string
   wrapLines: boolean
+  zoom: number
   language: Language
   value: string
   declarations: string
@@ -30,6 +31,12 @@ let detachCSharp: (() => void) | null = null
 /** C# only: whether live analysis has loaded (exposed for tests as data-analysis). */
 const analysis = ref<'off' | 'loading' | 'ready'>(props.language === 'csharp' && props.csharpHarness ? 'loading' : 'off')
 
+function fontOptions(zoom: number) {
+  return { fontSize: Math.round(15 * zoom / 100), lineHeight: Math.round(22 * zoom / 100) }
+}
+
+watch(() => props.zoom, (zoom) => editor.value?.updateOptions(fontOptions(zoom)))
+
 onMounted(async () => {
   try {
     api = await import('./monaco.ts')
@@ -46,21 +53,23 @@ onMounted(async () => {
   const uri = monaco.Uri.parse(props.modelUri)
   model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(props.value, props.language, uri)
   if (model.getValue() !== props.value) model.setValue(props.value)
+  // The model already exists when the editor mounts. Set indentation on the model itself.
+  model.updateOptions({ tabSize: LANGUAGE_TRAITS[props.language].indent, insertSpaces: true })
   editor.value = monaco.editor.create(container.value!, {
     model,
     theme: themeFor(theme.value),
     fontFamily: "'Geist Mono Variable', ui-monospace, Menlo, Consolas, monospace",
     automaticLayout: true,
     minimap: { enabled: false },
-    fontSize: 15,
-    lineHeight: 22,
+    ...fontOptions(props.zoom),
     padding: { top: 10, bottom: 10 },
     lineNumbersMinChars: 3,
     scrollBeyondLastColumn: 3,
     overviewRulerBorder: false,
     wordWrap: props.wrapLines ? 'on' : 'off',
     wrappingIndent: 'indent',
-    tabSize: LANGUAGE_TRAITS[props.language].indent,
+    autoIndent: 'full',
+    formatOnPaste: true,
     // C# suggestions come from Roslyn; words from the file would only add noise.
     wordBasedSuggestions: props.language === 'csharp' ? 'off' : 'currentDocument',
     scrollBeyondLastLine: false,
@@ -73,6 +82,20 @@ onMounted(async () => {
   const { KeyMod, KeyCode } = monaco
   editor.value.addCommand(KeyMod.CtrlCmd | KeyCode.Enter, () => emit('run'))
   editor.value.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () => emit('run')) // the old Submit shortcut
+  // The built-in TypeScript provider has no commit characters. Limit shortcuts
+  // to member access so Space never expands a partially typed local name.
+  if (props.language === 'javascript' || props.language === 'typescript') {
+    const instance = editor.value
+    for (const [key, text] of [[KeyCode.Period, '.'], [KeyCode.Space, ' ']] as const) {
+      instance.addCommand(key, () => {
+        const at = instance.getPosition()
+        if (at && /\.[$\w]+$/.test(model!.getLineContent(at.lineNumber).slice(0, at.column - 1))) {
+          instance.trigger('keyboard', 'acceptSelectedSuggestion', {})
+        }
+        instance.trigger('keyboard', 'type', { text })
+      }, 'suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && textInputFocus')
+    }
+  }
   loading.value = false
   emit('ready')
   if (props.language === 'csharp' && props.csharpHarness) {

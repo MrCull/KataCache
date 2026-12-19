@@ -1,6 +1,8 @@
 import { computed, ref } from 'vue'
 import { getSetting, setSetting } from '../storage/db.ts'
 
+export const CODE_ZOOMS = [90, 100, 110, 120, 135, 150, 175, 200]
+
 /** Wide screens: the problem column's share of the width (`problemShare` setting). */
 export const PROBLEM_SHARE = { min: 0.36, max: 0.56, initial: 0.42 } as const
 /** Wide screens: the editor's share of the height it splits with Results (docs/decisions/2026-12-16-results-beside-the-code.md). */
@@ -12,6 +14,16 @@ const EDITOR_SPLIT = { min: 0.15, max: 0.85 } as const
  */
 export function useLayout(isQuery: () => boolean) {
   const problemShare = ref<number>(PROBLEM_SHARE.initial)
+  const codeZoom = ref(100)
+  void getSetting<number>('codeZoom').then((value) => {
+    if (value !== undefined && CODE_ZOOMS.includes(value)) codeZoom.value = value
+  }).catch(() => undefined)
+
+  function setCodeZoom(value: number) {
+    codeZoom.value = value
+    void setSetting('codeZoom', value)
+  }
+
   const wrapLines = ref(true)
   const savedSplit = ref<number>()
   const expanded = ref(false)
@@ -46,6 +58,8 @@ export function useLayout(isQuery: () => boolean) {
     saveSplit: (value: number) => void setSetting('editorSplit', value),
     wrapLines,
     toggleWrap,
+    codeZoom,
+    setCodeZoom,
     expanded,
     expandLabel,
   }

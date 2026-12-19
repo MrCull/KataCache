@@ -2,8 +2,11 @@
 // Phone fallback: Monaco doesn't support mobile browsers. Running tests and
 // drafts still work; completion is desktop-only.
 import { ref } from 'vue'
+import type { Language } from '@practice/judge'
+import { LANGUAGE_TRAITS } from '../content/languages.ts'
+import { opensBlock } from './indent.ts'
 
-const props = defineProps<{ value: string; language: string }>()
+const props = defineProps<{ value: string; language: Language; zoom: number }>()
 const emit = defineEmits<{ change: [value: string]; run: [] }>()
 const area = ref<HTMLTextAreaElement>()
 
@@ -13,6 +16,19 @@ function onKey(event: KeyboardEvent) {
     event.preventDefault()
     emit('run')
   }
+}
+
+// Mobile keyboards can send beforeinput without a corresponding keydown.
+function newline(event: InputEvent) {
+  const el = area.value
+  if (!el || event.inputType !== 'insertLineBreak' || !event.cancelable || event.isComposing) return
+  const line = el.value.slice(0, el.selectionStart).split('\n').pop()!
+  const indent = line.match(/^\s*/)?.[0] ?? ''
+  const extra = opensBlock(props.language).test(line) ? ' '.repeat(LANGUAGE_TRAITS[props.language].indent) : ''
+  if (!indent && !extra) return
+  event.preventDefault()
+  el.setRangeText('\n' + indent + extra, el.selectionStart, el.selectionEnd, 'end')
+  emit('change', el.value)
 }
 
 defineExpose({
@@ -36,11 +52,13 @@ defineExpose({
     <textarea
       ref="area"
       :value="value"
+      :style="{ fontSize: zoom / 100 + 'rem', tabSize: LANGUAGE_TRAITS[language].indent }"
       spellcheck="false"
       autocapitalize="off"
       autocomplete="off"
       data-testid="plain-editor"
       @input="emit('change', ($event.target as HTMLTextAreaElement).value)"
+      @beforeinput="newline"
       @keydown="onKey"
     ></textarea>
   </label>
@@ -57,6 +75,5 @@ defineExpose({
   border-radius: 0;
   background: var(--surface);
   color: var(--text);
-  tab-size: 2;
 }
 </style>

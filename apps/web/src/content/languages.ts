@@ -8,17 +8,18 @@ export type LanguageTraits = {
   extension: string
   /** Spaces per indent level in the editor. */
   indent: 2 | 4
+  logExample: string | null
   /** What the phone's plain editor lacks that the desktop editor has, or null when it lacks nothing. */
   desktopOnly: string | null
 }
 
 export const LANGUAGE_TRAITS: Record<Language, LanguageTraits> = {
-  csharp: { extension: 'cs', indent: 4, desktopOnly: 'Autocomplete is available on desktop.' },
-  java: { extension: 'java', indent: 4, desktopOnly: null },
-  javascript: { extension: 'js', indent: 2, desktopOnly: 'Autocomplete is available on desktop.' },
-  python: { extension: 'py', indent: 4, desktopOnly: null },
-  sql: { extension: 'sql', indent: 2, desktopOnly: null },
-  typescript: { extension: 'ts', indent: 2, desktopOnly: 'Autocomplete and type checking are available on desktop.' },
+  csharp: { extension: 'cs', logExample: 'Console.WriteLine("Hi!");', indent: 4, desktopOnly: 'Autocomplete is available on desktop.' },
+  java: { extension: 'java', logExample: 'System.out.println("Hi!");', indent: 4, desktopOnly: null },
+  javascript: { extension: 'js', logExample: 'console.log("Hi!");', indent: 2, desktopOnly: 'Autocomplete is available on desktop.' },
+  python: { extension: 'py', logExample: 'print("Hi!")', indent: 4, desktopOnly: null },
+  sql: { extension: 'sql', logExample: null, indent: 2, desktopOnly: null },
+  typescript: { extension: 'ts', logExample: 'console.log("Hi!");', indent: 2, desktopOnly: 'Autocomplete and type checking are available on desktop.' },
 }
 
 /** A challenge's function or parameter name as the learner's language spells it: Python uses snake_case. */
