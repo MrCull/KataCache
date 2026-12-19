@@ -15,6 +15,8 @@
   --accent: #087569;
   --accent-bright: #0d9488;
   --accent-soft: rgba(13, 148, 136, 0.1);
+  /* The page top behind the catalogue's banner, matching the art's paper. */
+  --banner-band: #f7efe3;
   --ok: #0f7f3f;
   --bad: #c42b2b;
   --partial: #915300;
@@ -42,6 +44,7 @@
   --accent: #2dd4bf;
   --accent-bright: #0d9488;
   --accent-soft: rgba(45, 212, 191, 0.14);
+  --banner-band: #171b20;
   --ok: #3ccf7a;
   --bad: #ff7b72;
   --partial: #ffc56a;
@@ -183,7 +186,20 @@ a {
   text-decoration: none;
 }
 
-/* The catalogue and Progress share a panorama, outside the working area. */
+/*
+ * The catalogue's banner melts into the page, so the page top (top bar included)
+ * takes the art's cream and fades to the normal background below it
+ * (docs/decisions/2026-12-19-catalogue-banner.md).
+ */
+body:has(.catalogue-banner) {
+  background: linear-gradient(var(--banner-band) 10rem, var(--bg) 35rem) no-repeat, var(--bg);
+}
+body:has(.catalogue-banner) .site-header {
+  background: var(--banner-band);
+  border-bottom-color: transparent;
+}
+
+/* Progress has a panorama, outside the working area. */
 .ridge {
   --sky: #e0f4e9;
   position: relative;
