@@ -149,7 +149,9 @@ async function viewSql(caseId: string) {
       <p v-else-if="!logs.length" class="muted">Add the example inside your code and run the tests to see output here for each case.</p>
       <div v-else class="log-lines">
         <div v-for="c in logs" :key="c.caseId">
-          <strong>{{ c.caseId }}</strong>
+          <!-- A failed test's heading is red, with a cross so colour isn't the only sign. -->
+          <strong v-if="c.verdict === 'passed'">{{ c.caseId }}</strong>
+          <strong v-else class="failed">✗ {{ c.caseId }}<span class="visually-hidden"> (failed)</span></strong>
           <pre>{{ c.stdout }}</pre>
         </div>
       </div>
@@ -359,6 +361,9 @@ header {
   display: block;
   color: var(--accent);
   margin-top: 0.5rem;
+}
+.log-lines strong.failed {
+  color: var(--bad);
 }
 .failure-filter {
   display: flex;

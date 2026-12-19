@@ -45,12 +45,15 @@ describe('results', () => {
   const props = { parameters: [], stale: false, source: '', banned: [], examples: ['basic'] }
 
   it('shows the current logging example and clears the previous run’s output', async () => {
-    const cases = [{ ...verdict('basic', true), stdout: '<b>hello</b>\n' }, verdict('other', false)]
+    const cases = [{ ...verdict('basic', true), stdout: '<b>hello</b>\n' }, { ...verdict('other', false), stdout: 'x\n' }]
     const w = mount(ResultsPanel, {
       props: { ...props, language: 'csharp', state: { kind: 'complete', result: { passed: 1, total: 2, score: 50, cases } } },
     })
     expect(w.get('.console[open] summary').text()).toContain('Console.WriteLine($"total = {total}");')
     expect(w.get('.console pre').text()).toBe('<b>hello</b>')
+    // A failed test's heading is marked red, and not by colour alone.
+    const headings = w.findAll('.log-lines strong')
+    expect(headings.map((h) => [h.text(), h.classes('failed')])).toEqual([['basic', false], ['✗ other (failed)', true]])
     expect(w.find('.console b').exists()).toBe(false)
     await w.setProps({ language: 'python', state: { kind: 'idle' } })
     expect(w.get('.console summary').text()).toContain('print("total =", total)')
