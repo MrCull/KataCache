@@ -208,6 +208,7 @@ describe('catalogue', () => {
     const list = () => wrapper.get('#list-basics')
     const toggle = () => wrapper.get('[data-testid=level-toggle-basics]')
     expect(list().isVisible()).toBe(false)
+    expect(wrapper.get('[data-difficulty=basics]').classes()).toContain('folded') // so it can sit beside other folded levels
     expect(toggle().attributes('aria-expanded')).toBe('false')
     expect(toggle().text()).toBe('Basics 1/1 solved')
     // An unfinished level has no toggle.
