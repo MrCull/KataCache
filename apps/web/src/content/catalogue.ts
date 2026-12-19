@@ -27,17 +27,21 @@ export async function findEntry(id: string): Promise<IndexEntry | undefined> {
   return (await loadIndex()).challenges.find((c) => c.id === id)
 }
 
-/** Continue in catalogue order, wrapping to unfinished work. Prefer the same track within the next level. */
+/** Continue in catalogue order, wrapping to unfinished work. Mix EF Core into C# practice. */
 export function suggestions(entries: IndexEntry[], current: IndexEntry, language: Language,
   records: readonly { challengeId: string; revision: number; language: Language; best: number }[]) {
   const at = entries.findIndex(e => e.id === current.id)
   const remaining = [...entries.slice(at + 1), ...entries.slice(0, at)].filter(e =>
     e.languages.includes(language) && !records.some(p => p.language === language && p.challengeId === e.id && p.revision === e.revision && p.best === 100))
-  const next = remaining.find(e => e.difficulty === remaining[0]?.difficulty && e.track === current.track)
-    ?? remaining[0] ?? null
+  // Return to any lab skipped for variety before advancing to a harder level.
+  const sameLevel = remaining.filter(e => e.difficulty === current.difficulty)
+  const level = language === 'csharp' && sameLevel.length ? sameLevel : remaining.filter(e => e.difficulty === remaining[0]?.difficulty)
+  const preferAlgorithm = language === 'csharp' && (current.track === 'query-labs' || current.difficulty === 'tutorial')
+  const preferred = preferAlgorithm ? level.find(e => e.track === 'algorithms') : undefined
+  const next = preferred ?? level[0] ?? null
   const alternative = remaining.find(e => e.difficulty !== next?.difficulty)
     ?? remaining.find(e => e !== next) ?? null
-  return { next, alternative, milestone: !records.some(p => p.best === 100) || !remaining.some(e => e.difficulty === current.difficulty) }
+  return { next, alternative, milestone: !records.some(p => p.best === 100) || sameLevel.length === 0 }
 }
 
 export type TopicMatch = { entry: IndexEntry; topic: string }
