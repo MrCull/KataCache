@@ -391,10 +391,10 @@ onMounted(async () => {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -2rem -2rem -1.5rem auto;
-  aspect-ratio: 2388 / 824;
+  inset: -2rem -2rem -0.5rem auto;
+  aspect-ratio: 2388 / 838;
   max-width: min(100% - 16rem, 84rem);
-  background: url('../catalogue-banner-light.webp') center / cover no-repeat;
+  background: url('../catalogue-banner-light.webp') right 60% / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, black 14%);
 }
 [data-theme='dark'] .head::before {
@@ -443,7 +443,7 @@ onMounted(async () => {
   display: flex;
   gap: clamp(0.7rem, 1.4vw, 2rem);
   align-items: center;
-  margin: 1.5rem 0 1rem;
+  margin: 2.25rem 0 1rem;
 }
 .search {
   flex: 1;
@@ -861,13 +861,13 @@ button.group-title:hover .chevron {
 /* Wide screens: the art reaches in under the language buttons, so there's no gap in the middle. */
 @media (min-width: 100rem) {
   .head {
-    min-height: clamp(17rem, 19vw, 24rem);
+    min-height: clamp(17rem, 19vw, 26rem);
   }
+  /* Cropping, if any, comes mostly off the faded sky, never the ground. */
   .head::before {
     left: 22rem;
     aspect-ratio: auto;
     max-width: none;
-    background-position: center 45%;
     mask-image: linear-gradient(to right, transparent, #0006 12%, black 30%);
   }
 }
@@ -906,7 +906,7 @@ button.group-title:hover .chevron {
     min-height: clamp(11rem, 17vw, 13rem);
   }
   .head::before {
-    inset: -1.25rem -1rem -1rem auto;
+    inset: -1.25rem -1rem -0.25rem auto;
     max-width: calc(100% - 19rem);
   }
   .head :is(h2, p) {
