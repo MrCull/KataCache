@@ -39,6 +39,8 @@ If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The m
 
 Create files lazily: only when you have something to write. If no `GLOSSARY.md` exists, create one when the first term is resolved. If no `docs/adr/` exists, create it when the first ADR is needed.
 
+**In this repo** ADRs are the dated files in `docs/decisions/`, never `docs/adr/`: see `docs/agents/domain.md`.
+
 ## During the session
 
 ### Challenge against the glossary

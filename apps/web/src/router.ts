@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { START_LOCATION, createRouter, createWebHistory } from 'vue-router'
 
 // Keep Progress available to an open solve tab even if a deployment replaces
 // the versioned JS and CSS files before the learner clicks the link.
@@ -32,4 +32,16 @@ export const router = createRouter({
   scrollBehavior(_to, _from, saved) {
     return saved ?? { top: 0 }
   },
+})
+
+/**
+ * A deployment replaces the hashed JS and CSS files, so a tab opened before it
+ * can't fetch a page it hasn't loaded yet, and the link does nothing. Open that
+ * page afresh instead. The first navigation is a fresh load already: its error
+ * shows, rather than reloading forever.
+ */
+export const STALE_ASSETS = /dynamically imported module|Importing a module script failed|Unable to preload CSS/
+
+router.onError((error: unknown, to, from) => {
+  if (from !== START_LOCATION && error instanceof Error && STALE_ASSETS.test(error.message)) window.location.assign(to.fullPath)
 })

@@ -1,8 +1,6 @@
 # ADR Format
 
-ADRs live in `docs/adr/` and use sequential numbering: `0001-slug.md`, `0002-slug.md`, etc.
-
-Create the `docs/adr/` directory lazily: only when the first ADR is needed.
+ADRs live in `docs/decisions/`, one dated file each (`YYYY-MM-DD-short-slug.md`). Its `README.md` gives the file format and how to reverse an older decision; where this file differs, the README wins.
 
 ## Template
 
@@ -23,11 +21,7 @@ Only include these when they add genuine value. Most ADRs won't need them.
 
 ## When a decision changes
 
-The code says _what_ the app does, and stays the source of truth for it. An ADR adds _why_. When the code moves on from an ADR, write a new ADR for the new decision, list the old approach in its Considered Options ("we did this, and dropped it, because..."), and delete the old ADR. Git keeps it. Also delete any ADR that fails the bar below.
-
-## Numbering
-
-Scan `docs/adr/` for the highest existing number and increment by one.
+The code says _what_ the app does, and stays the source of truth for it. An ADR adds _why_. When the code moves on from an ADR, write a new ADR for the new decision, list the old approach in its Considered Options ("we did this, and dropped it, because..."), and end the old ADR with a one-line note linking to the new one.
 
 ## When to offer an ADR
 
