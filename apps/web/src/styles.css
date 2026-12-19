@@ -192,7 +192,7 @@ a {
  * (docs/decisions/2026-12-19-catalogue-banner.md).
  */
 body:has(.catalogue-banner) {
-  background: linear-gradient(var(--banner-band) 10rem, var(--bg) 35rem) no-repeat, var(--bg);
+  background: linear-gradient(var(--banner-band) 26rem, var(--bg) 42rem) no-repeat, var(--bg);
 }
 body:has(.catalogue-banner) .site-header {
   background: var(--banner-band);
