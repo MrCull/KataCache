@@ -23,7 +23,7 @@ describe('static pages for crawlers', () => {
     expect(pages.map((p) => p.path)).toEqual([
       '/index.html', '/challenges/index.html',
       '/solve/pair-sum/javascript/index.html', '/solve/pair-sum/csharp/index.html', '/solve/order-totals/csharp/index.html',
-      '/progress/index.html', '/licences/index.html', '/diagnostics/index.html', '/404.html',
+      '/about/index.html', '/progress/index.html', '/licences/index.html', '/diagnostics/index.html', '/404.html',
     ])
   })
 
@@ -38,6 +38,15 @@ describe('static pages for crawlers', () => {
     expect(html).toContain('<title>Your progress | KataCache</title>')
     expect(html).toContain('<div id="app"></div>')
     expect(html).not.toContain('canonical')
+  })
+
+  it('gives the About page its text, canonical URL and description for crawlers', () => {
+    const html = page('/about/index.html')
+    expect(html).toContain('<title>About | KataCache</title>')
+    expect(html).toContain('<link rel="canonical" href="https://kata-cache.com/about" />')
+    expect(html).toContain('<h1>About KataCache</h1>')
+    expect(html).toContain('paywall')
+    expect(html).toContain('"@type":"AboutPage"')
   })
 
   it('writes a not-found page that the app takes over', () => {
@@ -93,7 +102,8 @@ describe('static pages for crawlers', () => {
 describe('sitemap, robots.txt and llms.txt', () => {
   it('lists every public page in the sitemap', () => {
     const xml = sitemap(index)
-    expect(xml.match(/<loc>/g)).toHaveLength(4)
+    expect(xml.match(/<loc>/g)).toHaveLength(5)
+    expect(xml).toContain('<loc>https://kata-cache.com/about</loc>')
     expect(xml).toContain('<loc>https://kata-cache.com/solve/order-totals/csharp</loc>')
   })
 

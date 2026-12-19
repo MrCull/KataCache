@@ -56,6 +56,7 @@ watch(() => route.path, () => void refreshResume(), { immediate: true })
   <!-- Diagnostics help when something breaks; they aren't a learner's next step, so they live down here, not in the main nav. -->
   <footer class="site-footer">
     <span data-testid="build-version" :title="`Build ${siteConfig.build}, built ${siteConfig.builtAt}`">{{ version }}</span>
+    · <RouterLink to="/about" data-testid="about-link">About</RouterLink>
     · <RouterLink to="/diagnostics" data-testid="diagnostics-link">Diagnostics</RouterLink>
     · <RouterLink to="/licences" data-testid="licences-link">Licences</RouterLink>
     · <a :href="siteConfig.repoUrl" target="_blank" rel="noopener noreferrer" data-testid="repo-link">GitHub</a>

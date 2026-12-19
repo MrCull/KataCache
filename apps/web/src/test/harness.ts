@@ -43,6 +43,8 @@ export async function testRouter(start = '/challenges') {
     routes: [
       { path: '/challenges', component: page },
       { path: '/progress', component: page },
+      { path: '/about', component: page },
+      { path: '/licences', component: page },
       { path: '/diagnostics', component: page },
       { path: '/solve/:id/:language', component: page },
     ],

@@ -24,6 +24,7 @@ export const router = createRouter({
       meta: { width: 'workspace' },
     },
     { path: '/progress', name: 'progress', component: ProgressView },
+    { path: '/about', name: 'about', component: () => import('./views/AboutView.vue') },
     { path: '/licences', name: 'licences', component: () => import('./views/LicencesView.vue') },
     { path: '/diagnostics', name: 'diagnostics', component: () => import('./views/DiagnosticsView.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },
