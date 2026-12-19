@@ -49,11 +49,11 @@ describe('results', () => {
     const w = mount(ResultsPanel, {
       props: { ...props, language: 'csharp', state: { kind: 'complete', result: { passed: 1, total: 2, score: 50, cases } } },
     })
-    expect(w.get('.console[open] summary').text()).toContain('Console.WriteLine("Hi!");')
+    expect(w.get('.console[open] summary').text()).toContain('Console.WriteLine($"total = {total}");')
     expect(w.get('.console pre').text()).toBe('<b>hello</b>')
     expect(w.find('.console b').exists()).toBe(false)
     await w.setProps({ language: 'python', state: { kind: 'idle' } })
-    expect(w.get('.console summary').text()).toContain('print("Hi!")')
+    expect(w.get('.console summary').text()).toContain('print("total =", total)')
     expect(w.find('.console pre').exists()).toBe(false)
     await w.setProps({ language: 'sql' })
     expect(w.get('.console').text()).toContain('SELECT')

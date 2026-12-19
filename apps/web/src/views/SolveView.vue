@@ -526,6 +526,20 @@ function switchLanguage(next: Language) {
             v-if="load.pack.meta.entry.kind !== 'class'"
             :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
           <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
+          <!-- mousedown.prevent keeps the selection in the editor, which is what the button acts on. -->
+          <button
+            class="comment"
+            type="button"
+            aria-label="Comment lines"
+            :title="`Comment or uncomment the selected lines (${shortcut('/')})`"
+            aria-keyshortcuts="Control+/ Meta+/"
+            data-testid="comment-lines"
+            @mousedown.prevent
+            @click="editorRef?.toggleComment()"
+          >
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 4-5 16m13-16-5 16" /></svg>
+            <span>Comment</span>
+          </button>
           <button
             v-if="!usePlainEditor"
             class="wrap"
@@ -847,7 +861,7 @@ button:disabled {
   font: 0.85rem var(--font);
   cursor: pointer;
 }
-.wrap {
+.wrap, .comment {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -938,7 +952,7 @@ button:disabled {
     }
   }
   @container (max-width: 45rem) {
-    .wrap span, .previous {
+    .wrap span, .comment span, .previous {
       display: none;
     }
   }

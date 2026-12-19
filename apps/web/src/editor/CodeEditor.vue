@@ -139,6 +139,11 @@ defineExpose({
     editor.value?.focus()
   },
   focus: () => editor.value?.focus(),
+  /** Comments or uncomments the selected lines, as Ctrl+/ does. */
+  toggleComment() {
+    editor.value?.focus()
+    editor.value?.trigger('comment-button', 'editor.action.commentLine', null)
+  },
   /** Inserts text as one undoable edit. */
   insertText(offset: number, text: string) {
     if (!api || !model || !editor.value) return
