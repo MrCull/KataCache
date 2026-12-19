@@ -26,6 +26,7 @@ const CACHE_ROUTES = [
   { route: '/challenges/*', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/solve/*', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/progress', headers: { 'Cache-Control': 'no-cache' } },
+  { route: '/about', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/licences', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/diagnostics', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/404.html', headers: { 'Cache-Control': 'no-cache' } },

@@ -35,6 +35,7 @@ export function challengeDescription(entry: Pick<IndexEntry, 'summary' | 'diffic
 /** Titles of the pages that aren't a challenge. The solve page sets its own once the challenge loads. */
 export const PAGE_TITLES: Record<string, string> = {
   challenges: HOME_TITLE,
+  about: `About | ${siteName}`,
   progress: `Your progress | ${siteName}`,
   diagnostics: `Diagnostics | ${siteName}`,
   'not-found': `Page not found | ${siteName}`,
