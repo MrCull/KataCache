@@ -4,7 +4,7 @@
 import { ref } from 'vue'
 import type { Language } from '@practice/judge'
 import { LANGUAGE_TRAITS } from '../content/languages.ts'
-import { opensBlock } from './indent.ts'
+import { csharpReturnChain, opensBlock } from './indent.ts'
 
 const props = defineProps<{ value: string; language: Language; zoom: number }>()
 const emit = defineEmits<{ change: [value: string]; run: [] }>()
@@ -24,7 +24,9 @@ function newline(event: InputEvent) {
   if (!el || event.inputType !== 'insertLineBreak' || !event.cancelable || event.isComposing) return
   const line = el.value.slice(0, el.selectionStart).split('\n').pop()!
   const indent = line.match(/^\s*/)?.[0] ?? ''
-  const extra = opensBlock(props.language).test(line) ? ' '.repeat(LANGUAGE_TRAITS[props.language].indent) : ''
+  const chain = props.language === 'csharp' && csharpReturnChain.beforeText.test(line)
+    && csharpReturnChain.afterText.test(el.value.slice(el.selectionEnd))
+  const extra = chain || opensBlock(props.language).test(line) ? ' '.repeat(LANGUAGE_TRAITS[props.language].indent) : ''
   if (!indent && !extra) return
   event.preventDefault()
   el.setRangeText('\n' + indent + extra, el.selectionStart, el.selectionEnd, 'end')

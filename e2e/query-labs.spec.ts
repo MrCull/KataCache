@@ -17,6 +17,30 @@ test.describe('EF Core query labs', () => {
     'Built without .NET.',
   )
 
+  test('Space and dot complete the suggested OrderStatus enum in a filter', async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.goto('/solve/paid-order-lines/csharp')
+    await expect(page.locator('.code-editor[data-analysis="ready"]')).toHaveCount(1, { timeout: 60_000 })
+    await page.getByTestId('code-editor').locator('.view-line').filter({ hasText: 'db.OrderLines' }).click()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await page.keyboard.insertText('.Where(o => o.Order.Status == )')
+    await page.keyboard.press('ArrowLeft')
+    const selected = page.locator('.suggest-widget .monaco-list-row.focused .label-name')
+    await page.keyboard.type('OrderSt')
+    await expect(selected).toHaveText('OrderStatus')
+    await page.keyboard.press('Space')
+    await expect.poll(() => editorText(page)).toContain('== OrderStatus )')
+
+    // Remove the inserted suffix and request the same suggestion again.
+    for (let i = 0; i < 'atus '.length; i++) await page.keyboard.press('Backspace')
+    await page.keyboard.press('Control+Space')
+    await expect(selected).toHaveText('OrderStatus')
+    await page.keyboard.press('.')
+    await expect.poll(() => editorText(page)).toContain('== OrderStatus.)')
+    await expect(page.locator('.suggest-widget .label-name', { hasText: /^Paid$/ })).toBeVisible()
+  })
+
   test('the reference compiles cleanly in the editor and scores 100, with its SQL shown', async ({ page }) => {
     test.setTimeout(3 * 60_000)
     await page.goto('/solve/highest-spending-customers/csharp')
@@ -79,4 +103,17 @@ test.describe('EF Core query labs', () => {
     await expect(first.getByTestId('actual')).toContainText('1200')
     expect(await first.getByTestId('actual').innerText()).toBe(await first.getByTestId('expected').innerText())
   })
+})
+
+test('Enter aligns a new LINQ step with Select in Paid order lines', async ({ page }) => {
+  await page.setViewportSize({ width: 1540, height: 1040 })
+  await page.goto('/solve/paid-order-lines/csharp')
+  const line = page.getByTestId('code-editor').locator('.view-line').filter({ hasText: 'db.OrderLines' })
+  await line.click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('.Where(row => row.Quantity > 0)')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('.OrderBy(row => row.OrderId)')
+  await expect.poll(() => editorText(page)).toContain('    return db.OrderLines\n        .Where(row => row.Quantity > 0)\n        .OrderBy(row => row.OrderId)\n        .Select')
 })

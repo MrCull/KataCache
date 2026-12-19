@@ -18,7 +18,7 @@ import {
   javascriptDefaults,
   typescriptDefaults,
 } from 'monaco-editor/languages/features/typescript/register'
-import { opensBlock } from './indent.ts'
+import { csharpReturnChain, opensBlock } from './indent.ts'
 import { LANGUAGES, usingEdit, usingForWord } from '@practice/judge'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import TsWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
@@ -72,6 +72,13 @@ for (const language of LANGUAGES) {
     },
   })
 }
+
+monaco.languages.setLanguageConfiguration('csharp', {
+  onEnterRules: [{
+    ...csharpReturnChain,
+    action: { indentAction: monaco.languages.IndentAction.Indent },
+  }],
+})
 
 export { monaco }
 

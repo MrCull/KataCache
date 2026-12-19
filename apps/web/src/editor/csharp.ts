@@ -81,7 +81,7 @@ function registerCompletion(monaco: Api) {
         kind: monaco.languages.CompletionItemKind[KINDS[c.kind]],
         detail: c.detail,
         insertText: c.label,
-        commitCharacters: ['method', 'property', 'field', 'class', 'module'].includes(c.kind) ? ['.', ' '] : [],
+        commitCharacters: ['keyword', 'text', 'variable'].includes(c.kind) ? [] : ['.', ' '],
         range,
       }))
       return { suggestions }
