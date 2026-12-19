@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts'
+import { editorText } from './helpers.ts'
 
 /**
  * Every page, in each browser, with the console and CSP trap on. What each page
@@ -89,4 +90,23 @@ test('Progress opens from an existing solve tab when a deployment replaces its a
   await page.getByRole('link', { name: 'Progress', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Your progress' })).toBeVisible()
   await expect(page.getByTestId('in-progress')).toContainText('Pair sum')
+})
+
+test.describe('after a deployment', () => {
+  // The browser logs the missing file as a console error.
+  test.use({ allowConsoleErrors: true })
+
+  test('a page the tab has not loaded yet opens afresh, and the draft is kept', async ({ page }) => {
+    await page.goto('/solve/pair-sum/javascript')
+    await page.getByTestId('code-editor').locator('.view-lines').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.insertText('// keep my draft')
+    // The old tab's About chunk is gone; the fresh page load gets the new one.
+    await page.route('**/assets/AboutView-*.js', (route) => route.fulfill({ status: 404 }), { times: 1 })
+    await page.getByTestId('about-link').click()
+    await expect(page).toHaveURL(/\/about$/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.goBack()
+    await expect.poll(() => editorText(page)).toContain('// keep my draft')
+  })
 })

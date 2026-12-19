@@ -226,7 +226,11 @@ watch(() => (load.value.kind === 'ready' && runnable.value && (editorReady.value
 
 watch(() => [props.id, props.language], open, { immediate: true })
 
+// Save before the next page loads: if it fails to load, the app reloads the page.
+const saveFirst = router.beforeEach(() => flush())
+
 onBeforeUnmount(() => {
+  saveFirst()
   opening++
   stop()
   void flush().then(refreshResume)

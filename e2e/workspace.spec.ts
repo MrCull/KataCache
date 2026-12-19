@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
-import { editorText, setCode } from './helpers.ts'
+import { editorText, setCode, untilIdle } from './helpers.ts'
 
 const reference = readFileSync('challenges/algorithms/pair-sum/reference/solution.js', 'utf8')
 const referenceTs = readFileSync('challenges/algorithms/pair-sum/reference/solution.ts', 'utf8')
@@ -310,6 +310,7 @@ test('code zoom persists and Enter follows the current block', async ({ page }) 
   await page.keyboard.press('Enter')
   await page.keyboard.type('y;')
   await page.keyboard.press('Enter')
+  await untilIdle(page)
   await page.keyboard.type('}')
   await expect.poll(() => editorText(page)).toContain('\n    x;\n    y;\n  }')
 })

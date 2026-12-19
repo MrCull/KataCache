@@ -35,6 +35,19 @@ export async function setCode(page: Page, code: string, revision = 1) {
     .toBe(true)
 }
 
+/**
+ * Waits until the browser is idle. Monaco colours edited lines in idle time and
+ * reindents a typed `}` only on a line it has coloured, so a `}` typed straight
+ * after Enter keeps the block's indent. Wait for this before typing one.
+ */
+export async function untilIdle(page: Page) {
+  await page.evaluate(() => {
+    // Monaco falls back to timers where a browser has no requestIdleCallback.
+    const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1))
+    return new Promise<void>((resolve) => idle(() => idle(() => resolve())))
+  })
+}
+
 export async function editorText(page: Page) {
   // Monaco reuses line elements after an edit, so their DOM order isn't the visual order: sort by position.
   const lines = await page
