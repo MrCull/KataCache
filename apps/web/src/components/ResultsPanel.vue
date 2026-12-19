@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { scalingMessage, usingFix, type CaseVerdict, type ClassEntry, type Parameter, type QueryEntry, type Language } from '@practice/judge'
-import { nameIn } from '../content/languages.ts'
+import { LANGUAGE_TRAITS, nameIn } from '../content/languages.ts'
 import { runStatus } from '../workspace/runStatus.ts'
 import type { RunState } from '../workspace/useRun.ts'
 import type { Attempt } from '../storage/db.ts'
@@ -77,6 +77,9 @@ const groups = computed(() => {
     { label: 'More tests', cases: cases.filter((c) => !props.examples.includes(c.caseId)) },
   ].filter((g) => g.cases.length > 0)
 })
+const logExample = computed(() => props.language && LANGUAGE_TRAITS[props.language].logExample)
+const logs = computed(() => groups.value.flatMap((group) => group.cases.filter((c) => c.stdout)))
+
 /** The first failing case, opened so the learner sees why: examples come first, as listed. */
 const firstFailure = computed(() => groups.value.flatMap((g) => g.cases).find((c) => c.verdict !== 'passed')?.caseId)
 const show = (v: unknown) => JSON.stringify(v)
@@ -139,6 +142,18 @@ async function viewSql(caseId: string) {
     <p v-if="stale && state.kind !== 'idle'" class="stale" data-testid="stale-results">
       These results are for an earlier edit.
     </p>
+
+    <details v-if="language && !busyText" class="console" :open="logs.length > 0">
+      <summary>Console<span v-if="logs.length"> · {{ logs.length }} {{ logs.length === 1 ? 'test' : 'tests' }}</span><code v-if="logExample">{{ logExample }}</code></summary>
+      <p v-if="!logExample" class="muted">SQLite has no console. Use SELECT to inspect values in the actual rows.</p>
+      <p v-else-if="!logs.length" class="muted">Add the example inside your code and run the tests to see output here for each case.</p>
+      <div v-else class="log-lines">
+        <div v-for="c in logs" :key="c.caseId">
+          <strong>{{ c.caseId }}</strong>
+          <pre>{{ c.stdout }}</pre>
+        </div>
+      </div>
+    </details>
 
     <div v-if="state.kind === 'idle' && lastRun" class="last-run" data-testid="last-run">
       <p class="summary" data-testid="last-run-summary">
@@ -318,6 +333,32 @@ header {
   margin: 0 calc(-1 * var(--panel-pad)) 0.65rem;
   border-bottom: 1px solid var(--border);
   font-size: 0.84rem;
+}
+.console {
+  margin-bottom: 0.65rem;
+  padding: 0.45rem 0.7rem;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+.console summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.console code {
+  margin-left: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.log-lines {
+  max-height: 10rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.log-lines strong {
+  display: block;
+  color: var(--accent);
+  margin-top: 0.5rem;
 }
 .failure-filter {
   display: flex;

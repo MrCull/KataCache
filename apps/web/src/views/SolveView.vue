@@ -23,7 +23,7 @@ import { refreshStreak } from '../shell/streak.ts'
 import { example, takeLesson } from '../workspace/introduction.ts'
 import { useRun, warmUp, type RunLanguage } from '../workspace/useRun.ts'
 import { activeClock } from '../workspace/activity.ts'
-import { PROBLEM_SHARE, useLayout } from '../workspace/useLayout.ts'
+import { CODE_ZOOMS, PROBLEM_SHARE, useLayout } from '../workspace/useLayout.ts'
 import { useElapsed } from '../workspace/useElapsed.ts'
 import { useDraft, type DraftKey } from '../workspace/useDraft.ts'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER, LANGUAGE_TRAITS } from '../content/languages.ts'
@@ -99,7 +99,7 @@ const language = computed(() => load.value.kind === 'ready' ? load.value.languag
 const editorLanguage = computed(() => (knownLanguage.value ? language.value : 'javascript'))
 const knownLanguage = computed(() => (LANGUAGES as readonly string[]).includes(props.language))
 const pack = computed(() => (load.value.kind === 'ready' ? load.value.pack : null))
-const { problemShare, saveProblemShare, split, saveSplit, wrapLines, toggleWrap, expanded, expandLabel } = useLayout(() => pack.value?.meta.entry.kind === 'query')
+const { problemShare, saveProblemShare, split, saveSplit, wrapLines, toggleWrap, codeZoom, setCodeZoom, expanded, expandLabel } = useLayout(() => pack.value?.meta.entry.kind === 'query')
 const declared = computed(() => pack.value?.meta.languages ?? [])
 const pickerLanguages = computed(() => LANGUAGE_ORDER.filter((l) => declared.value.includes(l)))
 /** Every language runs, so the workspace runs whenever the challenge offers the language. */
@@ -487,6 +487,7 @@ function switchLanguage(next: Language) {
         <PlainEditor
           v-if="usePlainEditor"
           ref="editorRef"
+          :zoom="codeZoom"
           :value="source"
           :language="language"
           @change="edit"
@@ -496,6 +497,7 @@ function switchLanguage(next: Language) {
           <CodeEditor
             :key="modelUri"
             ref="editorRef"
+            :zoom="codeZoom"
             :model-uri="modelUri"
             :wrap-lines="wrapLines"
             :language="editorLanguage"
@@ -532,6 +534,15 @@ function switchLanguage(next: Language) {
             <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h14a3 3 0 0 1 0 6h-5m3-3-3 3 3 3M3 18h4" /></svg>
             <span>Wrap lines</span>
           </button>
+          <select
+            class="zoom"
+            aria-label="Code zoom"
+            title="Code zoom"
+            :value="codeZoom"
+            @change="setCodeZoom(Number(($event.target as HTMLSelectElement).value))"
+          >
+            <option v-for="size in CODE_ZOOMS" :key="size" :value="size">{{ size }}%</option>
+          </select>
           <p class="save" :class="{ 'status-bad': saveState === 'error' || saveState === 'memory' }" data-testid="save-state">
             <svg v-if="saveState === 'saved'" class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
             {{ replay ? "Practice only · Changes won’t be saved" : saveText }}
@@ -822,6 +833,15 @@ button:disabled {
 .reset:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--border);
+}
+.zoom {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.32rem;
+  font: 0.85rem var(--font);
+  cursor: pointer;
 }
 .wrap {
   display: inline-flex;

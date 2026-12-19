@@ -18,7 +18,8 @@ import {
   javascriptDefaults,
   typescriptDefaults,
 } from 'monaco-editor/languages/features/typescript/register'
-import { usingEdit, usingForWord } from '@practice/judge'
+import { opensBlock } from './indent.ts'
+import { LANGUAGES, usingEdit, usingForWord } from '@practice/judge'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import TsWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 
@@ -60,6 +61,17 @@ typescriptDefaults.setCompilerOptions({ ...shared, strict: true, noImplicitRetur
 javascriptDefaults.setCompilerOptions({ ...shared, allowJs: true, checkJs: false })
 typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false })
 javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false })
+
+// The syntax definitions supply bracket pairs but no rules for reindenting
+// closing delimiters or continuing a block after an end-of-line comment.
+for (const language of LANGUAGES) {
+  monaco.languages.setLanguageConfiguration(language, {
+    indentationRules: {
+      increaseIndentPattern: opensBlock(language),
+      decreaseIndentPattern: /^\s*[)}\]]/,
+    },
+  })
+}
 
 export { monaco }
 
@@ -104,7 +116,10 @@ monaco.languages.registerCodeActionProvider('csharp', {
 
 /** Ambient helper classes (ListNode, TreeNode) for the open challenge, in both languages. */
 export function setHelperDeclarations(declarations: string) {
-  const libs = declarations ? [{ content: declarations, filePath: 'file:///helpers.d.ts' }] : []
+  const libs = [
+    { content: declarations, filePath: 'file:///helpers.d.ts' },
+    { content: "declare const console: Record<'log' | 'info' | 'warn' | 'error' | 'debug', (...values: unknown[]) => void>", filePath: 'file:///console.d.ts' },
+  ]
   typescriptDefaults.setExtraLibs(libs)
   javascriptDefaults.setExtraLibs(libs)
 }

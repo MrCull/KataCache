@@ -144,9 +144,11 @@ test('TypeScript errors are shown with their line and nothing runs', async ({ pa
   await expect(errors.getByRole('button', { name: 'Line 2' })).toBeVisible()
   await expect(errors).toContainText('not assignable')
 
-  await setCode(page, referenceTs)
+  await setCode(page, referenceTs.replace('  const next', '  console.log("Hi!");\n  const next'))
   await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
+  await expect(page.locator('.log-lines pre')).toHaveCount(10)
+  await expect(page.locator('.log-lines pre').first()).toHaveText('Hi!')
 })
 
 test('typing a dot suggests members and narrows as you type', async ({ page }) => {
@@ -163,6 +165,8 @@ test('typing a dot suggests members and narrows as you type', async ({ page }) =
   await expect(label('map')).toBeVisible()
   // Narrowed by the typed prefix: unrelated members are gone.
   await expect(label('filter')).toHaveCount(0)
+  await page.keyboard.press('Space')
+  await expect.poll(() => editorText(page)).toContain('numbers.map ')
 })
 
 test('helper classes are known to the editor: TreeNode members complete', async ({ page }) => {
@@ -188,9 +192,11 @@ test('C# compile errors are shown on the learner’s line, then the reference pa
   await expect(errors.getByRole('button', { name: 'Line 3' })).toBeVisible()
   await expect(errors).toContainText('CS0029')
 
-  await setCode(page, referenceCs)
+  await setCode(page, referenceCs.replace('{', '{\n    Console.WriteLine("Hi!");'))
   await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('run-summary')).toContainText('Score 100', { timeout: 60_000 })
+  await expect(page.locator('.log-lines pre')).toHaveCount(10)
+  await expect(page.locator('.log-lines pre').first()).toHaveText('Hi!')
 })
 
 test.describe('C# IntelliSense', () => {
@@ -223,6 +229,8 @@ test.describe('C# IntelliSense', () => {
     await page.keyboard.press('Backspace')
     await page.keyboard.type('Whe')
     await expect(label('Where')).toBeVisible()
+    await page.keyboard.press('.')
+    await expect.poll(() => editorText(page)).toContain('    var n = numbers.Where.')
   })
 })
 
@@ -285,4 +293,23 @@ test('a correct but O(n²) solution gets the scaling note, and the reference doe
   await page.getByTestId('run-tests').click()
   await expect(page.getByTestId('run-summary')).toContainText('Score 100')
   await expect(page.getByTestId('scaling-note')).toHaveCount(0)
+})
+
+test('code zoom persists and Enter follows the current block', async ({ page }) => {
+  await page.goto('/solve/pair-sum/javascript')
+  const zoom = page.getByLabel('Code zoom')
+  await zoom.selectOption('120')
+  const lines = page.getByTestId('code-editor').locator('.view-lines')
+  await expect(lines).toHaveCSS('font-size', '18px')
+  await setCode(page, 'function example() {\n  if (true) {')
+  await expect(zoom).toHaveValue('120')
+  await lines.locator('.view-line').last().click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('x;')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('y;')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('}')
+  await expect.poll(() => editorText(page)).toContain('\n    x;\n    y;\n  }')
 })

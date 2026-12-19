@@ -11,6 +11,10 @@ test('on a phone the problem comes first, then a plain editor that runs code', a
   await page.getByRole('button', { name: 'Start coding →' }).click()
   const editor = page.getByTestId('plain-editor')
   await expect(editor).toBeVisible()
+  await editor.fill('  if (true) {')
+  await editor.press('End')
+  await editor.press('Enter')
+  await expect(editor).toHaveValue('  if (true) {\n    ')
   await editor.fill(
     'export function pairSum(n, t) { for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) if (n[i] + n[j] === t) return [i, j]; return [] }',
   )
