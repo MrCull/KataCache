@@ -8,18 +8,21 @@ export type LanguageTraits = {
   extension: string
   /** Spaces per indent level in the editor. */
   indent: 2 | 4
+  /** How to print a value while debugging, shown in the results' console; null when the language has no console. */
   logExample: string | null
+  /** What starts a line comment, for the Comment button and Ctrl+/ on phones. */
+  lineComment: '//' | '#' | '--'
   /** What the phone's plain editor lacks that the desktop editor has, or null when it lacks nothing. */
   desktopOnly: string | null
 }
 
 export const LANGUAGE_TRAITS: Record<Language, LanguageTraits> = {
-  csharp: { extension: 'cs', logExample: 'Console.WriteLine("Hi!");', indent: 4, desktopOnly: 'Autocomplete is available on desktop.' },
-  java: { extension: 'java', logExample: 'System.out.println("Hi!");', indent: 4, desktopOnly: null },
-  javascript: { extension: 'js', logExample: 'console.log("Hi!");', indent: 2, desktopOnly: 'Autocomplete is available on desktop.' },
-  python: { extension: 'py', logExample: 'print("Hi!")', indent: 4, desktopOnly: null },
-  sql: { extension: 'sql', logExample: null, indent: 2, desktopOnly: null },
-  typescript: { extension: 'ts', logExample: 'console.log("Hi!");', indent: 2, desktopOnly: 'Autocomplete and type checking are available on desktop.' },
+  csharp: { extension: 'cs', logExample: 'Console.WriteLine($"total = {total}");', lineComment: '//', indent: 4, desktopOnly: 'Autocomplete is available on desktop.' },
+  java: { extension: 'java', logExample: 'System.out.println("total = " + total);', lineComment: '//', indent: 4, desktopOnly: null },
+  javascript: { extension: 'js', logExample: 'console.log("total =", total);', lineComment: '//', indent: 2, desktopOnly: 'Autocomplete is available on desktop.' },
+  python: { extension: 'py', logExample: 'print("total =", total)', lineComment: '#', indent: 4, desktopOnly: null },
+  sql: { extension: 'sql', logExample: null, lineComment: '--', indent: 2, desktopOnly: null },
+  typescript: { extension: 'ts', logExample: 'console.log("total =", total);', lineComment: '//', indent: 2, desktopOnly: 'Autocomplete and type checking are available on desktop.' },
 }
 
 /** A challenge's function or parameter name as the learner's language spells it: Python uses snake_case. */

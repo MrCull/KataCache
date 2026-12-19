@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
-import { editorText, setCode, untilIdle } from './helpers.ts'
+import { editorText, mod, setCode, untilIdle } from './helpers.ts'
 
 const reference = readFileSync('challenges/algorithms/pair-sum/reference/solution.js', 'utf8')
 const referenceTs = readFileSync('challenges/algorithms/pair-sum/reference/solution.ts', 'utf8')
@@ -313,4 +313,20 @@ test('code zoom persists and Enter follows the current block', async ({ page }) 
   await untilIdle(page)
   await page.keyboard.type('}')
   await expect.poll(() => editorText(page)).toContain('\n    x;\n    y;\n  }')
+})
+
+test('the Comment button and Ctrl+/ comment and uncomment the selected lines', async ({ page, browserName }) => {
+  await page.goto('/solve/pair-sum/python')
+  await setCode(page, 'def pair_sum(numbers, target):\n    seen = {}\n    return []')
+  const lines = page.getByTestId('code-editor').locator('.view-line')
+  // Select the last two lines: the button comments both, at their shared indent.
+  await lines.nth(1).click()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Shift+End')
+  await page.getByRole('button', { name: 'Comment lines' }).click()
+  await expect.poll(() => editorText(page)).toBe('def pair_sum(numbers, target):\n    # seen = {}\n    # return []')
+  // The selection is kept, so the shortcut undoes it.
+  await page.keyboard.press(`${mod(browserName)}+/`)
+  await expect.poll(() => editorText(page)).toBe('def pair_sum(numbers, target):\n    seen = {}\n    return []')
 })

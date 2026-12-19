@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import type { Language } from '@practice/judge'
 import { LANGUAGE_TRAITS } from '../content/languages.ts'
 import { csharpReturnChain, opensBlock } from './indent.ts'
+import { toggleLineComment } from './comment.ts'
 
 const props = defineProps<{ value: string; language: Language; zoom: number }>()
 const emit = defineEmits<{ change: [value: string]; run: [] }>()
@@ -16,6 +17,20 @@ function onKey(event: KeyboardEvent) {
     event.preventDefault()
     emit('run')
   }
+  // Ctrl/Cmd+/ comments or uncomments the selected lines, as in most editors.
+  if (event.key === '/' && (event.ctrlKey || event.metaKey) && !event.altKey) {
+    event.preventDefault()
+    toggleComment()
+  }
+}
+
+function toggleComment() {
+  const el = area.value
+  if (!el) return
+  const next = toggleLineComment(el.value, el.selectionStart, el.selectionEnd, LANGUAGE_TRAITS[props.language].lineComment)
+  el.value = next.text
+  el.setSelectionRange(next.start, next.end)
+  emit('change', next.text)
 }
 
 // Mobile keyboards can send beforeinput without a corresponding keydown.
@@ -42,6 +57,10 @@ defineExpose({
     el.setSelectionRange(offset, offset)
   },
   focus: () => area.value?.focus(),
+  toggleComment() {
+    toggleComment()
+    area.value?.focus()
+  },
   insertText(offset: number, text: string) {
     emit('change', props.value.slice(0, offset) + text + props.value.slice(offset))
   },
