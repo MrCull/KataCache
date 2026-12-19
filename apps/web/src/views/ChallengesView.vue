@@ -230,7 +230,7 @@ onMounted(async () => {
   <div class="catalogue-page" :data-layout="view">
     <IntroductionDialog v-if="introduction" @dismiss="dismiss" @choose="choose" />
     <IntroductionDialog v-else-if="tutorial" :language="tutorial.language" :replay="tutorial.replay" @dismiss="tutorial = undefined" />
-    <header class="head ridge" :data-testid="firstVisit ? 'welcome' : undefined">
+    <header class="head catalogue-banner" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
       <h2 v-if="firstVisit">Which language do you want to practise?</h2>
       <p v-else>Choose a language to practise in your browser.</p>
@@ -373,33 +373,46 @@ onMounted(async () => {
 
 <style scoped>
 .head {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: clamp(11rem, 16.5vw, 17rem);
+  min-height: clamp(13rem, 18vw, 19rem);
   padding-block: 1.125rem;
 }
 /*
- * Keep the signpost, maze and pavilion together at every width. The art keeps
- * its own shape (cropped, never stretched) and fades in gradually under the title.
+ * The banner melts into the page (docs/decisions/2026-12-19-catalogue-banner.md):
+ * no card, the art fades to transparent at its own edges, and the page top is the
+ * art's cream (--banner-band in styles.css). Dark mode uses a version with the
+ * paper cut out. Both come from docs/design/catalogue-banner/soften-edges.py.
  */
 .head::before {
-  inset: 0 0 0 auto;
-  height: 100%;
-  aspect-ratio: 2172 / 570;
-  max-width: min(100% - 20rem, 78.75rem);
-  background: url('../charcoal-journey.webp') right 72% / cover no-repeat;
-  mask-image: linear-gradient(to right, transparent, #0005 9%, #000c 20%, black 30%);
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -2rem -2rem -1.5rem auto;
+  aspect-ratio: 2388 / 824;
+  max-width: min(100% - 16rem, 84rem);
+  background: url('../catalogue-banner-light.webp') center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 14%);
+}
+[data-theme='dark'] .head::before {
+  background-image: url('../catalogue-banner-dark.webp');
+}
+.head h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 3vw, 3rem);
+  font-weight: 720;
+  letter-spacing: -0.05em;
+  line-height: 1.12;
 }
 .head h2,
 .head p {
   font-size: 1rem;
   font-weight: 470;
-  color: #355c56;
+  color: var(--muted);
   margin: 0.3125rem 0 0.875rem;
-}
-[data-theme='dark'] .head :is(h2, p) {
-  color: #c3e3db;
 }
 /* Six languages in two rows of three, each column as wide as its widest name, so the rows line up. */
 .langbar {
@@ -845,13 +858,17 @@ button.group-title:hover .chevron {
   box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-bright);
   background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--surface);
 }
+/* Wide screens: the art reaches in under the language buttons, so there's no gap in the middle. */
 @media (min-width: 100rem) {
   .head {
-    min-height: clamp(16.5rem, 22vw - 5.5rem, 24rem);
+    min-height: clamp(17rem, 19vw, 24rem);
   }
   .head::before {
-    max-width: calc(100% - 20rem);
-    mask-image: linear-gradient(to right, transparent, #0009 10%, black 22%);
+    left: 22rem;
+    aspect-ratio: auto;
+    max-width: none;
+    background-position: center 45%;
+    mask-image: linear-gradient(to right, transparent, #0006 12%, black 30%);
   }
 }
 @media (min-width: 110rem) {
@@ -886,11 +903,11 @@ button.group-title:hover .chevron {
 }
 @media (55rem < width <= 74.375rem) {
   .head {
-    padding: 0.9375rem 1.25rem;
-    min-height: clamp(9.625rem, 15vw, 11.1875rem);
+    min-height: clamp(11rem, 17vw, 13rem);
   }
   .head::before {
-    max-width: calc(100% - 20.25rem);
+    inset: -1.25rem -1rem -1rem auto;
+    max-width: calc(100% - 19rem);
   }
   .head :is(h2, p) {
     max-width: 20rem;
@@ -904,16 +921,15 @@ button.group-title:hover .chevron {
 }
 @media (max-width: 55rem) {
   .head {
-    padding: 0 0.875rem 0.875rem;
+    padding: 0 0 0.875rem;
   }
   .head::before {
     position: relative;
     order: -1;
-    aspect-ratio: 3;
-    height: auto;
+    inset: auto;
     max-width: none;
-    margin: 0 -0.875rem 0.3125rem;
-    mask-image: linear-gradient(black 85%, transparent);
+    margin: -0.5rem -0.875rem 0.3125rem;
+    mask-image: none;
   }
   .head h1 {
     font-size: 1.65rem;
