@@ -36,12 +36,12 @@ export function serveCatalogue(challenges: IndexEntry[], paths: GuidedPath[] = [
 }
 
 /** A router with stand-in pages; it records where the app navigated. */
-export async function testRouter(start = '/challenges') {
+export async function testRouter(start = '/') {
   const page = { template: '<div />' }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/challenges', component: page },
+      { path: '/', component: page },
       { path: '/progress', component: page },
       { path: '/about', component: page },
       { path: '/licences', component: page },

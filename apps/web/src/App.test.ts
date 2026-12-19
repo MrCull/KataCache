@@ -12,7 +12,7 @@ describe('app shell', () => {
     const w = mount(App, { global: { plugins: [router] } })
     await vi.waitFor(() => expect(w.find('h1').exists()).toBe(true))
     expect(w.get('h1').text()).toBe('Page not found')
-    expect(w.get('main a').attributes('href')).toBe('/challenges')
+    expect(w.get('main a').attributes('href')).toBe('/')
     // "test" and the test build time: see vitest.config.ts.
     expect(w.get('[data-testid=build-version]').text()).toBe('test · 2026-01-01 00:00 UTC')
     // Diagnostics sit in the footer, out of the main nav.

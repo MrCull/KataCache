@@ -23,9 +23,9 @@ watch(() => route.path, () => void refreshResume(), { immediate: true })
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header" :class="{ solving: route.name === 'solve' }">
-    <RouterLink to="/challenges" class="brand"><img :src="'/favicon.svg'" width="35" height="35" alt=""><span class="brand-name">{{ siteConfig.displayName }}</span></RouterLink>
+    <RouterLink to="/" class="brand"><img :src="'/favicon.svg'" width="35" height="35" alt=""><span class="brand-name">{{ siteConfig.displayName }}</span></RouterLink>
     <nav aria-label="Main">
-      <RouterLink to="/challenges">
+      <RouterLink to="/">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
           <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />

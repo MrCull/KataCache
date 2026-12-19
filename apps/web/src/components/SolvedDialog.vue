@@ -66,7 +66,7 @@ async function dismiss() {
         <slot />
         <footer>
           <button @click="dismiss">Back to code</button>
-          <RouterLink to="/challenges">All challenges</RouterLink>
+          <RouterLink to="/">All challenges</RouterLink>
         </footer>
       </div>
       <button class="close" aria-label="Close" @click="dismiss">×</button>

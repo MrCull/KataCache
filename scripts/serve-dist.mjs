@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Tiny static server that emulates the parts of Azure Static Web Apps we rely
- * on: `globalHeaders`, per-route `headers`, `navigationFallback` (with
+ * on: `globalHeaders`, per-route `headers` and `redirect`, `navigationFallback` (with
  * `exclude`), a `responseOverrides` rewrite for 404 and `mimeTypes`, all read
  * from the built staticwebapp.config.json.
  * Used by Playwright so tests exercise the exact headers we deploy.
@@ -65,7 +65,7 @@ function escape(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-const routes = (config.routes ?? []).map((r) => ({ re: globToRegExp(r.route), headers: r.headers ?? {} }))
+const routes = (config.routes ?? []).map((r) => ({ re: globToRegExp(r.route), headers: r.headers ?? {}, redirect: r.redirect, statusCode: r.statusCode }))
 const fallback = config.navigationFallback
 const excludes = (fallback?.exclude ?? []).map(globToRegExp)
 
@@ -97,6 +97,14 @@ const server = createServer(async (req, res) => {
     path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
   } catch {
     res.writeHead(400).end()
+    return
+  }
+  // The first matching route wins, as on SWA. Its redirect drops the query
+  // string: SWA isn't documented to keep it, so tests mustn't rely on it.
+  const moved = routes.find((r) => r.re.test(path))
+  if (moved?.redirect) {
+    res.writeHead(moved.statusCode ?? 302, { ...(config.globalHeaders ?? {}), Location: moved.redirect })
+    res.end()
     return
   }
   let file = await fileAt(path)

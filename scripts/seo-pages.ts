@@ -128,7 +128,7 @@ function challengePage(template: string, entry: IndexEntry, pack: ChallengePack,
   const title = challengeTitle(entry, language)
   const description = challengeDescription(entry, language)
   const others = languagesOf(entry).filter((l) => l !== language)
-  const body = `<main id="main"><nav aria-label="Breadcrumb"><a href="/challenges">Challenges</a></nav><article>`
+  const body = `<main id="main"><nav aria-label="Breadcrumb"><a href="/">Challenges</a></nav><article>`
     + md.render(textFor(pack, language).problem)
     + `<h2>Starter code</h2><pre><code>${escapeHtml(pack.starters[language] ?? '')}</code></pre>`
     + `<p>${escapeHtml(entry.difficulty.replace('-', ' '))} · ${escapeHtml(LANGUAGE_NAMES[language])}`
@@ -155,7 +155,7 @@ function challengePage(template: string, entry: IndexEntry, pack: ChallengePack,
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Challenges', item: `${SITE_URL}/challenges` },
+        { '@type': 'ListItem', position: 1, name: 'Challenges', item: `${SITE_URL}/` },
         { '@type': 'ListItem', position: 2, name: challengeHeading(entry, language), item: SITE_URL + path },
       ],
     },
@@ -168,7 +168,7 @@ function aboutPage(template: string): Page {
   const body = `<main id="main"><h1>About ${siteName}</h1>`
     + ABOUT_WHY.map((line) => `<p>${escapeHtml(line)}</p>`).join('')
     + `<ul>${ABOUT_POINTS.map((p) => `<li><h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(p.text)}</p></li>`).join('')}</ul>`
-    + '<p><a href="/challenges">Browse the challenges</a></p></main>'
+    + '<p><a href="/">Browse the challenges</a></p></main>'
   const jsonLd = [{
     '@context': 'https://schema.org',
     '@type': 'AboutPage',
@@ -187,17 +187,17 @@ function appShell(template: string, title: string | undefined, body = ''): strin
 }
 
 /**
- * Every static page: `/` and `/challenges` (the catalogue; `/` redirects there,
- * so both name it as canonical), one page per challenge and language, About, the app's
+ * Every static page: `/` (the catalogue; the host redirects the old `/challenges`
+ * there), one page per challenge and language, About, the app's
  * other routes, and `/404.html`, which the host serves with a 404 status for
  * any other URL (scripts/swa-config.ts). It is the app too, so the router shows
  * its not-found page.
  */
 export function seoPages(template: string, index: ContentIndex, packs: ReadonlyMap<string, ChallengePack>): Page[] {
   const catalogue = fill(template, {
-    title: HOME_TITLE, description: HOME_DESCRIPTION, path: '/challenges', jsonLd: catalogueJsonLd(index),
+    title: HOME_TITLE, description: HOME_DESCRIPTION, path: '/', jsonLd: catalogueJsonLd(index),
   }, catalogueBody(index))
-  const pages: Page[] = [{ path: '/index.html', html: catalogue }, { path: '/challenges/index.html', html: catalogue }]
+  const pages: Page[] = [{ path: '/index.html', html: catalogue }]
   for (const entry of index.challenges) {
     const pack = packs.get(entry.id)
     if (!pack) throw new Error(`No pack for ${entry.id}`)
@@ -207,13 +207,13 @@ export function seoPages(template: string, index: ContentIndex, packs: ReadonlyM
   for (const [path, name] of Object.entries(APP_ONLY_ROUTES)) pages.push({ path: `${path}/index.html`, html: appShell(template, PAGE_TITLES[name]) })
   pages.push({
     path: '/404.html',
-    html: appShell(template, PAGE_TITLES['not-found'], '<main id="main"><h1>Page not found</h1><p><a href="/challenges">Browse challenges</a></p></main>'),
+    html: appShell(template, PAGE_TITLES['not-found'], '<main id="main"><h1>Page not found</h1><p><a href="/">Browse challenges</a></p></main>'),
   })
   return pages
 }
 
 export function sitemap(index: ContentIndex): string {
-  const urls = ['/challenges', '/about', ...index.challenges.flatMap((e) => languagesOf(e).map((l) => solvePath(e.id, l)))]
+  const urls = ['/', '/about', ...index.challenges.flatMap((e) => languagesOf(e).map((l) => solvePath(e.id, l)))]
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + urls.map((u) => `  <url><loc>${SITE_URL}${u}</loc></url>\n`).join('')
     + '</urlset>\n'

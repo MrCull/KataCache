@@ -372,7 +372,7 @@ function switchLanguage(next: Language) {
   <p v-if="load.kind === 'loading'" role="status">Loading challenge…</p>
   <div v-else-if="load.kind === 'missing'">
     <h1>Challenge not found</h1>
-    <p>There's no challenge called <code>{{ id }}</code>. <RouterLink to="/challenges">Browse challenges</RouterLink></p>
+    <p>There's no challenge called <code>{{ id }}</code>. <RouterLink to="/">Browse challenges</RouterLink></p>
   </div>
   <div v-else-if="load.kind === 'error'" role="alert">
     <h1>Couldn't load this challenge</h1>

@@ -9,7 +9,6 @@ import { editorText } from './helpers.ts'
  */
 const pages = [
   { path: '/', heading: 'Challenges' },
-  { path: '/challenges', heading: 'Challenges' },
   { path: '/solve/pair-sum/javascript', heading: 'Pair sum' },
   { path: '/solve/highest-spending-customers/csharp', heading: 'Highest spending customers' },
   { path: '/progress', heading: 'Your progress' },
@@ -25,6 +24,15 @@ test('every page loads cleanly with a 200 and shows its heading', async ({ page 
     await expect(page.getByRole('heading', { name: heading, level: 1 }), path).toBeVisible()
     await expect(page.getByTestId('build-version'), path).toBeVisible()
   }
+})
+
+test('the catalogue\'s old address redirects to / for good, so search engines move it', async ({ page, request }) => {
+  const old = await request.get('/challenges', { maxRedirects: 0 })
+  expect(old.status()).toBe(301)
+  expect(old.headers()['location']).toBe('/')
+  await page.goto('/challenges')
+  await expect(page).toHaveURL(/:\d+\/$/)
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://kata-cache.com/')
 })
 
 test.describe('unknown addresses', () => {
@@ -71,7 +79,7 @@ test('a challenge page and the catalogue load without layout shift', async ({ pa
       for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.shift += e.value
     }).observe({ type: 'layout-shift', buffered: true })
   })
-  for (const path of ['/solve/pair-sum/javascript', '/challenges']) {
+  for (const path of ['/solve/pair-sum/javascript', '/']) {
     await page.goto(path)
     await expect(page.getByTestId('build-version')).toBeAttached()
     await page.waitForTimeout(1500)

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
 
 test('skip sticks until a full reset', async ({ page }) => {
-  await page.goto('/challenges')
+  await page.goto('/')
   await page.getByRole('button', { name: 'I know the way.' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
@@ -23,7 +23,7 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java
     test.skip(language === 'C#' && !existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP)
     test.setTimeout(90000)
     await page.setViewportSize(language === 'TypeScript' ? { width: 390, height: 844 } : { width: 1440, height: 860 })
-    await page.goto('/challenges')
+    await page.goto('/')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Welcome, new apprentice.')
     await expect(dialog).toContainText('Which path will you walk?')
@@ -41,10 +41,10 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java
     await expect(dialog.getByRole('link', { name: /Continue · Basics/ })).toContainText(sql ? 'Customers in London' : 'Biggest value')
     await expect(dialog.getByRole('link', { name: /Skip ahead to Easy/ })).toContainText(sql ? 'Customers who never ordered' : 'Anagram test')
     const catalogue = dialog.getByRole('link', { name: 'All challenges' })
-    await expect(catalogue).toHaveAttribute('href', '/challenges')
+    await expect(catalogue).toHaveAttribute('href', '/')
     if (language === 'TypeScript') {
       await catalogue.click()
-      await expect(page).toHaveURL(/\/challenges$/)
+      await expect(page).toHaveURL(/:\d+\/$/)
       await expect(dialog).toHaveCount(0)
       return
     }
@@ -63,7 +63,7 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java
   test('the wrong first answer fails the tests in ' + language, async ({ page }) => {
     test.skip(language === 'C#' && !existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP)
     test.setTimeout(90000)
-    await page.goto('/challenges')
+    await page.goto('/')
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: language, exact: true }).click()
     await dialog.getByRole('button', { name: answers(language).wrong }).click()
@@ -75,7 +75,7 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java
 test.describe('touch introduction', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
   test('correct a mistake and replay without changing the saved answer', async ({ page }) => {
-    await page.goto('/challenges')
+    await page.goto('/')
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'JavaScript' }).click()
     await dialog.getByRole('button', { name: /a - b/ }).click()
@@ -99,13 +99,13 @@ test.describe('touch introduction', () => {
 
 test('the tutorial challenge, opened from the catalogue, asks the same question and runs the answer', async ({ page }) => {
   test.setTimeout(90000)
-  await page.goto('/challenges')
+  await page.goto('/')
   await page.getByRole('button', { name: 'I know the way.' }).click()
   await expect(page.getByRole('heading', { name: /^Tutorial/ })).toBeVisible()
   await page.getByRole('link', { name: 'Add up two numbers' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Tutorial · Step 2 of 3')
-  await expect(page).toHaveURL(/\/challenges$/)
+  await expect(page).toHaveURL(/:\d+\/$/)
   await dialog.getByRole('button', { name: /a \+ b/ }).click()
   await expect(page.getByText('Watch how to run tests')).toBeInViewport({ timeout: 30000 })
   await expect(dialog).toContainText('Challenge solved!', { timeout: 60000 })

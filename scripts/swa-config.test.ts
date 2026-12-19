@@ -28,6 +28,14 @@ describe('generated Static Web Apps config', () => {
     expect(config.responseOverrides['404']).toEqual({ rewrite: '/404.html', statusCode: 404 })
   })
 
+  it('app sends the catalogue\'s old address to / with a permanent redirect, ahead of any other route', () => {
+    const { routes } = webConfig({ runnerOrigin: 'https://run.kata-cache.com' })
+    expect(routes.slice(0, 2)).toEqual([
+      { route: '/challenges', redirect: '/', statusCode: 301 },
+      { route: '/challenges/*', redirect: '/', statusCode: 301 },
+    ])
+  })
+
   it('app allows nothing from Cloudflare unless analytics is on', () => {
     const config = webConfig({ runnerOrigin: 'https://run.kata-cache.com' })
     expect(config.globalHeaders['Content-Security-Policy']).not.toContain('cloudflareinsights')

@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test'
 // Run references through the deployed sandbox. Neither learner code nor
 // reference code gets to execute in the Node process that runs CI.
 async function connect(page: Page) {
-  await page.goto('/challenges')
+  await page.goto('/')
   return page.evaluateHandle(async ({ origin, protocolVersion }) => {
     const frame = document.createElement('iframe')
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin')

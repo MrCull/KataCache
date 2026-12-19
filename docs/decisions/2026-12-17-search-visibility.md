@@ -15,3 +15,5 @@ The owner wants KataCache to come up in web search and in AI assistants' answers
 Outside the code, and only the owner can do these: verify the domain in Google Search Console and Bing Webmaster Tools (Bing's index feeds Copilot and is one of ChatGPT search's sources) and submit the sitemap there; get real links from places programmers read (the GitHub README, dev.to, Reddit, newsletters). Links and usage move rankings far more than any tag.
 
 Unknown URLs stopped falling back to `/index.html` on 18 December 2026: see [2026-12-18-real-404s.md](2026-12-18-real-404s.md).
+
+The catalogue moved to `/`, with `/challenges` redirecting there, on 19 December 2026: see [2026-12-19-catalogue-at-root.md](2026-12-19-catalogue-at-root.md).

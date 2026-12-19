@@ -5,9 +5,9 @@
  */
 import { ref } from 'vue'
 
-export const catalogueLink = ref('/challenges')
+export const catalogueLink = ref('/')
 
-let scrolled = { path: '/challenges', y: 0 }
+let scrolled = { path: '/', y: 0 }
 
 /** The catalogue is showing `path`, scrolled to `y` if given. A new path starts at the top. */
 export function rememberCatalogue(path: string, y?: number): void {

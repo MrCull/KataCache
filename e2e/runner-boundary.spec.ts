@@ -59,7 +59,7 @@ test('app connects to the runner over a dedicated channel and gets pongs', async
 })
 
 test('runner rejects a mismatched protocol version', async ({ page }) => {
-  await page.goto('/challenges')
+  await page.goto('/')
   const { first } = await sayHello(page, {
     runnerUrl: `${RUNNER}/`,
     hello: { ...goodHello, protocolVersion: 999 },
@@ -73,7 +73,7 @@ test('runner rejects a mismatched protocol version', async ({ page }) => {
 })
 
 test('runner ignores a malformed hello', async ({ page }) => {
-  await page.goto('/challenges')
+  await page.goto('/')
   const { first } = await sayHello(page, {
     runnerUrl: `${RUNNER}/`,
     hello: { ...goodHello, extra: 'field' },
@@ -82,7 +82,7 @@ test('runner ignores a malformed hello', async ({ page }) => {
 })
 
 test('runner accepts only one handshake per page load', async ({ page }) => {
-  await page.goto('/challenges')
+  await page.goto('/')
   const { first, second } = await sayHello(page, { runnerUrl: `${RUNNER}/`, hello: goodHello, secondHello: true })
   expect(first).toMatchObject({ kind: 'ready', sessionId: 'test-session' })
   expect(second).toBe('no-reply')
@@ -114,14 +114,14 @@ test('runner refuses to be framed by other sites (CSP frame-ancestors)', async (
 })
 
 test('app only allows the runner as a frame and cannot itself be framed', async ({ request }) => {
-  const response = await request.get('/challenges')
+  const response = await request.get('/')
   const csp = response.headers()['content-security-policy'] ?? ''
   expect(csp).toContain(`frame-src ${RUNNER}`)
   expect(csp).toContain("frame-ancestors 'none'")
 })
 
 test('analytics stay off unless a production token is set, and never reach the runner', async ({ request }) => {
-  const app = await request.get('/challenges')
+  const app = await request.get('/')
   expect(app.headers()['content-security-policy']).not.toMatch(/cloudflareinsights|google/)
   expect(await app.text()).not.toContain('cloudflareinsights')
   const runner = await request.get(`${RUNNER}/`)
