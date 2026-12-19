@@ -76,3 +76,16 @@ test('a challenge page and the catalogue load without layout shift', async ({ pa
     expect(await page.evaluate(() => (window as unknown as { shift: number }).shift), path).toBeLessThan(0.1)
   }
 })
+
+test('Progress opens from an existing solve tab when a deployment replaces its assets', async ({ page }) => {
+  await page.goto('/solve/pair-sum/javascript')
+  const lines = page.getByTestId('code-editor').locator('.view-lines')
+  await lines.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.insertText('// keep my draft')
+  // An old tab can still run the code it loaded, but its old asset URLs may now return 404.
+  await page.route('**/assets/*.{js,css}', route => route.fulfill({ status: 404 }))
+  await page.getByRole('link', { name: 'Progress', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Your progress' })).toBeVisible()
+  await expect(page.getByTestId('in-progress')).toContainText('Pair sum')
+})

@@ -1,5 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+// Keep Progress available to an open solve tab even if a deployment replaces
+// the versioned JS and CSS files before the learner clicks the link.
+import ProgressView from './views/ProgressView.vue'
+
 declare module 'vue-router' {
   interface RouteMeta {
     /** How wide the page may grow (docs/decisions/2026-12-16-page-widths.md). Unset means reading width. */
@@ -19,7 +23,7 @@ export const router = createRouter({
       props: true,
       meta: { width: 'workspace' },
     },
-    { path: '/progress', name: 'progress', component: () => import('./views/ProgressView.vue') },
+    { path: '/progress', name: 'progress', component: ProgressView },
     { path: '/licences', name: 'licences', component: () => import('./views/LicencesView.vue') },
     { path: '/diagnostics', name: 'diagnostics', component: () => import('./views/DiagnosticsView.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },

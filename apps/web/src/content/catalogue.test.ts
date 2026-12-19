@@ -34,6 +34,23 @@ describe('suggestions', () => {
   const entries = [warm, other, entry('cs', ['csharp']), easy]
   const done = (challengeId: string) => ({ challengeId, revision: 1, language: 'javascript' as const, best: 100 })
 
+  it('mixes EF labs into C# practice and follows a lab with an unfinished algorithm', () => {
+    const algorithm = entry('a', ['csharp'])
+    const lab = { ...entry('lab', ['csharp', 'sql']), track: 'query-labs' as const }
+    const secondLab = { ...lab, id: 'second-lab' }
+    const later = entry('later', ['csharp'])
+    const harder = { ...entry('harder', ['csharp']), difficulty: 'hard' as const }
+    const mixed = [algorithm, lab, secondLab, later, harder]
+    expect(suggestions(mixed, algorithm, 'csharp', []).next).toBe(lab)
+    expect(suggestions(mixed, lab, 'csharp', [])).toMatchObject({ next: later, alternative: harder })
+    expect(suggestions(mixed, lab, 'sql', []).next).toBe(secondLab)
+    const solved = [algorithm, later].map(e => ({ ...done(e.id), language: 'csharp' as const }))
+    expect(suggestions(mixed, lab, 'csharp', solved).next).toBe(secondLab)
+    expect(suggestions(mixed, lab, 'csharp', [done(later.id)]).next).toBe(later)
+    const started = [algorithm, lab].map(e => ({ ...done(e.id), language: 'csharp' as const }))
+    expect(suggestions(mixed, later, 'csharp', started).next).toBe(secondLab)
+  })
+
   it('continues into Basics and offers Easy in the same language', () => {
     expect(suggestions(entries, warm, 'javascript', [])).toEqual({ next: other, alternative: easy, milestone: true })
     expect(suggestions(entries, other, 'javascript', [done('easy')])).toEqual({ next: warm, alternative: null, milestone: true })
