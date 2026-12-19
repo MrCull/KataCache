@@ -299,7 +299,7 @@ onMounted(async () => {
         <button type="button" @click="router.replace({ query: {} })">Clear filters</button>
       </div>
       <div v-else ref="groupsEl" class="groups" data-testid="catalogue" @pointermove="spotlight">
-        <section v-for="g in groups" :key="g.difficulty" class="group" :data-difficulty="g.difficulty" :aria-labelledby="`group-${g.difficulty}`">
+        <section v-for="g in groups" :key="g.difficulty" class="group" :class="{ folded: g.folded }" :data-difficulty="g.difficulty" :aria-labelledby="`group-${g.difficulty}`">
           <h2 :id="`group-${g.difficulty}`">
             <!-- A finished level folds: then the whole heading is the button that opens it. -->
             <component
@@ -569,8 +569,22 @@ kbd {
   padding: 3rem 0;
   text-align: center;
 }
+/* Folded levels sit side by side, so finishing a few doesn't leave a stack of near-empty lines. */
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2.25rem;
+}
 .group {
+  flex: 1 0 100%;
+  min-width: 0;
   margin-top: 1.75rem;
+}
+.group.folded {
+  flex: 0 0 auto;
+}
+.group.folded h2 {
+  margin-bottom: 0;
 }
 .group h2 {
   margin: 0 0 0.85rem;
@@ -973,6 +987,15 @@ button.group-title:hover .chevron {
   }
   .group {
     margin-top: 1.2rem;
+  }
+  .groups {
+    column-gap: 1.25rem;
+  }
+  .group.folded {
+    margin-top: 0.8rem;
+  }
+  .group.folded h2 {
+    font-size: 1.1rem;
   }
   /* The status gets its own column under the title, so a long one ("4 of 5 tests failing") doesn't widen the chevron's and squeeze the title. */
   [data-layout='list'] .list .row {
