@@ -7,7 +7,7 @@ import { setSetting } from '../storage/db.ts'
 import { lastOpened, parseLastOpened, rememberOpened } from './lastOpened.ts'
 import { shortcut } from './platform.ts'
 
-async function mountApp(start = '/challenges') {
+async function mountApp(start = '/') {
   const router = await testRouter(start)
   const wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()

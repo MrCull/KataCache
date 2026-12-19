@@ -64,7 +64,7 @@ const execute = (runId: string, source: string, opts: { executionMs?: number; ca
 })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/challenges')
+  await page.goto('/')
 })
 
 test('runs the Pair sum reference and returns one result per case', async ({ page }) => {

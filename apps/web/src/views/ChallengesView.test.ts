@@ -30,7 +30,7 @@ const paths: GuidedPath[] = [
 
 const mounted: ReturnType<typeof mount>[] = []
 
-async function mountCatalogue(start = '/challenges') {
+async function mountCatalogue(start = '/') {
   const router = await testRouter(start)
   const wrapper = mount(ChallengesView, { global: { plugins: [router] }, attachTo: document.body })
   mounted.push(wrapper)
@@ -54,7 +54,7 @@ describe('catalogue', () => {
   })
 
   it('groups challenges by difficulty, said once on the group', async () => {
-    const { wrapper } = await mountCatalogue('/challenges?all=1')
+    const { wrapper } = await mountCatalogue('/?all=1')
     expect(wrapper.findAll('.group h2').map((h) => h.text())).toEqual(['Tutorial 1', 'Basics 1', 'Medium 1', 'Boss 1'])
     expect(titles(wrapper)).toEqual(['Add up', 'Pair sum', 'Edit distance', 'Top spenders'])
     expect(wrapper.get('[data-testid=challenge-edit-distance]').text()).not.toContain('Medium')
@@ -112,17 +112,17 @@ describe('catalogue', () => {
   })
 
   it('with every language shown, keeps challenges that lack yours, says so, and opens them in one they offer', async () => {
-    const { wrapper } = await mountCatalogue('/challenges?all=1')
+    const { wrapper } = await mountCatalogue('/?all=1')
     const lab = wrapper.get('[data-testid=challenge-top-spenders]')
     expect(lab.text()).toContain('C# only')
     expect(href(wrapper, 'top-spenders')).toBe('/solve/top-spenders/csharp')
   })
 
   it('filters by text and difficulty from the URL, with a way back from no results', async () => {
-    const { wrapper, router } = await mountCatalogue('/challenges?q=two%20sum')
+    const { wrapper, router } = await mountCatalogue('/?q=two%20sum')
     expect(titles(wrapper)).toEqual(['Pair sum'])
 
-    await router.replace('/challenges?difficulty=boss&all=1')
+    await router.replace('/?difficulty=boss&all=1')
     await flushPromises()
     expect(titles(wrapper)).toEqual(['Top spenders'])
 
@@ -130,7 +130,7 @@ describe('catalogue', () => {
     await flushPromises()
     expect(router.currentRoute.value.query.difficulty).toBeUndefined()
 
-    await router.replace('/challenges?q=zzz')
+    await router.replace('/?q=zzz')
     await flushPromises()
     expect(wrapper.text()).toContain('No challenges match these filters.')
     await wrapper.get('.empty button').trigger('click')
@@ -139,7 +139,7 @@ describe('catalogue', () => {
   })
 
   it('switches between list and card views and remembers the choice', async () => {
-    const { wrapper } = await mountCatalogue('/challenges?all=1')
+    const { wrapper } = await mountCatalogue('/?all=1')
     const page = () => wrapper.get('.catalogue-page')
     expect(page().attributes('data-layout')).toBe('list')
 
@@ -160,7 +160,7 @@ describe('catalogue', () => {
     await submitForTest('add-up', 'csharp', 100)
     await submitForTest('top-spenders', 'csharp', 100)
     await setSetting('preferredLanguage', 'javascript')
-    const { wrapper } = await mountCatalogue('/challenges?all=1')
+    const { wrapper } = await mountCatalogue('/?all=1')
     expect(wrapper.get('[data-testid=status-pair-sum]').text()).toBe('Solved')
     expect(wrapper.get('[data-testid=status-edit-distance]').text()).toBe('3 of 5 tests failing')
     expect(wrapper.get('[data-testid=status-edit-distance]').attributes('title')).toBe('Your best run passed 2 of 5 tests')
@@ -178,7 +178,7 @@ describe('catalogue', () => {
     await submitForTest('edit-distance', 'javascript', 40)
     await submitForTest('top-spenders', 'csharp', 100)
     await setSetting('preferredLanguage', 'javascript')
-    const { wrapper, router } = await mountCatalogue('/challenges?all=1')
+    const { wrapper, router } = await mountCatalogue('/?all=1')
     const level = (d: string) => wrapper.find(`[data-testid=level-progress-${d}]`)
     const heading = (d: string) => wrapper.get(`#group-${d}`).text()
     expect(heading('basics')).toBe('Basics 1/1 solved')
@@ -189,14 +189,14 @@ describe('catalogue', () => {
     // Boss has nothing in JavaScript, so there's no progress to show.
     expect(heading('boss')).toBe('Boss 1')
 
-    await router.replace('/challenges?status=unsolved')
+    await router.replace('/?status=unsolved')
     await flushPromises()
     expect(level('basics').exists()).toBe(false)
     expect(heading('medium')).toBe('Medium 1')
 
     await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
     expect(level('boss').exists()).toBe(false) // solved, so filtered out
-    await router.replace('/challenges')
+    await router.replace('/')
     await flushPromises()
     expect(level('boss').attributes('title')).toBe('1 of 1 Boss challenges solved in C#')
   })
@@ -221,27 +221,27 @@ describe('catalogue', () => {
     expect(list().isVisible()).toBe(false)
 
     // A search shows every match, finished level or not.
-    await router.replace('/challenges?q=pair')
+    await router.replace('/?q=pair')
     await flushPromises()
     expect(list().isVisible()).toBe(true)
     expect(wrapper.find('[data-testid=level-toggle-basics]').exists()).toBe(false)
 
     // In another language the level isn't finished.
-    await router.replace('/challenges')
+    await router.replace('/')
     await flushPromises()
     await wrapper.get('.langbar [data-lang=csharp]').trigger('click')
     expect(list().isVisible()).toBe(true)
   })
 
   it('keeps the search, filters and scroll for Back to challenges', async () => {
-    const { wrapper, router } = await mountCatalogue('/challenges?q=pair&difficulty=basics')
-    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=basics')
+    const { wrapper, router } = await mountCatalogue('/?q=pair&difficulty=basics')
+    expect(catalogueLink.value).toBe('/?q=pair&difficulty=basics')
     scrollTo(0, 240)
     dispatchEvent(new Event('scroll'))
     await router.push('/solve/pair-sum/javascript')
     scrollTo(0, 0) // the router's scroll to the top of the next page
     dispatchEvent(new Event('scroll'))
-    expect(catalogueLink.value).toBe('/challenges?q=pair&difficulty=basics')
+    expect(catalogueLink.value).toBe('/?q=pair&difficulty=basics')
     wrapper.unmount()
 
     const back = await mountCatalogue(catalogueLink.value)

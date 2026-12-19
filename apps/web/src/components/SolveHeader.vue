@@ -46,14 +46,14 @@ const pathStep = computed(() => (props.path ? props.path.steps.findIndex((s) => 
       <h1>{{ meta.title }}</h1>
       <span class="meta">
         <span class="difficulty" :data-level="entry.difficulty">{{ meta.difficulty.replace('-', ' ') }}</span>
-        <RouterLink v-if="level" :to="`/challenges?difficulty=${entry.difficulty}`" class="level-link" data-testid="level-progress">
+        <RouterLink v-if="level" :to="`/?difficulty=${entry.difficulty}`" class="level-link" data-testid="level-progress">
           <LevelMeter :solved="level.solved" :total="level.total" :label="levelLabel" />
         </RouterLink>
         <span v-for="topic in shownTopics(entry.topics, language).slice(0, 2)" :key="topic" class="topic">
           {{ topicLabel(topic) }}
         </span>
         <span v-if="best !== null" class="best" :class="{ partial: best < 100 }" :title="bestTitle(best, bestRun)" data-testid="best-score">{{ bestLabel(best, bestRun) }}</span>
-        <RouterLink v-if="path" to="/challenges" class="path" data-testid="path-step">
+        <RouterLink v-if="path" to="/" class="path" data-testid="path-step">
           {{ path.path.title }}: step {{ pathStep }} of {{ path.steps.length }}
         </RouterLink>
       </span>

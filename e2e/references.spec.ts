@@ -37,7 +37,7 @@ test.describe('runner sweep', () => {
 
   test('every reference scores 100 through the browser runner', async ({ page }) => {
     test.setTimeout(10 * 60_000)
-    await page.goto('/challenges')
+    await page.goto('/')
     await page.evaluate(async (runnerUrl) => {
       const origin = new URL(runnerUrl).origin
       const frame = document.createElement('iframe')

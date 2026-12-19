@@ -21,7 +21,7 @@ const page = (path: string) => pages.find((p) => p.path === path)?.html ?? ''
 describe('static pages for crawlers', () => {
   it('writes the catalogue and one page per challenge language, JavaScript first', () => {
     expect(pages.map((p) => p.path)).toEqual([
-      '/index.html', '/challenges/index.html',
+      '/index.html',
       '/solve/pair-sum/javascript/index.html', '/solve/pair-sum/csharp/index.html', '/solve/order-totals/csharp/index.html',
       '/about/index.html', '/progress/index.html', '/licences/index.html', '/diagnostics/index.html', '/404.html',
     ])
@@ -29,7 +29,9 @@ describe('static pages for crawlers', () => {
 
   it('writes a page for every route the app has, since unknown URLs are 404s', () => {
     const router = readFileSync(new URL('../apps/web/src/router.ts', import.meta.url), 'utf8')
-    const routes = [...router.matchAll(/path: '([^']+)'/g)].map((m) => m[1] ?? '').filter((r) => !r.includes(':'))
+    // A redirect needs no page: the host answers it (scripts/swa-config.ts).
+    const routes = [...router.matchAll(/path: '([^']+)', (?!redirect)/g)].map((m) => m[1] ?? '').filter((r) => !r.includes(':'))
+    expect(routes).toContain('/')
     for (const route of routes) expect(pages.map((p) => p.path), route).toContain(route === '/' ? '/index.html' : `${route}/index.html`)
   })
 
@@ -82,13 +84,12 @@ describe('static pages for crawlers', () => {
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as { '@type': string })
     expect(blocks.map((b) => b['@type'])).toEqual(['LearningResource', 'BreadcrumbList'])
     const evil = seoPages(TEMPLATE, { ...index, challenges: [entry('x', { title: '</script><b>' })] }, new Map([['x', { problem: '', starters: { csharp: '', javascript: '', typescript: '' } } as unknown as ChallengePack]]))
-    expect(evil[2]!.html).not.toContain('</script><b>')
+    expect(evil[1]!.html).not.toContain('</script><b>')
   })
 
-  it('links every challenge from the catalogue, which / and /challenges share', () => {
+  it('puts the catalogue at /, its canonical address, linking every challenge', () => {
     const html = page('/index.html')
-    expect(html).toBe(page('/challenges/index.html'))
-    expect(html).toContain('<link rel="canonical" href="https://kata-cache.com/challenges" />')
+    expect(html).toContain('<link rel="canonical" href="https://kata-cache.com/" />')
     expect(html).toContain('<a href="/solve/pair-sum/javascript">Pair sum</a>')
     expect(html).toContain('<a href="/solve/order-totals/csharp">Title order-totals</a>')
     expect(html).toContain('<h2>EF Core query labs</h2>')
@@ -103,6 +104,8 @@ describe('sitemap, robots.txt and llms.txt', () => {
   it('lists every public page in the sitemap', () => {
     const xml = sitemap(index)
     expect(xml.match(/<loc>/g)).toHaveLength(5)
+    expect(xml).toContain('<loc>https://kata-cache.com/</loc>')
+    expect(xml).not.toContain('/challenges')
     expect(xml).toContain('<loc>https://kata-cache.com/about</loc>')
     expect(xml).toContain('<loc>https://kata-cache.com/solve/order-totals/csharp</loc>')
   })

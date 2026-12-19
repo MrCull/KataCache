@@ -75,7 +75,7 @@ function setQuery(key: string, value: string) {
 }
 
 // Back to challenges returns here, with the same search, filters and scroll.
-const onCatalogue = () => route.path === '/challenges'
+const onCatalogue = () => route.path === '/'
 watch(
   () => route.fullPath,
   (path) => {
@@ -208,7 +208,7 @@ onMounted(async () => {
       practising.value = pref as Language
       firstVisit.value = false
     }
-    introduction.value = firstVisit.value && route.fullPath === '/challenges'
+    introduction.value = firstVisit.value && route.fullPath === '/'
       && index.challenges.some(e => introIds.has(e.id))
       && !records.progress.length && !records.drafts.length && !records.attempts.length
       && !records.settings.some(s => s.key === 'introSeen' && s.value)

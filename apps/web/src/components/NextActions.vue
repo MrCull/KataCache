@@ -60,7 +60,7 @@ const alternativeLabel = computed(() => {
   <div v-if="!primaryOnly" class="secondary">
     <slot name="review" />
     <button type="button" data-testid="compare-reference" @click="$emit('compare')">Compare solutions</button>
-    <RouterLink v-if="next && !path" to="/challenges">All challenges</RouterLink>
+    <RouterLink v-if="next && !path" to="/">All challenges</RouterLink>
     <details v-if="related || otherLanguages.length || $slots.default">
       <summary>More</summary>
       <slot />

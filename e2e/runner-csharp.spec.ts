@@ -33,7 +33,7 @@ test.describe('C# in the browser runner', () => {
   })
 
   async function connect(page: Page) {
-    await page.goto('/challenges')
+    await page.goto('/')
     await page.evaluate(async (runnerUrl) => {
       const origin = new URL(runnerUrl).origin
       const frame = document.createElement('iframe')

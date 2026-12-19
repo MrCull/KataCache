@@ -13,7 +13,7 @@ import { siteConfig } from '../config.ts'
     </li>
   </ul>
   <p>
-    <RouterLink to="/challenges">Browse the challenges</RouterLink>
+    <RouterLink to="/">Browse the challenges</RouterLink>
     · <a :href="siteConfig.repoUrl" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
     · <RouterLink to="/licences">Open-source licences</RouterLink>
   </p>

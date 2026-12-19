@@ -14,8 +14,10 @@ declare module 'vue-router' {
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/challenges' },
-    { path: '/challenges', name: 'challenges', component: () => import('./views/ChallengesView.vue'), meta: { width: 'browse' } },
+    { path: '/', name: 'challenges', component: () => import('./views/ChallengesView.vue'), meta: { width: 'browse' } },
+    // The catalogue's old address. The host answers it with a 301 (scripts/swa-config.ts);
+    // this catches a tab opened before the move, and keeps its search and filters.
+    { path: '/challenges', redirect: '/' },
     {
       path: '/solve/:id/:language',
       name: 'solve',

@@ -10,7 +10,7 @@ const reference = readFileSync('challenges/algorithms/pair-sum/reference/solutio
  * with Monaco, the runner and IndexedDB (docs/decisions/2026-12-14-component-tests.md).
  */
 test('pick a language, use a hint, solve, and see the tag, the streak and the theme stick', async ({ page }) => {
-  await page.goto('/challenges')
+  await page.goto('/')
   await page.getByRole('button', { name: 'I know the way.' }).click()
   // A first visit asks for a language before anything else; the answer then sits in the language bar.
   await expect(page.getByRole('heading', { name: 'Which language do you want to practise?' })).toBeVisible()

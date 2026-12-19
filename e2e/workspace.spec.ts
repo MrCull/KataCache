@@ -61,7 +61,7 @@ test('a learner fails, fixes, passes, and finds their work after a refresh', asy
   await expect.poll(() => editorText(page)).toContain('next.set(numbers[i], i)')
   await expect(page.getByTestId('best-score')).toHaveText('✓ Solved')
 
-  await page.goto('/challenges')
+  await page.goto('/')
   await expect(page.getByTestId('status-pair-sum')).toHaveText('Solved')
 })
 

@@ -141,12 +141,12 @@ async function resetProgress() {
           <RouterLink :to="`/solve/${lastOpened.id}/${lastOpened.language}`" class="button primary" data-testid="no-work-continue">
             Continue: {{ lastOpened.title }} →
           </RouterLink>
-          <RouterLink to="/challenges">or browse challenges</RouterLink>
+          <RouterLink to="/">or browse challenges</RouterLink>
         </p>
       </template>
       <template v-else>
         <p>Your drafts and test results will appear here.</p>
-        <RouterLink to="/challenges" class="button">Browse challenges →</RouterLink>
+        <RouterLink to="/" class="button">Browse challenges →</RouterLink>
       </template>
     </div>
   </template>

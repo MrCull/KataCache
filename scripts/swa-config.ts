@@ -22,14 +22,23 @@ const CACHE_ROUTES = [
   { route: '/', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/index.html', headers: { 'Cache-Control': 'no-cache' } },
   // The static pages for crawlers (scripts/seo-pages.ts) name hashed assets too.
-  { route: '/challenges', headers: { 'Cache-Control': 'no-cache' } },
-  { route: '/challenges/*', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/solve/*', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/progress', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/about', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/licences', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/diagnostics', headers: { 'Cache-Control': 'no-cache' } },
   { route: '/404.html', headers: { 'Cache-Control': 'no-cache' } },
+]
+
+/**
+ * The catalogue moved from `/challenges` to `/` on 19 December 2026. Search
+ * engines and old links still know the old address, so it answers with a
+ * permanent redirect. Listed before the other routes: the host uses the first
+ * route that matches.
+ */
+const MOVED_ROUTES = [
+  { route: '/challenges', redirect: '/', statusCode: 301 },
+  { route: '/challenges/*', redirect: '/', statusCode: 301 },
 ]
 
 /** Cloudflare Web Analytics: the beacon script and where it reports. App only, never the runner. */
@@ -80,7 +89,7 @@ export function webConfig(opts: { runnerOrigin: string; analytics?: boolean; goo
     // so any other URL is a real 404, which search engines need to see. The
     // 404 page is the app, so the router still shows its not-found page.
     responseOverrides: { '404': { rewrite: '/404.html', statusCode: 404 } },
-    routes: CACHE_ROUTES,
+    routes: [...MOVED_ROUTES, ...CACHE_ROUTES],
     globalHeaders: {
       ...COMMON_HEADERS,
       // Cloudflare rejects beacon reports that arrive without a Referer. Send
