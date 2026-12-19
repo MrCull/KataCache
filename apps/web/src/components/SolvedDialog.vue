@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 /** How long the fireworks go off over the dimmed page before the card appears. */
-const FIREWORKS_MS = 1400
+const FIREWORKS_MS = 900
 
 const props = defineProps<{ panel: HTMLElement | undefined; title: string; milestone: boolean }>()
 const emit = defineEmits<{ dismiss: [] }>()

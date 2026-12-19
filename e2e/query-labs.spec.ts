@@ -80,3 +80,16 @@ test.describe('EF Core query labs', () => {
     expect(await first.getByTestId('actual').innerText()).toBe(await first.getByTestId('expected').innerText())
   })
 })
+
+test('Enter aligns a new LINQ step with Select in Paid order lines', async ({ page }) => {
+  await page.setViewportSize({ width: 1540, height: 1040 })
+  await page.goto('/solve/paid-order-lines/csharp')
+  const line = page.getByTestId('code-editor').locator('.view-line').filter({ hasText: 'db.OrderLines' })
+  await line.click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('.Where(row => row.Quantity > 0)')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('.OrderBy(row => row.OrderId)')
+  await expect.poll(() => editorText(page)).toContain('    return db.OrderLines\n        .Where(row => row.Quantity > 0)\n        .OrderBy(row => row.OrderId)\n        .Select')
+})

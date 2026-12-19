@@ -24,7 +24,7 @@ describe('solved dialog', () => {
     expect(w.find('[data-testid=fireworks]').exists()).toBe(true)
     expect(w.get('[data-testid=solved-card]').classes()).toContain('waiting')
 
-    await vi.advanceTimersByTimeAsync(1399)
+    await vi.advanceTimersByTimeAsync(899)
     expect(w.get('[data-testid=solved-card]').classes()).toContain('waiting')
 
     await vi.advanceTimersByTimeAsync(1)
