@@ -8,6 +8,9 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
+// [JSExport] works only in the browser, which is the only place this runs.
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]
+
 // The app's C# analysis worker drives everything through the [JSExport] methods below.
 // Analysis only: nothing here emits, loads or runs code.
 return;
