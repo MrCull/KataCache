@@ -8,3 +8,5 @@ The owner asked for a level between Warm-up and Easy and one above Hard, and for
 - **Counts after:** Warm-up 3, Basics 8, Easy 13, Medium 23, Hard 5, Boss 1.
 - **The level icon has four bars** for Basics to Hard. Warm-up keeps its flame and Boss gets a crown, so the two ends stand apart from the ladder.
 - This refines the brief's three levels (09-syllabus) and its Easy/Medium/Hard targets, as the warm-up decision already did.
+
+Partly reversed 20 December 2026: Rotate square matrix is Medium again ([Rotate square matrix back to Medium](2026-12-20-rotate-matrix-medium.md)).
