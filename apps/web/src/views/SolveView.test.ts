@@ -172,6 +172,33 @@ describe('solve page', () => {
     w.unmount()
   })
 
+  it('offers Skip for now while another challenge at the level is unsolved, and not once this one is solved', async () => {
+    phone()
+    // Pair sum is solved by an earlier test: two more at its level are not.
+    const pair = content[0]!
+    const twin = (id: string, title: string) => ({ entry: { ...pair.entry, id, title, revision: 1, pack: `${id}.json` }, pack: { ...pair.pack, meta: { ...pair.pack.meta, id, title, revision: 1 } } })
+    content.push(twin('twin-a', 'Twin A'), twin('twin-b', 'Twin B'))
+    try {
+      const w = await solve('twin-a', 'javascript')
+      const skip = w.get('[data-testid=skip-challenge]')
+      expect(skip.text()).toBe('Skip for now')
+      expect(skip.attributes('href')).toBe('/solve/twin-b/javascript')
+      expect(skip.attributes('title')).toBe('Try Twin B first. This one comes back before the level ends.')
+      w.unmount()
+
+      const { submitForTest } = await import('../test/harness.ts')
+      await submitForTest('twin-a', 'javascript', 100)
+      const solved = await solve('twin-a', 'javascript')
+      expect(solved.find('[data-testid=skip-challenge]').exists()).toBe(false)
+      solved.unmount()
+
+      const last = await solve('twin-b', 'javascript')
+      expect(last.find('[data-testid=skip-challenge]').exists()).toBe(false)
+    } finally {
+      content.splice(1)
+    }
+  })
+
   it('shows no Best when every run so far stopped at a compile error', async () => {
     phone()
     const { recordSubmission } = await import('../storage/db.ts')

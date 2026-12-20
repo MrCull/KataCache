@@ -56,7 +56,7 @@ describe('results', () => {
     expect(headings.map((h) => [h.text(), h.classes('failed')])).toEqual([['basic', false], ['✗ other (failed)', true]])
     expect(w.find('.console b').exists()).toBe(false)
     await w.setProps({ language: 'python', state: { kind: 'idle' } })
-    expect(w.get('.console summary').text()).toContain('print("total =", total)')
+    expect(w.get('.console summary').text()).toContain('If stuck, log values like this: print("total =", total)')
     expect(w.find('.console pre').exists()).toBe(false)
     await w.setProps({ language: 'sql' })
     expect(w.get('.console').text()).toContain('SELECT')

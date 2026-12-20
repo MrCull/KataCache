@@ -33,9 +33,10 @@ export function suggestions(entries: IndexEntry[], current: IndexEntry, language
   const at = entries.findIndex(e => e.id === current.id)
   const remaining = [...entries.slice(at + 1), ...entries.slice(0, at)].filter(e =>
     e.languages.includes(language) && !records.some(p => p.language === language && p.challengeId === e.id && p.revision === e.revision && p.best === 100))
-  // Return to any lab skipped for variety before advancing to a harder level.
+  // Finish the level before moving up: this brings back a challenge skipped for now,
+  // or a lab C# practice passed over for variety (docs/decisions/2026-12-20-skip-for-now.md).
   const sameLevel = remaining.filter(e => e.difficulty === current.difficulty)
-  const level = language === 'csharp' && sameLevel.length ? sameLevel : remaining.filter(e => e.difficulty === remaining[0]?.difficulty)
+  const level = sameLevel.length ? sameLevel : remaining.filter(e => e.difficulty === remaining[0]?.difficulty)
   const preferAlgorithm = language === 'csharp' && (current.track === 'query-labs' || current.difficulty === 'tutorial')
   const preferred = preferAlgorithm ? level.find(e => e.track === 'algorithms') : undefined
   const next = preferred ?? level[0] ?? null
