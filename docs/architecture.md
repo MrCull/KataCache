@@ -27,7 +27,7 @@ Both are static sites; nothing runs on a server. The runner is on another origin
 | `apps/runner` | `main.ts`: the frame. Handshake, worker lifetimes (the `RUNTIMES` table), watchdogs, validating worker output. `*-worker.ts`: one worker per language. | runner |
 | `apps/web` | The Vue app | app |
 | `challenges/` | Content: one folder per challenge (`docs/authoring.md`) | content build |
-| `scripts/` | Build, serve and deploy helpers (headers, SEO pages, licences) | Node |
+| `scripts/` | Build, serve and deploy helpers (headers, SEO pages, licences, screenshots) | Node |
 
 ## Inside `apps/web/src`
 

@@ -12,6 +12,7 @@
 ## Gotchas
 
 - e2e serves `dist/` with the deployed headers (`scripts/serve-dist.mjs`), on fixed ports: app `localhost:5173`, runner `127.0.0.1:5174`, stranger `localhost:5175`. It refuses a stale build, so run `npm run build` first, and stop `npm run dev` or `npm run serve` (yours included), which use the same ports. `npm run serve` serves the build on those ports for checking by hand.
+- To see a UI change, `npm run shot -- <path> [--both] [--element <css>]` screenshots the build (serving it if nothing is on 5173) and prints the files. Put scratch scripts in `tmp/` (gitignored): an ES module under `/tmp` can't import `playwright`.
 - In a sandbox that can't download Playwright browsers, run `PW_CHANNEL=chrome npx playwright test --project=chromium` against the installed Chrome. Firefox and WebKit then only run in CI.
 - Every e2e test fails on a console error or CSP violation. Opt out per test with `test.use({ allowConsoleErrors: true })`, and only for tests that provoke one on purpose. Unit and component tests fail on `console.error`/`warn`.
 - Component tests (Vue Test Utils) start with `// @vitest-environment happy-dom` and sit next to the component. Prefer them to new e2e tests (see `docs/decisions/2026-12-14-component-tests.md`).

@@ -8,6 +8,9 @@ using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
+// [JSExport] works only in the browser, which is the only place this runs.
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]
+
 // The JS worker drives everything through the [JSExport] methods below.
 return;
 
