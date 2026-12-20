@@ -5,7 +5,7 @@
   "track": "algorithms",
   "title": "Reverse a string",
   "summary": "Return the characters of a string in reverse order.",
-  "aliases": [],
+  "aliases": ["reverse string"],
   "difficulty": "basics",
   "topics": [
     "strings"

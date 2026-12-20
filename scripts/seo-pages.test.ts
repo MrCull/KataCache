@@ -95,6 +95,14 @@ describe('static pages for crawlers', () => {
     expect(html).toContain('<h2>EF Core query labs</h2>')
   })
 
+  it('describes the home page in the words people search with, naming every language', () => {
+    const html = page('/index.html')
+    expect(html).toContain('<title>KataCache: free LeetCode-style coding challenges</title>')
+    expect(html).toContain('<h1>Free LeetCode-style coding challenges and interview practice</h1>')
+    const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? ''
+    for (const name of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java']) expect(description).toContain(name)
+  })
+
   it('fails the build if index.html no longer has the markers it fills', () => {
     expect(() => seoPages('<html></html>', index, packs)).toThrow(/title/)
   })

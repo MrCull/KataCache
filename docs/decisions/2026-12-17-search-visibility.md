@@ -17,3 +17,5 @@ Outside the code, and only the owner can do these: verify the domain in Google S
 Unknown URLs stopped falling back to `/index.html` on 18 December 2026: see [2026-12-18-real-404s.md](2026-12-18-real-404s.md).
 
 The catalogue moved to `/`, with `/challenges` redirecting there, on 19 December 2026: see [2026-12-19-catalogue-at-root.md](2026-12-19-catalogue-at-root.md).
+
+The home page started saying "LeetCode-style" on 20 December 2026: see [2026-12-20-search-terms.md](2026-12-20-search-terms.md).

@@ -6,15 +6,25 @@
  */
 import type { Language } from '@practice/judge'
 import type { IndexEntry } from '@practice/content'
-import { LANGUAGE_NAMES } from './content/languages.ts'
+import { LANGUAGE_NAMES, LANGUAGE_ORDER } from './content/languages.ts'
 import { shownTopics, topicLabel } from './content/topics.ts'
 import { siteName } from './site.ts'
 
 export const SITE_URL = 'https://kata-cache.com'
 
-export const HOME_TITLE = `${siteName}: free coding challenges in JavaScript, TypeScript and C#`
+const languageList = (names: string[]) => `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+
+/**
+ * What the site is, in the words people search with: "LeetCode" and "coding challenges"
+ * are the common terms for this kind of practice (docs/decisions/2026-12-20-search-terms.md).
+ * The catalogue's banner says the same to returning learners (views/ChallengesView.vue).
+ */
+export const HOME_TAGLINE = 'Free LeetCode-style coding challenges and interview practice'
+
+export const HOME_TITLE = `${siteName}: free LeetCode-style coding challenges`
 export const HOME_DESCRIPTION =
-  'Free coding katas you solve in the browser, in JavaScript, TypeScript or C#, plus EF Core query labs. Tests run on your device. No account, no install.'
+  `${HOME_TAGLINE} in ${languageList(LANGUAGE_ORDER.map((l) => LANGUAGE_NAMES[l]))}, plus EF Core query labs. `
+  + 'Runs in your browser, no account needed.'
 
 /** "Pair sum (two sum) in C#": the first alias is often what people search for. */
 export function challengeHeading(entry: Pick<IndexEntry, 'title' | 'aliases'>, language: Language): string {
