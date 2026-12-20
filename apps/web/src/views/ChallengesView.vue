@@ -233,7 +233,7 @@ onMounted(async () => {
     <header class="head catalogue-banner" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
       <h2 v-if="firstVisit">Which language do you want to practise?</h2>
-      <p v-else>Choose a language to practise in your browser.</p>
+      <p v-else>Free LeetCode-style challenges. Pick a language to start.</p>
       <LanguagePicker :model-value="practising" :languages="LANGUAGE_ORDER" class="langbar" @update:model-value="choose" />
     </header>
 

@@ -5,7 +5,7 @@
   "track": "algorithms",
   "title": "Biggest value",
   "summary": "Return the largest number in a list.",
-  "aliases": [],
+  "aliases": ["largest number in array", "find the maximum", "max value"],
   "difficulty": "basics",
   "topics": [
     "arrays"

@@ -19,7 +19,7 @@ import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../apps/web/src/content/language
 import { siteName } from '../apps/web/src/site.ts'
 import { ABOUT_DESCRIPTION, ABOUT_POINTS, ABOUT_WHY } from '../apps/web/src/about.ts'
 import {
-  HOME_DESCRIPTION, HOME_TITLE, PAGE_TITLES, SITE_URL, challengeDescription, challengeHeading, challengeTitle,
+  HOME_DESCRIPTION, HOME_TAGLINE, HOME_TITLE, PAGE_TITLES, SITE_URL, challengeDescription, challengeHeading, challengeTitle,
 } from '../apps/web/src/seo.ts'
 
 export const OG_IMAGE = { path: '/og.png', width: 1200, height: 630 }
@@ -97,7 +97,7 @@ function catalogueBody(index: ContentIndex): string {
     })
     return `<section><h2>${TRACK_NAMES[track]}</h2><ul>${items.join('')}</ul></section>`
   })
-  return `<main id="main"><h1>${escapeHtml(HOME_TITLE.replace(`${siteName}: `, ''))}</h1>`
+  return `<main id="main"><h1>${escapeHtml(HOME_TAGLINE)}</h1>`
     + `<p>${escapeHtml(HOME_DESCRIPTION)}</p>${sections.join('')}</main>`
 }
 
