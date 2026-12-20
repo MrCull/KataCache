@@ -88,6 +88,16 @@ const level = computed(() => {
   const solvedNow = best.value === 100 && !at.solvedIds.has(props.id)
   return { solved: at.solved + (solvedNow ? 1 : 0), total: at.total }
 })
+/**
+ * Skip for now: the next unsolved challenge at this level, while this one is unsolved. Continue
+ * finishes a level before moving up, so a skipped challenge comes back (docs/decisions/2026-12-20-skip-for-now.md).
+ * Guided paths and the tutorial keep their own order.
+ */
+const skip = computed(() => {
+  if (load.value.kind !== 'ready' || path.value || lesson.value || replay.value || best.value === 100) return null
+  if (levelAtOpen.value?.solvedIds.has(props.id)) return null
+  return next.value?.difficulty === load.value.entry.difficulty ? next.value : null
+})
 const pathNext = computed(() => path.value?.steps.find((s) => !s.solved && s.entry.id !== props.id)?.entry ?? null)
 
 // Monaco doesn't support mobile browsers: phones get a plain editor.
@@ -390,10 +400,12 @@ function switchLanguage(next: Language) {
       :best-run="bestRun"
       :path="path"
       :level="level"
+      :skip="skip"
       :picker="knownLanguage && !runnable ? pickerLanguages : null"
       :failing="failing"
       :source="source"
       @switch-language="switchLanguage"
+      @skip="track('challenge_skip', { challenge_id: props.id, language: props.language })"
     />
 
     <div class="pane-tabs" role="tablist" aria-label="Workspace panes">

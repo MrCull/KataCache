@@ -24,12 +24,14 @@ const props = defineProps<{
   path: PathProgress | null
   /** How many challenges at this difficulty are solved in this language, out of how many. */
   level: { solved: number; total: number } | null
+  /** Another unsolved challenge at this level, to try first: this one comes back before the level ends. */
+  skip: IndexEntry | null
   /** When the challenge doesn't offer the language: the languages it does offer, to pick from here. */
   picker: Language[] | null
   failing: CaseVerdict | null
   source: string
 }>()
-const emit = defineEmits<{ 'switch-language': [language: Language] }>()
+const emit = defineEmits<{ 'switch-language': [language: Language]; skip: [] }>()
 
 const banned = computed(() => props.meta.bannedNamespaces ?? [])
 const levelLabel = computed(() => !props.level ? '' : `${props.level.solved} of ${props.level.total} ${DIFFICULTY_LABELS[props.entry.difficulty]} challenges solved in ${LANGUAGE_NAMES[props.language]}`)
@@ -49,6 +51,14 @@ const pathStep = computed(() => (props.path ? props.path.steps.findIndex((s) => 
         <RouterLink v-if="level" :to="`/?difficulty=${entry.difficulty}`" class="level-link" data-testid="level-progress">
           <LevelMeter :solved="level.solved" :total="level.total" :label="levelLabel" />
         </RouterLink>
+        <RouterLink
+          v-if="skip"
+          :to="`/solve/${skip.id}/${language}`"
+          class="skip"
+          :title="`Try ${skip.title} first. This one comes back before the level ends.`"
+          data-testid="skip-challenge"
+          @click="emit('skip')"
+        >Skip for now</RouterLink>
         <span v-for="topic in shownTopics(entry.topics, language).slice(0, 2)" :key="topic" class="topic">
           {{ topicLabel(topic) }}
         </span>
@@ -153,6 +163,14 @@ const pathStep = computed(() => (props.path ? props.path.steps.findIndex((s) => 
 }
 .level-link:hover {
   background: var(--surface-2);
+}
+.skip {
+  color: var(--muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.skip:hover {
+  color: var(--accent);
 }
 .topic + .topic {
   border-left: 1px solid var(--border-strong);

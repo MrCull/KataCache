@@ -56,6 +56,18 @@ describe('suggestions', () => {
     expect(suggestions(entries, other, 'javascript', [done('easy')])).toEqual({ next: warm, alternative: null, milestone: true })
   })
 
+  it('comes back to a challenge skipped for now before moving up a level', () => {
+    const basics = (id: string) => ({ ...entry(id, ['python']), difficulty: 'basics' as const })
+    const [first, second, third] = [basics('first'), basics('second'), basics('third')]
+    const harder = entry('harder', ['python'])
+    const ladder = [first, second, third, harder]
+    const solved = (...ids: string[]) => ids.map(id => ({ ...done(id), language: 'python' as const }))
+    expect(suggestions(ladder, first, 'python', []).next).toBe(second)
+    // first was skipped: after the level's last challenge, it comes back before Easy.
+    expect(suggestions(ladder, third, 'python', solved('second')).next).toBe(first)
+    expect(suggestions(ladder, third, 'python', solved('first', 'second')).next).toBe(harder)
+  })
+
   it('skips solved challenges and never recommends the same one twice', () => {
     expect(suggestions(entries, warm, 'javascript', [done('a')])).toEqual({ next: easy, alternative: null, milestone: true })
     expect(suggestions(entries, warm, 'javascript', [done('a'), done('easy')])).toEqual({ next: null, alternative: null, milestone: true })

@@ -144,9 +144,9 @@ async function viewSql(caseId: string) {
     </p>
 
     <details v-if="language && !busyText" class="console" :open="logs.length > 0">
-      <summary>Console<span v-if="logs.length"> · {{ logs.length }} {{ logs.length === 1 ? 'test' : 'tests' }}</span><code v-if="logExample">{{ logExample }}</code></summary>
-      <p v-if="!logExample" class="muted">SQLite has no console. Use SELECT to inspect values in the actual rows.</p>
-      <p v-else-if="!logs.length" class="muted">Add the example inside your code and run the tests to see output here for each case.</p>
+      <summary>Console<span v-if="logs.length"> · {{ logs.length }} {{ logs.length === 1 ? 'test' : 'tests' }}</span><span v-if="logExample" class="hint">If stuck, log values like this: <code>{{ logExample }}</code></span></summary>
+      <p v-if="!logExample" class="muted">SQLite has no console. If stuck, use SELECT to inspect values in the actual rows.</p>
+      <p v-else-if="!logs.length" class="muted">Put a line like that inside your code and run the tests: what it prints shows here, for each test.</p>
       <div v-else class="log-lines">
         <div v-for="c in logs" :key="c.caseId">
           <!-- A failed test's heading is red, with a cross so colour isn't the only sign. -->
@@ -347,7 +347,7 @@ header {
   cursor: pointer;
   font-weight: 600;
 }
-.console code {
+.console .hint {
   margin-left: 0.75rem;
   font-weight: 400;
   color: var(--muted);
