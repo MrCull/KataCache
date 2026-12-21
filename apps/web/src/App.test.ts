@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { serveCatalogue } from './test/harness.ts'
+import { serveCatalogue, submitForTest } from './test/harness.ts'
 import App from './App.vue'
 import { router } from './router.ts'
+import { refreshStreak } from './shell/streak.ts'
+import { persistence } from './storage/db.ts'
 
 describe('app shell', () => {
   it('shows which build is running, and a not-found page for unknown addresses', async () => {
@@ -19,6 +21,21 @@ describe('app shell', () => {
     expect(w.get('nav[aria-label=Main]').text()).not.toContain('Diagnostics')
     expect(w.get('[data-testid=diagnostics-link]').attributes('href')).toBe('/diagnostics')
     expect(w.get('[data-testid=repo-link]').attributes('href')).toBe('https://github.com/MrCull/KataCache')
+    w.unmount()
+  })
+
+  it('warns that saved work may go only once there is a solve to lose', async () => {
+    serveCatalogue([])
+    await router.push('/about')
+    const w = mount(App, { global: { plugins: [router] } })
+    persistence.value = 'refused'
+    await submitForTest('pair-sum', 'javascript', 40)
+    await refreshStreak()
+    expect(w.find('[data-testid=storage-warning]').exists()).toBe(false)
+
+    await submitForTest('pair-sum', 'javascript', 100)
+    await refreshStreak()
+    expect(w.get('[data-testid=storage-warning]').text()).toContain('Back it up')
     w.unmount()
   })
 })

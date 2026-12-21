@@ -6,6 +6,7 @@ import { checkPersistence, persistence } from './storage/db.ts'
 import ThemeToggle from './components/ThemeToggle.vue'
 import QuickSearch from './shell/QuickSearch.vue'
 import StreakBadge from './shell/StreakBadge.vue'
+import { hasSolved } from './shell/streak.ts'
 import { continueTo, loadLastOpened, refreshResume } from './shell/lastOpened.ts'
 
 // Shows which build is running, so a stale cache is easy to spot.
@@ -49,8 +50,8 @@ watch(() => route.path, () => void refreshResume(), { immediate: true })
   <main id="main" tabindex="-1" :data-width="route.meta.width ?? 'reading'">
     <RouterView />
   </main>
-  <!-- At the very bottom, so it never moves the page when it appears. -->
-  <p v-if="persistence === 'refused' && route.name !== 'progress'" class="storage-warning" data-testid="storage-warning">
+  <!-- Only once there's a solve to lose, and at the very bottom, so it never moves the page when it appears. -->
+  <p v-if="hasSolved && persistence === 'refused' && route.name !== 'progress'" class="storage-warning" data-testid="storage-warning">
     This browser may clear your saved work. <RouterLink to="/progress">Back it up</RouterLink>
   </p>
   <!-- Diagnostics help when something breaks; they aren't a learner's next step, so they live down here, not in the main nav. -->

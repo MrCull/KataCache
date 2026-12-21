@@ -52,6 +52,7 @@ function openChallenge(language: Language, choice?: 0 | 1) {
       <div id="step" class="step">Tutorial · Step {{ selected ? 2 : 1 }} of 3</div>
       <h2 id="intro-title" ref="title" tabindex="-1" aria-describedby="step">{{ selected ? lessons[selected].title : 'Welcome, new apprentice.' }}</h2>
       <template v-if="!selected">
+        <p class="pitch">Free coding challenges that run in your browser. No account, nothing to install.</p>
         <p>Which path will you walk?</p>
         <div class="langs">
           <button v-for="l in LANGUAGE_ORDER" :key="l" @click="choose(l)">
@@ -72,7 +73,7 @@ function openChallenge(language: Language, choice?: 0 | 1) {
       </div>
       <footer v-if="answer === undefined">
         <button v-if="selected" @click="begin()">Write my own</button>
-        <button @click="emit('dismiss')">I know the way.</button>
+        <button @click="emit('dismiss')">Skip the tutorial</button>
       </footer>
     </div>
   </dialog>
@@ -88,6 +89,7 @@ function openChallenge(language: Language, choice?: 0 | 1) {
 .words { padding: 12px clamp(14px, 4vw, 32px) 22px; }
 h2 { font: normal clamp(26px, 7vw, 38px)/1.14 Georgia, serif; letter-spacing: -.03em; margin: 6px 0 9px; outline: none; }
 p { color: var(--muted); margin: 0 0 22px; }
+.pitch { color: var(--text); margin-bottom: 10px; text-wrap: balance; }
 button { background: none; color: var(--accent); font-weight: 600; border: none; padding: 6px 0; }
 /* Six languages: three across (3 + 3), or two across (2 + 2 + 2) when three won't fit. */
 .langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(30%, 92px), 1fr)); gap: 8px; }

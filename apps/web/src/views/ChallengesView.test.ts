@@ -82,6 +82,7 @@ describe('catalogue', () => {
   it('greets a first visit by asking for a language, once', async () => {
     const { wrapper } = await mountCatalogue()
     const welcome = wrapper.get('[data-testid=welcome]')
+    expect(welcome.text()).toContain('No account needed.')
     expect(welcome.text()).toContain('Which language do you want to practise?')
     expect(welcome.findAll('[role=radio]').map((r) => r.text())).toEqual(['JSJavaScript', 'TSTypeScript', 'PyPython', 'SQLSQL', 'C#C#', 'JavaJava'])
 
