@@ -11,7 +11,7 @@ const reference = readFileSync('challenges/algorithms/pair-sum/reference/solutio
  */
 test('pick a language, use a hint, solve, and see the tag, the streak and the theme stick', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'I know the way.' }).click()
+  await page.getByRole('button', { name: 'Skip the tutorial' }).click()
   // A first visit asks for a language before anything else; the answer then sits in the language bar.
   await expect(page.getByRole('heading', { name: 'Which language do you want to practise?' })).toBeVisible()
   await page.getByRole('radiogroup', { name: "Language you're practising" }).getByRole('radio', { name: 'TypeScript' }).click()

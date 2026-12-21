@@ -20,7 +20,7 @@ const pages = [
 test('every page loads cleanly with a 200 and shows its heading', async ({ page }) => {
   for (const { path, heading } of pages) {
     expect((await page.goto(path))?.status(), path).toBe(200)
-    if (path === '/') await page.getByRole('button', { name: 'I know the way.' }).click()
+    if (path === '/') await page.getByRole('button', { name: 'Skip the tutorial' }).click()
     await expect(page.getByRole('heading', { name: heading, level: 1 }), path).toBeVisible()
     await expect(page.getByTestId('build-version'), path).toBeVisible()
   }

@@ -232,7 +232,10 @@ onMounted(async () => {
     <IntroductionDialog v-else-if="tutorial" :language="tutorial.language" :replay="tutorial.replay" @dismiss="tutorial = undefined" />
     <header class="head catalogue-banner" :data-testid="firstVisit ? 'welcome' : undefined">
       <h1>Challenges</h1>
-      <h2 v-if="firstVisit">Which language do you want to practise?</h2>
+      <template v-if="firstVisit">
+        <p>Free LeetCode-style challenges. No account needed.</p>
+        <h2>Which language do you want to practise?</h2>
+      </template>
       <p v-else>Free LeetCode-style challenges. Pick a language to start.</p>
       <LanguagePicker :model-value="practising" :languages="LANGUAGE_ORDER" class="langbar" @update:model-value="choose" />
     </header>

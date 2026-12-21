@@ -3,7 +3,7 @@ import { expect, test } from './fixtures.ts'
 
 test('skip sticks until a full reset', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'I know the way.' }).click()
+  await page.getByRole('button', { name: 'Skip the tutorial' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
   await expect(page.getByTestId('catalogue')).toBeVisible()
@@ -26,6 +26,7 @@ for (const language of ['JavaScript', 'TypeScript', 'Python', 'SQL', 'C#', 'Java
     await page.goto('/')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Welcome, new apprentice.')
+    await expect(dialog).toContainText('No account, nothing to install.')
     await expect(dialog).toContainText('Which path will you walk?')
     await dialog.getByRole('button', { name: language, exact: true }).click()
     await expect(dialog).toContainText('Tutorial · Step 2 of 3')
@@ -100,7 +101,7 @@ test.describe('touch introduction', () => {
 test('the tutorial challenge, opened from the catalogue, asks the same question and runs the answer', async ({ page }) => {
   test.setTimeout(90000)
   await page.goto('/')
-  await page.getByRole('button', { name: 'I know the way.' }).click()
+  await page.getByRole('button', { name: 'Skip the tutorial' }).click()
   await expect(page.getByRole('heading', { name: /^Tutorial/ })).toBeVisible()
   await page.getByRole('link', { name: 'Add up two numbers' }).click()
   const dialog = page.getByRole('dialog')
