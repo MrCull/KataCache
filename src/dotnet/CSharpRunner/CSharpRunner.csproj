@@ -21,6 +21,7 @@
     <NoWarn>$(NoWarn);WASM0001</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/*.cs" />
     <!-- Newest stable Roslyn (Dec 2026): the latest C# language version for learners. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <!-- EF Core with SQLite for query labs (docs/decisions/2026-12-14-efcore-in-browser.md). -->

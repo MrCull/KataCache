@@ -16,7 +16,8 @@ export type RunState =
   | { kind: 'compiling'; stage?: Exclude<RunStageMessage['stage'], 'testing'>; java?: true }
   | { kind: 'running'; done: number; total: number }
   /** `unscored`: the untouched starter ran, so nothing was saved. */
-  | { kind: 'complete'; result: SuiteResult; best?: number; completion?: Completion; unscored?: boolean }
+  /** `warnings`: C# comparisons that compiled but probably don't do what was meant. */
+  | { kind: 'complete'; result: SuiteResult; warnings?: Diagnostic[]; best?: number; completion?: Completion; unscored?: boolean }
   | { kind: 'compile-error'; diagnostics: Diagnostic[]; unscored?: boolean }
   | { kind: 'cancelled' }
   | { kind: 'failed'; message: string }
@@ -155,6 +156,7 @@ export function useRun() {
     }
 
     const reports: CaseReport[] = []
+    let warnings: Diagnostic[] = []
     // Languages without load stages start testing at once.
     if (!STAGED_LANGUAGES.includes(program.language)) state.value = { kind: 'running', done: 0, total: cases.length }
     handle = startRun(
@@ -179,6 +181,7 @@ export function useRun() {
           ? { kind: 'running', done: 0, total: cases.length }
           : { kind: 'compiling', stage, ...(opts.language === 'java' ? { java: true as const } : {}) }
       },
+      (found) => (warnings = found),
     )
     const end = await handle.done
     if (!current()) return cancelled()
@@ -229,6 +232,7 @@ export function useRun() {
     state.value = {
       kind: 'complete',
       result,
+      ...(warnings.length ? { warnings } : {}),
       ...(recorded ? { best: recorded.best } : {}),
       ...(recorded?.completion ? { completion: recorded.completion } : {}),
       ...(opts.replay && result.score === 100 ? { completion: {

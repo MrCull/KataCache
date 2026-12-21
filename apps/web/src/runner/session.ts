@@ -1,4 +1,4 @@
-import type { CaseResultMessage, ExecuteRequest, RunEndMessage, RunStageMessage, WarmRequest, WireCodec } from '@practice/contracts'
+import type { CaseResultMessage, CompileDiagnostic, ExecuteRequest, RunEndMessage, RunStageMessage, WarmRequest, WireCodec } from '@practice/contracts'
 import { siteConfig } from '../config.ts'
 import { RunnerConnection, type RunnerStatus } from './connection.ts'
 
@@ -101,6 +101,7 @@ export function startRun(
   },
   onCase: (m: CaseResultMessage) => void,
   onStage?: (stage: RunStageMessage['stage']) => void,
+  onWarnings?: (warnings: CompileDiagnostic[]) => void,
 ): RunHandle {
   let stopping = false
   let ackTimer: number | undefined
@@ -135,6 +136,7 @@ export function startRun(
       if (stage === 'testing' && suiteTimer === undefined) suiteTimer = window.setTimeout(timeout, executionMs + (request.language === 'python' ? 1000 : 0))
       onStage?.(stage)
     },
+    onWarnings,
   )
   const done = execution.then((end): RunEndMessage => {
     clearTimeout(watchdog)

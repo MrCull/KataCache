@@ -239,6 +239,13 @@ async function viewSql(caseId: string) {
       <p v-if="state.result.scaling" class="scaling" role="note" data-testid="scaling-note">
         <strong>Scaling.</strong> {{ scalingMessage(state.result.scaling) }}
       </p>
+      <!-- Only beside a failure: comparing references can be deliberate, and passing tests say it was right. -->
+      <ul v-if="state.warnings && firstFailure" class="scaling warnings" aria-label="Worth checking in your code" data-testid="compile-warnings">
+        <li v-for="(d, i) in state.warnings" :key="i">
+          <button type="button" class="link" @click="emit('reveal', d.line, d.column)">Line {{ d.line }}</button>:
+          {{ d.message }}
+        </li>
+      </ul>
       <p v-if="state.unscored" class="muted" data-testid="starter-unscored">This is the starter code, so this run wasn't scored. Write your solution and run again.</p>
 
       <template v-for="g in visibleGroups" :key="g.label">
@@ -295,7 +302,11 @@ async function viewSql(caseId: string) {
                 <dt>Your result</dt>
                 <dd :class="{ mismatch: c.verdict !== 'passed' }"><code data-testid="actual">{{ show(c.actual) }}</code></dd>
               </template>
-              <template v-if="c.detail">
+              <template v-if="c.detail && c.verdict === 'wrong-answer'">
+                <dt>Difference</dt>
+                <dd data-testid="difference">{{ c.detail }}</dd>
+              </template>
+              <template v-else-if="c.detail">
                 <dt>Details</dt>
                 <dd><pre class="detail">{{ c.detail }}</pre></dd>
               </template>
@@ -489,6 +500,9 @@ h2 .glyph {
   border-left: 3px solid var(--accent);
   background: var(--surface);
   font-size: 0.9rem;
+}
+.warnings {
+  list-style: none;
 }
 .ticks {
   display: flex;

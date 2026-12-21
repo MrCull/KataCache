@@ -62,6 +62,19 @@ describe('results', () => {
     expect(w.get('.console').text()).toContain('SELECT')
   })
 
+  it('says where a wrong answer differs, and lists C# warnings only beside a failure', async () => {
+    const warnings = [{ line: 14, column: 9, message: '== on List<char> checks whether both sides are the same object.' }]
+    const failed = { ...verdict('basic', false), detail: 'At index 1, expected 1 but got 2.' }
+    const complete = (c: CaseVerdict, passed: number) => ({ kind: 'complete' as const, result: { passed, total: 1, score: passed * 100, cases: [c] }, warnings })
+    const w = mount(ResultsPanel, { props: { ...props, language: 'csharp', state: complete(failed, 0) } })
+    expect(w.get('[data-testid=difference]').text()).toBe('At index 1, expected 1 but got 2.')
+    expect(w.get('[data-testid=compile-warnings]').text()).toContain('Line 14: == on List<char>')
+    await w.get('[data-testid=compile-warnings] button').trigger('click')
+    expect(w.emitted('reveal')).toEqual([[14, 9]])
+    await w.setProps({ state: complete(verdict('basic', true), 1) })
+    expect(w.find('[data-testid=compile-warnings]').exists()).toBe(false)
+  })
+
   it('reports runtime milestones, progress and the actual test count', async () => {
     const w = mount(ResultsPanel, { props: { ...props, csharp: true, state: { kind: 'compiling', stage: 'runtime' }, elapsed: 4, progress: 80 } })
     expect(w.get('[role=status]').text()).toBe('Loading C# runtime…')

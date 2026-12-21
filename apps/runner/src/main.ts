@@ -9,6 +9,7 @@ import {
   parseAppToRunner,
   parseOriginList,
   type CaseResultMessage,
+  type CompileWarningsMessage,
   type ExecLanguage,
   type ExecuteRequest,
   type RunEndMessage,
@@ -144,7 +145,7 @@ function release(run: ActiveRun, normal: boolean) {
   run.worker.terminate()
 }
 
-function send(message: RunnerToApp | CaseResultMessage | RunStageMessage | RunEndMessage) {
+function send(message: RunnerToApp | CaseResultMessage | RunStageMessage | CompileWarningsMessage | RunEndMessage) {
   port?.postMessage(message)
 }
 
@@ -214,6 +215,8 @@ function startRun(request: ExecuteRequest) {
         }, request.limits.executionMs)
       }
       if (STAGED_LANGUAGES.includes(run.language) && !run.seen.size) send(message)
+    } else if (message.kind === 'compileWarnings') {
+      if (!run.seen.size) send(message)
     } else if (message.kind === 'caseResult') {
       if (!run.expected.has(message.caseId) || run.seen.has(message.caseId)) return end(run.runId, 'runFailed', 'infrastructure')
       run.seen.add(message.caseId)

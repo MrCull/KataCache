@@ -66,6 +66,8 @@ public static partial class CSharpAnalysis
         var list = model.GetDiagnostics()
             .Where(d => d.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning && d.Location.SourceTree == tree)
             .OrderByDescending(d => d.Severity)
+            .Select(d => (d.Location, d.Severity, Message: $"{d.Id}: {d.GetMessage()}"))
+            .Concat(ReferenceComparisons.Find(model).Select(c => (c.Location, Severity: DiagnosticSeverity.Warning, c.Message)))
             .Take(MaxDiagnostics)
             .Select(d =>
             {
@@ -77,7 +79,7 @@ public static partial class CSharpAnalysis
                     ["endLine"] = Math.Max(span.EndLinePosition.Line + 1 - learnerLineOffset, 1),
                     ["endColumn"] = span.EndLinePosition.Character + 1,
                     ["severity"] = d.Severity == DiagnosticSeverity.Error ? "error" : "warning",
-                    ["message"] = $"{d.Id}: {d.GetMessage()}",
+                    ["message"] = d.Message,
                 };
             })
             .ToList();
