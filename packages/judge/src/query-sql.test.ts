@@ -59,7 +59,7 @@ describe('SQL judging', () => {
 
   it('fails the Result check on wrong rows, in order', () => {
     const verdict = judgeOne(report({ rows: [[2, 300], [1, 500]] }))
-    expect(verdict).toMatchObject({ verdict: 'wrong-answer', detail: 'Result: the rows differ from the expected rows.' })
+    expect(verdict).toMatchObject({ verdict: 'wrong-answer', detail: 'Result: The rows are right but in the wrong order. In CustomerId on row 1, expected 1 but got 2. 1 other column differs there too.' })
   })
 
   it('names the expected columns when the count is wrong', () => {

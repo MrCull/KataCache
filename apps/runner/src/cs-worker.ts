@@ -6,7 +6,7 @@
  * terminates it on Stop, a timeout or a failure, which is the only way to stop
  * a .NET call that never returns.
  */
-import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type ExecuteRequest, type RunEndMessage, type RunStageMessage, type WarmRequest } from '@practice/contracts'
+import { EXEC_LIMITS, PROTOCOL_VERSION, type CaseResultMessage, type CompileWarningsMessage, type ExecuteRequest, type RunEndMessage, type RunStageMessage, type WarmRequest } from '@practice/contracts'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -121,7 +121,7 @@ self.onmessage = async (event: MessageEvent<Message>) => {
     return
   }
   const request = event.data
-  const post = (m: CaseResultMessage | RunStageMessage | RunEndMessage) => self.postMessage(m)
+  const post = (m: CaseResultMessage | RunStageMessage | CompileWarningsMessage | RunEndMessage) => self.postMessage(m)
   const fail = () => post({ kind: 'runFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, reason: 'infrastructure' })
   const start = performance.now()
   const log = (what: string) => console.info(`[cs-worker] ${what} at ${Math.round(performance.now() - start)} ms`)
@@ -155,17 +155,14 @@ self.onmessage = async (event: MessageEvent<Message>) => {
     console.info(`[cs-worker] compiler failed: ${String(e)}`)
     return fail()
   }
+  const diagnostics = compiled.diagnostics.map(({ line, column, message }) => ({ line, column, message: message.slice(0, 2000) }))
   if (!compiled.ok) {
     // Errors in the generated harness are ours, not the learner's.
     if (compiled.diagnostics.some((d) => !d.inLearner)) return fail()
-    post({
-      kind: 'compileFailed',
-      protocolVersion: PROTOCOL_VERSION,
-      runId: request.runId,
-      diagnostics: compiled.diagnostics.map(({ line, column, message }) => ({ line, column, message: message.slice(0, 2000) })),
-    })
+    post({ kind: 'compileFailed', protocolVersion: PROTOCOL_VERSION, runId: request.runId, diagnostics })
     return
   }
+  if (diagnostics.length) post({ kind: 'compileWarnings', protocolVersion: PROTOCOL_VERSION, runId: request.runId, diagnostics })
 
   stage('testing')
   // The suite deadline starts after loading and compiling: downloads don't count.

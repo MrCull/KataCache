@@ -99,6 +99,9 @@ export type RunStageMessage = {
   stage: 'java' | 'python' | 'runtime' | 'references' | 'ef-core' | 'compiling' | 'testing'
 }
 
+/** C# only, before the first case: comparisons that compiled but probably don't do what was meant. Informational, like `runStage`. */
+export type CompileWarningsMessage = { kind: 'compileWarnings'; protocolVersion: number; runId: string; diagnostics: CompileDiagnostic[] }
+
 export type RunEndMessage =
   | { kind: 'runComplete'; protocolVersion: number; runId: string }
   | { kind: 'cancelled'; protocolVersion: number; runId: string }
@@ -256,7 +259,7 @@ const OUTCOMES: CaseOutcomeKind[] = ['returned', 'threw', 'timeout', 'memory', '
 const FAILURES: RunFailure[] = ['busy', 'invalid-request', 'infrastructure', 'watchdog']
 
 /** Validates messages coming back from the runner (or its worker). */
-export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStageMessage | RunEndMessage | null {
+export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStageMessage | CompileWarningsMessage | RunEndMessage | null {
   if (!isRec(value) || value.protocolVersion !== PROTOCOL_VERSION || !isId(value.runId)) return null
   const base = { protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   switch (value.kind) {
@@ -269,6 +272,7 @@ export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStag
     case 'runComplete':
     case 'cancelled':
       return hasOnly(value, ['kind', 'protocolVersion', 'runId']) ? { kind: value.kind, ...base } : null
+    case 'compileWarnings':
     case 'compileFailed': {
       if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'diagnostics'])) return null
       const list = value.diagnostics
@@ -280,7 +284,7 @@ export function parseExecutionEvent(value: unknown): CaseResultMessage | RunStag
         if (typeof d.message !== 'string' || d.message.length > 2000) return null
         diagnostics.push({ line: d.line, column: d.column, message: d.message })
       }
-      return { kind: 'compileFailed', ...base, diagnostics }
+      return { kind: value.kind, ...base, diagnostics }
     }
     case 'runFailed':
       if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'reason'])) return null

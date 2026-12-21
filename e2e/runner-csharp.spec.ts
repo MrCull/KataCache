@@ -99,6 +99,7 @@ test.describe('C# in the browser runner', () => {
         failures.push(`${challenge.meta.id}: ${JSON.stringify(end).slice(0, 400)}`)
         continue
       }
+      if (events.some((e) => e.kind === 'compileWarnings')) failures.push(`${challenge.meta.id}: warned about its own reference`)
       const reports = events.filter((e) => e.kind === 'caseResult') as unknown as CaseReport[]
       const result = judgeSuite(challenge.meta, challenge.cases, reports)
       if (result.score !== 100) {
@@ -120,6 +121,46 @@ test.describe('C# in the browser runner', () => {
     const diagnostics = end.diagnostics as { line: number; message: string }[]
     expect(diagnostics[0]).toMatchObject({ line: 3 })
     expect(diagnostics[0]!.message).toContain('CS0029')
+  })
+
+  test('warns about collections compared by reference, and nothing else', async ({ page }) => {
+    test.setTimeout(3 * 60_000)
+    await connect(page)
+    // Lines marked // warns must be the only ones reported.
+    const source = `using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+
+class Bag { public static bool operator ==(Bag a, Bag b) => true; public static bool operator !=(Bag a, Bag b) => false; public override bool Equals(object o) => true; public override int GetHashCode() => 0; }
+
+public int[] PairSum(int[] numbers, int target)
+{
+    List<char> a = ['a'], b = ['a'];
+    int[]? none = null;
+    HashSet<int> seen = [1], other = [1];
+    List<int[]> nested = [], nested2 = [];
+    var flags = new[] {
+        a == b, // warns SequenceEqual
+        numbers != none, // warns SequenceEqual
+        a.Where(c => c > 'a') == b, // warns SequenceEqual
+        seen == other, // warns SetEquals
+        nested == nested2, // warns
+        a == null, null != numbers, a == default, a is null,
+        "x" == "y", a.Count == b.Count, a[0] == b[0],
+        new ListNode(1) == new ListNode(1), (object)a == b, ReferenceEquals(a, b),
+        new Bag() == new Bag(), numbers.ToImmutableArray() == numbers.ToImmutableArray(),
+        a.SequenceEqual(b), seen.SetEquals(other),
+    };
+    return [];
+}`
+    const events = await run(page, request('pair-sum', source, 'cs-warnings').message)
+    expect(events.at(-1)!.kind, JSON.stringify(events.at(-1))).toBe('runComplete')
+    const found = events.find((e) => e.kind === 'compileWarnings')!.diagnostics as { line: number; message: string }[]
+    const advice = (text: string) => /SequenceEqual|SetEquals/.exec(text)?.[0] ?? null
+    const wanted = source.split('\n').flatMap((text, i) => (text.includes('// warns') ? [[i + 1, advice(text.split('// warns')[1]!)]] : []))
+    expect(found.map((d) => [d.line, advice(d.message)])).toEqual(wanted)
+    expect(found[0]!.message).toBe('== on List<char> checks whether both sides are the same object, not whether their contents match. To compare contents, use SequenceEqual (it needs using System.Linq).')
   })
 
   test('nothing is imported implicitly, and the learner’s usings compile with lines intact', async ({ page }) => {

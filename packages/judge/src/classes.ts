@@ -20,6 +20,7 @@
  * results call by call and names the first one that differs.
  */
 import type { Parameter, Problem } from './challenge.ts'
+import { valueDifference } from './difference.ts'
 import { checkValue, csType, parseType, placeholderValue, tsType, type ValueType } from './types.ts'
 
 export type Method = { name: string; parameters: Parameter[]; returns: string }
@@ -185,8 +186,11 @@ export function judgeClassCase(entry: ClassEntry, args: unknown[], expected: unk
       const problem = checkValue(t(method.returns), results[i])
       if (problem) return { verdict: 'invalid-output', actual: results, failedCall: i + 1, detail: `${label}: ${problem.replace(/^\$: /, '')}` }
     }
-    if (!deepEqualJson(wanted[i], results[i]))
-      return { verdict: 'wrong-answer', actual: results, failedCall: i + 1, detail: `${label}: expected ${JSON.stringify(wanted[i])}, got ${JSON.stringify(results[i])}.` }
+    if (!deepEqualJson(wanted[i], results[i])) {
+      const difference = valueDifference(t(method.returns), wanted[i], results[i])
+      const detail = `${label}: expected ${JSON.stringify(wanted[i])}, got ${JSON.stringify(results[i])}.${difference ? ` ${difference}` : ''}`
+      return { verdict: 'wrong-answer', actual: results, failedCall: i + 1, detail }
+    }
   }
   if (error) {
     const where = error.call === 0 ? 'The constructor' : `Call ${error.call}, ${callText(calls[error.call - 1] ?? ['?'])},`

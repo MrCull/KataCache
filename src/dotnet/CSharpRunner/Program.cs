@@ -24,7 +24,8 @@ public static partial class CSharpRunner
     [JSExport]
     public static void AddReference(byte[] image) => References.Add(MetadataReference.CreateFromImage(image));
 
-    /// <summary>Compiles harness + learner source. Returns {"ok":bool,"diagnostics":[…]} with learner-relative lines.</summary>
+    /// <summary>Compiles harness + learner source. Returns {"ok":bool,"diagnostics":[…]} with learner-relative lines:
+    /// the errors, or when it compiled, warnings about collections compared by reference.</summary>
     [JSExport]
     public static string Compile(string harness, string learner, int learnerLineOffset)
     {
@@ -67,7 +68,21 @@ public static partial class CSharpRunner
             return JsonSerializer.Serialize(new Dictionary<string, object> { ["ok"] = false, ["diagnostics"] = errors });
         }
         compiled = Assembly.Load(image.ToArray());
-        return JsonSerializer.Serialize(new Dictionary<string, object> { ["ok"] = true, ["diagnostics"] = errors });
+        var warnings = ReferenceComparisons.Find(compilation.GetSemanticModel(trees[1]))
+            .Take(50)
+            .Select(c =>
+            {
+                var start = c.Location.GetLineSpan().StartLinePosition;
+                return new Dictionary<string, object>
+                {
+                    ["line"] = Math.Max(start.Line + 1 - learnerLineOffset, 1),
+                    ["column"] = start.Character + 1,
+                    ["message"] = c.Message,
+                    ["inLearner"] = true,
+                };
+            })
+            .ToList();
+        return JsonSerializer.Serialize(new Dictionary<string, object> { ["ok"] = true, ["diagnostics"] = warnings });
     }
 
     /// <summary>Runs one case. Returns {"outcome":"returned","value":"<json>"} or {"outcome":"threw","error":…}, plus stdout.</summary>

@@ -24,6 +24,7 @@ Both are static sites; nothing runs on a server. The runner is on another origin
 | `packages/content` | Loads `challenges/`, checks them (`npm run challenge:check`), builds `/content/*.json` packs for the app | Node only |
 | `src/dotnet/CSharpRunner` | .NET + Roslyn compiled to WebAssembly: compiles and runs C# in the runner's C# worker | runner |
 | `src/dotnet/CSharpAnalysis` | Roslyn completions and diagnostics for the C# editor | app (editor worker) |
+| `src/dotnet/Shared` | C# compiled into both: the check for collections compared by reference | app, runner |
 | `apps/runner` | `main.ts`: the frame. Handshake, worker lifetimes (the `RUNTIMES` table), watchdogs, validating worker output. `*-worker.ts`: one worker per language. | runner |
 | `apps/web` | The Vue app | app |
 | `challenges/` | Content: one folder per challenge (`docs/authoring.md`) | content build |
@@ -48,7 +49,7 @@ Both are static sites; nothing runs on a server. The runner is on another origin
 2. JavaScript and TypeScript are type-checked and emitted in the app by Monaco. C#, Java and Python go as source with a generated harness from `packages/judge`. SQL goes with the lab's model.
 3. `runner/session.ts` sends an `execute` request over the MessagePort.
 4. The frame (`apps/runner/src/main.ts`) picks or starts the language's worker from `RUNTIMES`, arms a watchdog, and forwards the request.
-5. The worker runs each case and posts `caseResult` messages. C#, Java and Python first post `runStage` messages while they load and compile (`STAGED_LANGUAGES`).
+5. The worker runs each case and posts `caseResult` messages. C#, Java and Python first post `runStage` messages while they load and compile (`STAGED_LANGUAGES`); C# may add `compileWarnings`.
 6. The frame validates every worker message (`parseExecutionEvent`) before passing it on; the app validates again.
 7. `useRun` grades with `judgeSuite` and saves the attempt in IndexedDB.
 

@@ -1,6 +1,7 @@
-import type { ChallengeMeta, TestCase } from './challenge.ts'
+import type { ChallengeMeta, QueryEntry, TestCase } from './challenge.ts'
 import { judgeClassCase } from './classes.ts'
-import { checkRows, isSqlLabReport, parseQueryReport, parseSqlReport, queryContractProblem, sqlContractProblem, sqlRows } from './query.ts'
+import { rowsDifference, valueDifference } from './difference.ts'
+import { checkRows, isSqlLabReport, parseQueryReport, parseSqlReport, queryContractProblem, queryDtoColumns, sqlContractProblem, sqlRows } from './query.ts'
 import { scalingNote, type ScalingNote } from './scaling.ts'
 import { checkValue, parseType, type ValueType } from './types.ts'
 
@@ -68,7 +69,7 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
         if ('problem' in mapped) return { ...base, ...shared, verdict: 'invalid-output', actual: mapped.rows, detail: mapped.problem }
         return deepEqual(tc.expected, mapped.rows)
           ? { ...base, ...shared, verdict: 'passed', actual: mapped.rows }
-          : { ...base, ...shared, verdict: 'wrong-answer', actual: mapped.rows, detail: 'Result: the rows differ from the expected rows.' }
+          : { ...base, ...shared, verdict: 'wrong-answer', actual: mapped.rows, detail: rowsDetail(meta.entry, tc.expected, mapped.rows) }
       }
       if (meta.entry.kind === 'query') {
         const lab = parseQueryReport(report.value)
@@ -82,16 +83,24 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
         const ok = deepEqual(tc.expected, rows)
         return ok
           ? { ...base, ...shared, verdict: 'passed', actual: rows, sql }
-          : { ...base, ...shared, verdict: 'wrong-answer', actual: rows, sql, detail: 'Result: the rows differ from the expected rows.' }
+          : { ...base, ...shared, verdict: 'wrong-answer', actual: rows, sql, detail: rowsDetail(meta.entry, tc.expected, rows) }
       }
       if (meta.entry.kind === 'class') return { ...base, ...shared, ...judgeClassCase(meta.entry, tc.args, tc.expected, report.value) }
       const returnType = parseType(meta.entry.returns) as ValueType
       const problem = checkValue(returnType, report.value)
       if (problem) return { ...base, ...shared, verdict: 'invalid-output', actual: report.value, detail: problem }
       const ok = compare(meta.comparison.kind, tc.expected, report.value)
-      return { ...base, ...shared, verdict: ok ? 'passed' : 'wrong-answer', actual: report.value }
+      if (ok) return { ...base, ...shared, verdict: 'passed', actual: report.value }
+      const difference = valueDifference(returnType, tc.expected, report.value)
+      return { ...base, ...shared, verdict: 'wrong-answer', actual: report.value, ...(difference ? { detail: difference } : {}) }
     }
   }
+}
+
+function rowsDetail(entry: QueryEntry, expected: unknown, actual: unknown): string {
+  const columns = queryDtoColumns(entry.model, entry.returns).map((c) => c.name)
+  const difference = rowsDifference(columns, expected as Record<string, unknown>[], actual as Record<string, unknown>[])
+  return `Result: ${difference ?? 'the rows differ from the expected rows.'}`
 }
 
 function compare(kind: ChallengeMeta['comparison']['kind'], expected: unknown, actual: unknown): boolean {

@@ -173,6 +173,9 @@ describe('execution events', () => {
     const ok = { kind: 'compileFailed', protocolVersion: 1, runId: 'r1', diagnostics: [{ line: 2, column: 5, message: 'CS0029: nope' }] }
     expect(parseExecutionEvent(ok)).toEqual(ok)
     expect(parseExecutionEvent({ ...ok, diagnostics: [{ line: -1, column: 1, message: 'x' }] })).toBeNull()
+    const warnings = { ...ok, kind: 'compileWarnings' }
+    expect(parseExecutionEvent(warnings)).toEqual(warnings)
+    expect(parseExecutionEvent({ ...warnings, diagnostics: Array.from({ length: 51 }, () => ok.diagnostics[0]) })).toBeNull()
   })
 
   it('only accepts known failure reasons', () => {
