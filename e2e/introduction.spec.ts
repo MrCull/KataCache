@@ -3,7 +3,7 @@ import { expect, test } from './fixtures.ts'
 
 test('skip sticks until a full reset', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Skip the tutorial' }).click()
+  await page.getByRole('button', { name: 'I know the way.' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
   await expect(page.getByTestId('catalogue')).toBeVisible()
@@ -101,7 +101,7 @@ test.describe('touch introduction', () => {
 test('the tutorial challenge, opened from the catalogue, asks the same question and runs the answer', async ({ page }) => {
   test.setTimeout(90000)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Skip the tutorial' }).click()
+  await page.getByRole('button', { name: 'I know the way.' }).click()
   await expect(page.getByRole('heading', { name: /^Tutorial/ })).toBeVisible()
   await page.getByRole('link', { name: 'Add up two numbers' }).click()
   const dialog = page.getByRole('dialog')
