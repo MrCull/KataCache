@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
-import { editorText, setCode } from './helpers.ts'
+import { editorText, setCode, untilIdle } from './helpers.ts'
 
 const dir = 'challenges/query-labs/highest-spending-customers'
 const reference = readFileSync(`${dir}/reference/solution.cs`, 'utf8')
@@ -111,6 +111,7 @@ test('Enter aligns a new LINQ step with Select in Paid order lines', async ({ pa
   const line = page.getByTestId('code-editor').locator('.view-line').filter({ hasText: 'db.OrderLines' })
   await line.click()
   await page.keyboard.press('End')
+  await untilIdle(page)
   await page.keyboard.press('Enter')
   await page.keyboard.insertText('.Where(row => row.Quantity > 0)')
   await page.keyboard.press('Enter')
