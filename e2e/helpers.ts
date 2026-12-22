@@ -36,9 +36,10 @@ export async function setCode(page: Page, code: string, revision = 1) {
 }
 
 /**
- * Waits until the browser is idle. Monaco colours edited lines in idle time and
- * reindents a typed `}` only on a line it has coloured, so a `}` typed straight
- * after Enter keeps the block's indent. Wait for this before typing one.
+ * Waits until the browser is idle. Monaco colours new and edited lines in idle
+ * time, and applies its indent rules only on a line it has coloured. Before then
+ * Enter copies the line's indent and a typed `}` keeps the block's. Wait for this
+ * before a test's first Enter in a fresh page, and before typing a `}` after Enter.
  */
 export async function untilIdle(page: Page) {
   await page.evaluate(() => {

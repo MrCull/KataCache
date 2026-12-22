@@ -73,7 +73,7 @@ function openChallenge(language: Language, choice?: 0 | 1) {
       </div>
       <footer v-if="answer === undefined">
         <button v-if="selected" @click="begin()">Write my own</button>
-        <button @click="emit('dismiss')">Skip the tutorial</button>
+        <button @click="emit('dismiss')">I know the way.</button>
       </footer>
     </div>
   </dialog>
