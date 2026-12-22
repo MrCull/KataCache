@@ -38,7 +38,7 @@ Both are static sites; nothing runs on a server. The runner is on another origin
 | `components/` | Pieces of the views. `query/` is the query-lab data views. |
 | `workspace/` | The workspace's logic without UI: `useRun` (the run state machine: compile, send to the runner, grade, save), `useDraft` (autosave), `useLayout` (saved splits and line wrap), `useElapsed`, run status text, the tutorial, function style |
 | `runner/` | Starting the runner iframe and talking to it (`session.ts`, `connection.ts`) |
-| `editor/` | Monaco (`CodeEditor`), the phone editor (`PlainEditor`), C# language features |
+| `editor/` | Monaco (`CodeEditor`), the phone editor (`PlainEditor`), C# language features, Java suggestions (`java.ts`, and `java/`, which reads the code and works out types) |
 | `content/` | Fetching the content packs, languages, topics, guided paths |
 | `storage/` | IndexedDB (`db.ts`): drafts, attempts, progress, settings, backups |
 | `shell/` | App chrome: quick search, streak, last opened |
@@ -64,6 +64,7 @@ Adding or changing a language touches:
 - `apps/web/src/workspace/useRun.ts`: how its program is prepared
 - `apps/web/src/content/languages.ts`: its name, its place in `LANGUAGE_ORDER`, its `LANGUAGE_TRAITS` (file extension, indent, what the phone editor lacks), and how it spells names (`nameIn`, `callIn`, `constructorIn`)
 - C#-only features that check `language === 'csharp'` directly: usings and banned namespaces, live analysis in the editor, and its load stages in the results panel
+- Java-only: the editor's suggestions, listed at build time from the compiler's class library (`scripts/java-api.ts`)
 - `packages/content`: how the checker runs its reference solution
 
 ## Tests

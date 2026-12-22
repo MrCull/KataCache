@@ -80,6 +80,25 @@ function arrayDecoders(types: string[]): string {
     .join('\n')
 }
 
+/** The classes every Java challenge can use. The editor suggests their members too. */
+export const JAVA_HELPERS = `class ListNode {
+    int val;
+    ListNode next;
+    ListNode() {}
+    ListNode(int val) { this.val = val; }
+    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+}
+
+class TreeNode {
+    int val;
+    TreeNode left;
+    TreeNode right;
+    TreeNode() {}
+    TreeNode(int val) { this.val = val; }
+    TreeNode(int val, TreeNode left, TreeNode right) { this.val = val; this.left = left; this.right = right; }
+}
+`
+
 /** Main.java for a challenge: parses the case, calls the learner's code and reports. */
 export function javaHarness(meta: ChallengeMeta): string {
   const entry = meta.entry
@@ -98,23 +117,7 @@ export function javaHarness(meta: ChallengeMeta): string {
   }
   return `import java.util.*;
 
-class ListNode {
-    int val;
-    ListNode next;
-    ListNode() {}
-    ListNode(int val) { this.val = val; }
-    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
-}
-
-class TreeNode {
-    int val;
-    TreeNode left;
-    TreeNode right;
-    TreeNode() {}
-    TreeNode(int val) { this.val = val; }
-    TreeNode(int val, TreeNode left, TreeNode right) { this.val = val; this.left = left; this.right = right; }
-}
-
+${JAVA_HELPERS}
 public class Main {
     public static void main(String[] args) {
         String report;

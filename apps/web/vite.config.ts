@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { emitSwaConfig } from '../../scripts/emit-swa-config.ts'
@@ -7,6 +8,7 @@ import { parseMeasurementId } from '../../scripts/google-analytics.ts'
 import { parseOriginRule } from '../../packages/contracts/src/origins.ts'
 import { seoPagesPlugin } from '../../scripts/seo-pages.ts'
 import { licencesPlugin } from '../../scripts/licences.ts'
+import { javaApiPlugin } from '../../scripts/java-api.ts'
 
 // Exact origin of the runner site. Defaults suit local development and the
 // e2e harness, which serve the app on localhost:5173 and the runner on
@@ -35,6 +37,8 @@ export default defineConfig({
     seoPagesPlugin(),
     // The open-source licences page's data (docs/decisions/2026-12-17-sql-python-java.md).
     licencesPlugin(),
+    // What the Java editor suggests (docs/decisions/2026-12-22-java-completion.md).
+    javaApiPlugin(join(import.meta.dirname, '../runner')),
     emitSwaConfig(() => webConfig({ runnerOrigin, analytics: beaconToken !== undefined, google: gaId !== undefined })),
   ],
 })

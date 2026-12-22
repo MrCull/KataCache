@@ -18,7 +18,7 @@ export type LanguageTraits = {
 
 export const LANGUAGE_TRAITS: Record<Language, LanguageTraits> = {
   csharp: { extension: 'cs', logExample: 'Console.WriteLine($"total = {total}");', lineComment: '//', indent: 4, desktopOnly: 'Autocomplete is available on desktop.' },
-  java: { extension: 'java', logExample: 'System.out.println("total = " + total);', lineComment: '//', indent: 4, desktopOnly: null },
+  java: { extension: 'java', logExample: 'System.out.println("total = " + total);', lineComment: '//', indent: 4, desktopOnly: 'Autocomplete is available on desktop.' },
   javascript: { extension: 'js', logExample: 'console.log("total =", total);', lineComment: '//', indent: 2, desktopOnly: 'Autocomplete is available on desktop.' },
   python: { extension: 'py', logExample: 'print("total =", total)', lineComment: '#', indent: 4, desktopOnly: null },
   sql: { extension: 'sql', logExample: null, lineComment: '--', indent: 2, desktopOnly: null },
