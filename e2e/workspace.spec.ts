@@ -181,6 +181,25 @@ test('helper classes are known to the editor: TreeNode members complete', async 
   await expect(suggest.locator('.monaco-list-row .label-name', { hasText: /^left$/ })).toBeVisible()
 })
 
+test('Java suggests the methods of what comes before the dot, with their types', async ({ page }) => {
+  await page.goto('/solve/pair-sum/java')
+  await expect.poll(() => editorText(page)).toContain('class Solution')
+  await setCode(page, 'import java.util.*;\n\nclass Solution {\n    public int[] pairSum(int[] numbers, int target) {\n        Map<Integer, List<String>> seen = new HashMap<>();\n        return numbers;\n    }\n}')
+  await page.getByTestId('code-editor').getByText('seen = new', { exact: false }).click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('seen.')
+  const suggest = page.locator('.suggest-widget')
+  const label = (name: string) => suggest.locator('.monaco-list-row .label-name', { hasText: new RegExp(`^${name}$`) })
+  await expect(label('containsKey')).toBeVisible({ timeout: 15_000 })
+  await page.keyboard.type('getO')
+  await expect(label('getOrDefault')).toBeVisible()
+  await expect(suggest).toContainText('getOrDefault(Object, List<String>): List<String>')
+  // A dot takes the suggestion, as in the other languages.
+  await page.keyboard.press('.')
+  await expect.poll(() => editorText(page)).toContain('seen.getOrDefault.')
+})
+
 test('C# compile errors are shown on the learner’s line, then the reference passes', async ({ page }) => {
   test.skip(!existsSync('apps/runner/dist/dotnet/_framework/dotnet.js') && !process.env.REQUIRE_CSHARP, 'Runner built without .NET.')
   await page.goto('/solve/pair-sum/csharp')

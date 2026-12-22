@@ -70,8 +70,8 @@ onMounted(async () => {
     wrappingIndent: 'indent',
     autoIndent: 'full',
     formatOnPaste: true,
-    // C# suggestions come from Roslyn; words from the file would only add noise.
-    wordBasedSuggestions: props.language === 'csharp' ? 'off' : 'currentDocument',
+    // C# suggestions come from Roslyn and Java's from its class library; words from the file would only add noise.
+    wordBasedSuggestions: props.language === 'csharp' || props.language === 'java' ? 'off' : 'currentDocument',
     scrollBeyondLastLine: false,
     fixedOverflowWidgets: true,
     ariaLabel: `Code editor, ${props.language}. Press Ctrl+M (or Cmd+Ctrl+M) to let Tab move focus out of the editor.`,
@@ -98,6 +98,7 @@ onMounted(async () => {
   }
   loading.value = false
   emit('ready')
+  if (props.language === 'java') (await import('./java.ts')).registerJava(monaco)
   if (props.language === 'csharp' && props.csharpHarness) {
     const { attachCSharp } = await import('./csharp.ts')
     if (editor.value) detachCSharp = attachCSharp(monaco, model, { harness: props.csharpHarness, efCore: props.csharpEfCore ?? false }, () => (analysis.value = 'ready'))
