@@ -33,7 +33,7 @@ const PRIVATE_PATHS = ['/progress', '/diagnostics']
  */
 export const APP_ONLY_ROUTES: Record<string, string> = { '/progress': 'progress', '/licences': 'licences', '/diagnostics': 'diagnostics' }
 
-const TRACK_NAMES: Record<IndexEntry['track'], string> = { algorithms: 'Coding challenges', 'query-labs': 'EF Core query labs' }
+const TRACK_NAMES: Record<IndexEntry['track'], string> = { algorithms: 'Coding challenges', javascript: 'JavaScript and TypeScript', 'query-labs': 'EF Core query labs' }
 
 // Same settings as the app's MarkdownBlock: raw HTML off, so content can't inject markup.
 const md = new MarkdownIt({ html: false, linkify: false, typographer: false })

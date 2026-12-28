@@ -2,6 +2,7 @@ import { javaStarter } from './java.ts'
 import { pythonStarter } from './python.ts'
 import type { ChallengeMeta, Language } from './challenge.ts'
 import { classStarter } from './classes.ts'
+import { scriptStarter, typesStarter } from './scripts.ts'
 import { queryDtoColumns, queryModel } from './query.ts'
 import { csType, parseType, placeholderValue, tsType, type ValueType } from './types.ts'
 
@@ -149,6 +150,11 @@ export function starterFor(meta: ChallengeMeta, language: Language, style: Funct
   }
   // A class has no function style: it's the same starter either way.
   if (meta.entry.kind === 'class') return classStarter(meta.entry, language)
+  if (meta.entry.kind === 'types') return typesStarter(meta.entry)
+  if (meta.entry.kind === 'script') {
+    if (language === 'csharp') throw new Error('Script challenges are only for JavaScript and TypeScript')
+    return scriptStarter(meta.entry, language, style)
+  }
   const { name, parameters, returns } = meta.entry
   const result = placeholderValue(t(returns), language)
   if (language === 'csharp') {

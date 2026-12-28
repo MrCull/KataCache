@@ -18,8 +18,8 @@ Both are static sites; nothing runs on a server. The runner is on another origin
 | Path | Owns | Runs in |
 |---|---|---|
 | `packages/contracts` | Every message between app, runner frame and workers, with a parser for each (`parse*`). The trust boundary. | app, runner |
-| `packages/judge` | The challenge schema (`challenge.ts`), value types, grading (`judgeSuite`), starters, and the per-language harness generators (`csharp.ts`, `java.ts`, `python.ts`, `query.ts`) | app, content build |
-| `packages/js-exec` | Runs one JavaScript case in a fresh QuickJS runtime | runner worker, Node checker |
+| `packages/judge` | The challenge schema (`challenge.ts`), value types, grading (`judgeSuite`), starters, tests written as code (`scripts.ts`), and the per-language harness generators (`csharp.ts`, `java.ts`, `python.ts`, `query.ts`) | app, content build |
+| `packages/js-exec` | Runs one JavaScript case in a fresh QuickJS runtime. `script.ts` adds the pretend clock for cases that are code | runner worker, Node checker |
 | `packages/sql-exec` | Runs one SQL case against a fresh seeded sql.js database | runner worker, Node checker |
 | `packages/content` | Loads `challenges/`, checks them (`npm run challenge:check`), builds `/content/*.json` packs for the app | Node only |
 | `src/dotnet/CSharpRunner` | .NET + Roslyn compiled to WebAssembly: compiles and runs C# in the runner's C# worker | runner |
@@ -46,7 +46,7 @@ Both are static sites; nothing runs on a server. The runner is on another origin
 ## One run, end to end
 
 1. `SolveView` calls `useRun().run()` (`workspace/useRun.ts`).
-2. JavaScript and TypeScript are type-checked and emitted in the app by Monaco. C#, Java and Python go as source with a generated harness from `packages/judge`. SQL goes with the lab's model.
+2. JavaScript and TypeScript are type-checked and emitted in the app by Monaco (on phones too, without its editor). A type puzzle ends here: Monaco's TypeScript worker marks its cases (`checkTypes` in `editor/monaco.ts`), and the runner isn't used. C#, Java and Python go as source with a generated harness from `packages/judge`. SQL goes with the lab's model.
 3. `runner/session.ts` sends an `execute` request over the MessagePort.
 4. The frame (`apps/runner/src/main.ts`) picks or starts the language's worker from `RUNTIMES`, arms a watchdog, and forwards the request.
 5. The worker runs each case and posts `caseResult` messages. C#, Java and Python first post `runStage` messages while they load and compile (`STAGED_LANGUAGES`); C# may add `compileWarnings`.

@@ -65,6 +65,8 @@ test.describe('runner sweep', () => {
     const failures: string[] = []
     let runs = 0
     for (const challenge of challenges) {
+      // Types are checked in the app, not the runner: types.spec.ts covers every one.
+      if (challenge.meta.entry.kind === 'types') continue
       for (const language of RUNNABLE) {
         if (!challenge.meta.languages.includes(language)) continue
         const source = challenge.references[language]!

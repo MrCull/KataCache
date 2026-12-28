@@ -1,0 +1,105 @@
+[
+  {
+    "id": "two-levels",
+    "group": "example",
+    "args": [[
+      "return flatten([7, [2, 9], 4])"
+    ]],
+    "expected": [7, 2, 9, 4]
+  },
+  {
+    "id": "uneven-depths",
+    "group": "example",
+    "args": [[
+      "return flatten([[['a'], 'b'], 'c', [[['d']]]])"
+    ]],
+    "expected": ["a", "b", "c", "d"]
+  },
+  {
+    "id": "empty",
+    "group": "submit",
+    "args": [[
+      "return flatten([])"
+    ]],
+    "expected": []
+  },
+  {
+    "id": "only-empty-arrays",
+    "group": "submit",
+    "args": [[
+      "return flatten([[], [[], [[]]]])"
+    ]],
+    "expected": []
+  },
+  {
+    "id": "already-flat",
+    "group": "submit",
+    "args": [[
+      "return flatten([3, 1, 2])"
+    ]],
+    "expected": [3, 1, 2]
+  },
+  {
+    "id": "strings-stay-whole",
+    "group": "submit",
+    "args": [[
+      "return flatten(['one, two', ['three']])"
+    ]],
+    "expected": ["one, two", "three"]
+  },
+  {
+    "id": "null-and-false-are-values",
+    "group": "submit",
+    "args": [[
+      "return flatten([null, [0, [false, '']]])"
+    ]],
+    "expected": [null, 0, false, ""]
+  },
+  {
+    "id": "objects-stay-whole",
+    "group": "submit",
+    "args": [[
+      "return flatten([{ tags: ['x', 'y'] }, [{ id: 5 }]])"
+    ]],
+    "expected": [{"tags": ["x", "y"]}, {"id": 5}]
+  },
+  {
+    "id": "leaves-the-input-alone",
+    "group": "submit",
+    "args": [[
+      "const values = [1, [2, [3]]]",
+      "flatten(values)",
+      "return values"
+    ]],
+    "expected": [1, [2, [3]]]
+  },
+  {
+    "id": "returns-a-new-array",
+    "group": "submit",
+    "args": [[
+      "const values = [1, 2]",
+      "return flatten(values) === values"
+    ]],
+    "expected": false
+  },
+  {
+    "id": "a-hundred-deep",
+    "group": "submit",
+    "args": [[
+      "let nested = ['core']",
+      "for (let i = 1; i < 100; i++) nested = [nested]",
+      "return flatten(nested)"
+    ]],
+    "expected": ["core"]
+  },
+  {
+    "id": "ten-thousand-values",
+    "group": "submit",
+    "args": [[
+      "const rows = Array.from({ length: 100 }, (_, r) => Array.from({ length: 100 }, (_, c) => [r * 100 + c]))",
+      "const flat = flatten(rows)",
+      "return [flat.length, flat[0], flat[4321], flat[9999]]"
+    ]],
+    "expected": [10000, 0, 4321, 9999]
+  }
+]

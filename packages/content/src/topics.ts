@@ -26,6 +26,12 @@ export const TOPIC_STYLES: Record<string, TopicStyle> = {
   'dynamic-programming': { hue: 8, icon: 'table' },
   'ef-core': { hue: 262, icon: 'database' },
   design: { hue: 78, icon: 'blocks' },
+  callbacks: { hue: 48, icon: 'phone-call' },
+  closures: { hue: 285, icon: 'package' },
+  promises: { hue: 212, icon: 'hourglass' },
+  timers: { hue: 32, icon: 'timer' },
+  recursion: { hue: 142, icon: 'repeat' },
+  types: { hue: 218, icon: 'braces' },
 }
 
 export const DEFAULT_TOPIC_STYLE: TopicStyle = { hue: 220, icon: 'code' }

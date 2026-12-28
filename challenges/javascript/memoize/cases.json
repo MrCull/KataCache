@@ -1,0 +1,154 @@
+[
+  {
+    "id": "same-call-twice",
+    "group": "example",
+    "args": [[
+      "let runs = 0",
+      "const square = memoize((n) => {",
+      "  runs++",
+      "  return n * n",
+      "})",
+      "return [square(12), square(12), square(5), runs]"
+    ]],
+    "expected": [144, 144, 25, 2]
+  },
+  {
+    "id": "two-arguments",
+    "group": "example",
+    "args": [[
+      "let runs = 0",
+      "const join = memoize((a, b) => {",
+      "  runs++",
+      "  return `${a}-${b}`",
+      "})",
+      "return [join('x', 'y'), join('x', 'z'), join('z', 'x'), join('x', 'y'), runs]"
+    ]],
+    "expected": ["x-y", "x-z", "z-x", "x-y", 3]
+  },
+  {
+    "id": "number-and-text-differ",
+    "group": "submit",
+    "args": [[
+      "const kind = memoize((value) => typeof value)",
+      "return [kind(1), kind('1'), kind(true), kind('true')]"
+    ]],
+    "expected": ["number", "string", "boolean", "string"]
+  },
+  {
+    "id": "commas-in-text",
+    "group": "submit",
+    "args": [[
+      "const count = memoize((...args) => args.length)",
+      "return [count('a,b'), count('a', 'b'), count('a', 'b', ''), count('a', 'b,')]"
+    ]],
+    "expected": [1, 2, 3, 2]
+  },
+  {
+    "id": "no-arguments",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const roll = memoize(() => ++runs)",
+      "return [roll(), roll(), runs]"
+    ]],
+    "expected": [1, 1, 1]
+  },
+  {
+    "id": "saves-undefined",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const log = memoize(() => {",
+      "  runs++",
+      "})",
+      "log('a')",
+      "log('a')",
+      "return runs"
+    ]],
+    "expected": 1
+  },
+  {
+    "id": "saves-falsy-results",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const same = memoize((value) => {",
+      "  runs++",
+      "  return value",
+      "})",
+      "const results = [same(0), same(0), same(false), same(false), same(null), same(null), same(''), same('')]",
+      "return [results, runs]"
+    ]],
+    "expected": [[0, 0, false, false, null, null, "", ""], 4]
+  },
+  {
+    "id": "errors-are-not-saved",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const load = memoize((id) => {",
+      "  if (++runs === 1) throw new Error('offline')",
+      "  return `item ${id}`",
+      "})",
+      "let message = 'no error'",
+      "try {",
+      "  load(7)",
+      "} catch (error) {",
+      "  message = error.message",
+      "}",
+      "return [message, load(7), load(7), runs]"
+    ]],
+    "expected": ["offline", "item 7", "item 7", 2]
+  },
+  {
+    "id": "separate-functions",
+    "group": "submit",
+    "args": [[
+      "const double = memoize((n) => n * 2)",
+      "const triple = memoize((n) => n * 3)",
+      "return [double(4), triple(4), double(4)]"
+    ]],
+    "expected": [8, 12, 8]
+  },
+  {
+    "id": "inherited-names",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const shout = memoize((word) => {",
+      "  runs++",
+      "  return word.toUpperCase()",
+      "})",
+      "return [shout('constructor'), shout('constructor'), runs]"
+    ]],
+    "expected": ["CONSTRUCTOR", "CONSTRUCTOR", 1]
+  },
+  {
+    "id": "recursive-function",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const ways = memoize((n) => {",
+      "  runs++",
+      "  return n < 2 ? 1 : (ways(n - 1) + ways(n - 2)) % 1000",
+      "})",
+      "return [ways(60), runs]"
+    ]],
+    "expected": [961, 61]
+  },
+  {
+    "id": "two-thousand-calls",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const half = memoize((n) => {",
+      "  runs++",
+      "  return n / 2",
+      "})",
+      "let total = 0",
+      "for (let i = 0; i < 2000; i++) total += half((i % 50) * 2)",
+      "return [total, runs]"
+    ]],
+    "expected": [49000, 50]
+  }
+]

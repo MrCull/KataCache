@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "pick-properties",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Write Pick",
+  "summary": "Build a new object type from some of the properties of another.",
+  "aliases": [
+    "Pick",
+    "mapped types"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "types",
+    "objects"
+  ],
+  "icon": "list-filter",
+  "languages": [
+    "typescript"
+  ],
+  "entry": {
+    "kind": "types",
+    "name": "MyPick",
+    "typeParameters": "<T, K extends keyof T>",
+    "banned": [
+      "Pick",
+      "Omit"
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

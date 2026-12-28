@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "curry",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Curry a function",
+  "summary": "Let a function take its arguments a few at a time, and run once it has them all.",
+  "aliases": [
+    "curry",
+    "currying"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "closures",
+    "recursion"
+  ],
+  "icon": "chef-hat",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "curry",
+    "parameters": [
+      {
+        "name": "fn",
+        "type": "(...args: any[]) => any"
+      }
+    ],
+    "returns": "(...args: any[]) => any",
+    "placeholder": "fn"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "route-parameters",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Read names from a route",
+  "summary": "Pull the parameter names out of a path such as /users/:id, using types alone.",
+  "aliases": [
+    "template literal types",
+    "route params"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "types",
+    "strings",
+    "recursion"
+  ],
+  "icon": "route",
+  "languages": [
+    "typescript"
+  ],
+  "entry": {
+    "kind": "types",
+    "name": "RouteParams",
+    "typeParameters": "<Path extends string>"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

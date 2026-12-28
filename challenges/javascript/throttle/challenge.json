@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "throttle",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Throttle",
+  "summary": "Let a function run at most once in any stretch of time, however often it is called.",
+  "aliases": [
+    "throttle"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "timers",
+    "closures"
+  ],
+  "icon": "gauge",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "throttle",
+    "typeParameters": "<A extends unknown[]>",
+    "parameters": [
+      {
+        "name": "fn",
+        "type": "(...args: A) => void"
+      },
+      {
+        "name": "ms",
+        "type": "number"
+      }
+    ],
+    "returns": "(...args: A) => void",
+    "placeholder": "() => {}"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

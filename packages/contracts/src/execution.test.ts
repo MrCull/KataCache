@@ -119,6 +119,23 @@ describe('class requests', () => {
   })
 })
 
+describe('script requests', () => {
+  const script = { ...request, entry: 'once', cases: [{ caseId: 'a', args: ['return once'] }], codecs: { params: ['json'], returns: 'json' }, script: { disabled: ['Promise.all', 'Array.prototype.flat'] } }
+  it('accepts test code and the built-ins to switch off', () => {
+    expect(parseExecuteOrCancel(script)).toEqual(script)
+  })
+  it.each([
+    ['a built-in that is not a path', { script: { disabled: ['alert(1)'] } }],
+    ['an extra field', { script: { disabled: [], extra: 1 } }],
+    ['no list', { script: {} }],
+    ['an argument that is not code', { cases: [{ caseId: 'a', args: [1] }] }],
+    ['a class entry as well', { classEntry: { voidMethods: [] } }],
+    ['another language', { language: 'python' }],
+  ])('rejects %s', (_label, patch) => {
+    expect(parseExecuteOrCancel({ ...script, ...patch })).toBeNull()
+  })
+})
+
 describe('warm requests', () => {
   const csharp = { harness: 'class H {}', source: 'class S {}', lineOffset: 3 }
   it('accepts a language, and for C# what the first run would compile', () => {

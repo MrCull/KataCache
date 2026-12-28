@@ -1,0 +1,74 @@
+[
+  {
+    "id": "two-parameters",
+    "group": "example",
+    "args": ["RouteParams<'/users/:userId/posts/:postId'>"],
+    "expected": "'userId' | 'postId'"
+  },
+  {
+    "id": "no-parameters",
+    "group": "example",
+    "args": ["RouteParams<'/about/team'>"],
+    "expected": "never"
+  },
+  {
+    "id": "one-at-the-end",
+    "group": "submit",
+    "args": ["RouteParams<'/books/:isbn'>"],
+    "expected": "'isbn'"
+  },
+  {
+    "id": "one-in-the-middle",
+    "group": "submit",
+    "args": ["RouteParams<'/shops/:shop/open'>"],
+    "expected": "'shop'"
+  },
+  {
+    "id": "only-a-parameter",
+    "group": "submit",
+    "args": ["RouteParams<':lang'>"],
+    "expected": "'lang'"
+  },
+  {
+    "id": "next-to-each-other",
+    "group": "submit",
+    "args": ["RouteParams<'/:year/:month/:day'>"],
+    "expected": "'year' | 'month' | 'day'"
+  },
+  {
+    "id": "colon-inside-a-part",
+    "group": "submit",
+    "args": ["RouteParams<'/time/12:30/:zone'>"],
+    "expected": "'zone'"
+  },
+  {
+    "id": "trailing-slash",
+    "group": "submit",
+    "args": ["RouteParams<'/teams/:team/'>"],
+    "expected": "'team'"
+  },
+  {
+    "id": "same-name-twice",
+    "group": "submit",
+    "args": ["RouteParams<'/:id/copy/:id'>"],
+    "expected": "'id'"
+  },
+  {
+    "id": "empty-path",
+    "group": "submit",
+    "args": ["RouteParams<''>"],
+    "expected": "never"
+  },
+  {
+    "id": "ten-parts",
+    "group": "submit",
+    "args": ["RouteParams<'/a/:b/c/:d/e/:f/g/:h/i/:j'>"],
+    "expected": "'b' | 'd' | 'f' | 'h' | 'j'"
+  },
+  {
+    "id": "not-text",
+    "group": "submit",
+    "args": ["RouteParams<42>"],
+    "expected": null
+  }
+]

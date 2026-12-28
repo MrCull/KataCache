@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "return-type-of-a-function",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Write ReturnType",
+  "summary": "Work out the type a function returns, from the type of the function.",
+  "aliases": [
+    "ReturnType",
+    "infer keyword"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "types"
+  ],
+  "icon": "corner-down-left",
+  "languages": [
+    "typescript"
+  ],
+  "entry": {
+    "kind": "types",
+    "name": "MyReturnType",
+    "typeParameters": "<F extends (...args: any[]) => unknown>",
+    "banned": [
+      "ReturnType"
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

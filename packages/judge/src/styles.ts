@@ -136,6 +136,19 @@ function closing(code: string, start: number): number {
   return -1
 }
 
+/** Index of the first `=>` outside any brackets, or -1: a function's own arrow, not one in its return type. */
+function outerArrow(code: string, from: number): number {
+  for (let k = from; k < code.length; k++) {
+    if (code.startsWith('=>', k)) return k
+    if (code[k]! in OPEN) {
+      const end = closing(code, k)
+      if (end === -1) return -1
+      k = end - 1
+    }
+  }
+  return -1
+}
+
 const skipSpace = (code: string, k: number) => {
   while (k < code.length && /\s/.test(code[k]!)) k++
   return k
@@ -180,7 +193,7 @@ function findJs(source: string, scanned: Scan, name: string): JsShape | null {
       let returns = ''
       if (code[k] === ':') {
         // A return type runs to the `{` (or `=>`) outside any brackets. The signature types never contain braces.
-        const stop = style === 'arrow' ? code.indexOf('=>', k) : code.indexOf('{', k)
+        const stop = style === 'arrow' ? outerArrow(code, k) : code.indexOf('{', k)
         if (stop === -1) return null
         returns = source.slice(close, stop).trimEnd()
         k = stop

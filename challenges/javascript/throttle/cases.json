@@ -1,0 +1,140 @@
+[
+  {
+    "id": "runs-then-rests",
+    "group": "example",
+    "args": [[
+      "const log = []",
+      "const track = throttle((y) => log.push(y), 100)",
+      "track(10)",
+      "await wait(40)",
+      "track(20)",
+      "await wait(40)",
+      "track(30)",
+      "await wait(40)",
+      "track(40)",
+      "return log"
+    ]],
+    "expected": [10, 40]
+  },
+  {
+    "id": "first-call-runs-at-once",
+    "group": "example",
+    "args": [[
+      "const log = []",
+      "const track = throttle((...args) => log.push(args), 1000)",
+      "track('a', 1)",
+      "track('b', 2)",
+      "return log"
+    ]],
+    "expected": [["a", 1]]
+  },
+  {
+    "id": "exactly-on-time",
+    "group": "submit",
+    "args": [[
+      "const log = []",
+      "const track = throttle((n) => log.push(n), 250)",
+      "track(1)",
+      "await wait(249)",
+      "track(2)",
+      "await wait(1)",
+      "track(3)",
+      "return log"
+    ]],
+    "expected": [1, 3]
+  },
+  {
+    "id": "ignored-calls-never-run",
+    "group": "submit",
+    "args": [[
+      "const log = []",
+      "const track = throttle((n) => log.push(n), 100)",
+      "track(1)",
+      "track(2)",
+      "track(3)",
+      "await wait(5000)",
+      "return log"
+    ]],
+    "expected": [1]
+  },
+  {
+    "id": "steady-calls",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const log = []",
+      "const track = throttle(() => log.push(Date.now() - start), 100)",
+      "for (let i = 0; i < 50; i++) {",
+      "  track()",
+      "  await wait(10)",
+      "}",
+      "return log"
+    ]],
+    "expected": [0, 100, 200, 300, 400]
+  },
+  {
+    "id": "uneven-calls",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const log = []",
+      "const track = throttle(() => log.push(Date.now() - start), 100)",
+      "for (let i = 0; i < 10; i++) {",
+      "  track()",
+      "  await wait(70)",
+      "}",
+      "return log"
+    ]],
+    "expected": [0, 140, 280, 420, 560]
+  },
+  {
+    "id": "long-quiet-spell",
+    "group": "submit",
+    "args": [[
+      "const log = []",
+      "const track = throttle((n) => log.push(n), 30)",
+      "track(1)",
+      "await wait(9000)",
+      "track(2)",
+      "track(3)",
+      "return log"
+    ]],
+    "expected": [1, 2]
+  },
+  {
+    "id": "never-called",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "throttle(() => runs++, 10)",
+      "await wait(100)",
+      "return runs"
+    ]],
+    "expected": 0
+  },
+  {
+    "id": "separate-functions",
+    "group": "submit",
+    "args": [[
+      "const log = []",
+      "const a = throttle((v) => log.push(v), 100)",
+      "const b = throttle((v) => log.push(v), 100)",
+      "a('from a')",
+      "b('from b')",
+      "a('again')",
+      "return log"
+    ]],
+    "expected": ["from a", "from b"]
+  },
+  {
+    "id": "no-arguments",
+    "group": "submit",
+    "args": [[
+      "let count = -1",
+      "const track = throttle((...args) => (count = args.length), 10)",
+      "track()",
+      "return count"
+    ]],
+    "expected": 0
+  }
+]

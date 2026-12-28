@@ -1,0 +1,184 @@
+[
+  {
+    "id": "two-at-a-time",
+    "group": "example",
+    "args": [[
+      "const start = Date.now()",
+      "const log = []",
+      "const job = (name, ms) => async () => {",
+      "  log.push(`${name} at ${Date.now() - start}`)",
+      "  await wait(ms)",
+      "  return name",
+      "}",
+      "const results = await runLimited([job('a', 300), job('b', 100), job('c', 100), job('d', 100)], 2)",
+      "return [results, log]"
+    ]],
+    "expected": [["a", "b", "c", "d"], ["a at 0", "b at 0", "c at 100", "d at 200"]]
+  },
+  {
+    "id": "one-fails",
+    "group": "example",
+    "args": [[
+      "const started = []",
+      "const job = (name, works) => async () => {",
+      "  started.push(name)",
+      "  await wait(50)",
+      "  if (!works) throw new Error(`${name} failed`)",
+      "}",
+      "try {",
+      "  await runLimited([job('a', true), job('b', false), job('c', true), job('d', true)], 1)",
+      "  return 'did not fail'",
+      "} catch (error) {",
+      "  await wait(1000)",
+      "  return [error.message, started]",
+      "}"
+    ]],
+    "expected": ["b failed", ["a", "b"]]
+  },
+  {
+    "id": "no-jobs",
+    "group": "submit",
+    "args": [[
+      "return await runLimited([], 3)"
+    ]],
+    "expected": []
+  },
+  {
+    "id": "one-at-a-time",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const job = (n) => async () => {",
+      "  await wait(100)",
+      "  return [n, Date.now() - start]",
+      "}",
+      "return await runLimited([job(1), job(2), job(3)], 1)"
+    ]],
+    "expected": [[1, 100], [2, 200], [3, 300]]
+  },
+  {
+    "id": "limit-above-job-count",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const job = (n) => async () => {",
+      "  await wait(n * 10)",
+      "  return n",
+      "}",
+      "const results = await runLimited([job(3), job(1), job(2)], 100)",
+      "return [results, Date.now() - start]"
+    ]],
+    "expected": [[3, 1, 2], 30]
+  },
+  {
+    "id": "never-over-the-limit",
+    "group": "submit",
+    "args": [[
+      "let running = 0",
+      "let most = 0",
+      "const jobs = Array.from({ length: 40 }, (_, i) => async () => {",
+      "  most = Math.max(most, ++running)",
+      "  await wait(10 + ((i * 7) % 30))",
+      "  running--",
+      "  return i",
+      "})",
+      "const results = await runLimited(jobs, 6)",
+      "return [most, results.length, results[39]]"
+    ]],
+    "expected": [6, 40, 39]
+  },
+  {
+    "id": "does-not-wait-for-a-batch",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const times = [500, 100, 100, 100, 100, 100]",
+      "await runLimited(times.map((ms) => () => wait(ms)), 2)",
+      "return Date.now() - start"
+    ]],
+    "expected": 500
+  },
+  {
+    "id": "results-in-job-order",
+    "group": "submit",
+    "args": [[
+      "const jobs = [40, 30, 20, 10].map((ms) => async () => {",
+      "  await wait(ms)",
+      "  return ms",
+      "})",
+      "return await runLimited(jobs, 4)"
+    ]],
+    "expected": [40, 30, 20, 10]
+  },
+  {
+    "id": "fails-straight-away",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const jobs = [",
+      "  () => wait(1000),",
+      "  async () => {",
+      "    await wait(20)",
+      "    throw 'broken'",
+      "  },",
+      "]",
+      "try {",
+      "  await runLimited(jobs, 2)",
+      "  return 'did not fail'",
+      "} catch (reason) {",
+      "  return [reason, Date.now() - start]",
+      "}"
+    ]],
+    "expected": ["broken", 20]
+  },
+  {
+    "id": "starts-nothing-after-a-failure",
+    "group": "submit",
+    "args": [[
+      "const started = []",
+      "const job = (name, ms, works = true) => async () => {",
+      "  started.push(name)",
+      "  await wait(ms)",
+      "  if (!works) throw new Error('stop')",
+      "}",
+      "const jobs = [job('a', 100), job('b', 50, false), job('c', 10), job('d', 10)]",
+      "await runLimited(jobs, 2).catch(() => {})",
+      "await wait(1000)",
+      "return started"
+    ]],
+    "expected": ["a", "b"]
+  },
+  {
+    "id": "falsy-results",
+    "group": "submit",
+    "args": [[
+      "const jobs = [0, '', false, null].map((value) => async () => value)",
+      "return await runLimited(jobs, 2)"
+    ]],
+    "expected": [0, "", false, null]
+  },
+  {
+    "id": "leaves-jobs-alone",
+    "group": "submit",
+    "args": [[
+      "const jobs = [async () => 1, async () => 2, async () => 3]",
+      "await runLimited(jobs, 2)",
+      "return jobs.length"
+    ]],
+    "expected": 3
+  },
+  {
+    "id": "five-hundred-jobs",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const jobs = Array.from({ length: 500 }, (_, i) => async () => {",
+      "  await wait(100)",
+      "  return i",
+      "})",
+      "const results = await runLimited(jobs, 50)",
+      "return [results.every((value, i) => value === i), results.length, Date.now() - start]"
+    ]],
+    "expected": [true, 500, 1000]
+  }
+]

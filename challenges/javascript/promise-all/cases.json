@@ -1,0 +1,131 @@
+[
+  {
+    "id": "keeps-the-order",
+    "group": "example",
+    "args": [[
+      "const later = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms))",
+      "return await promiseAll([later(300, 'slow'), later(100, 'quick'), later(200, 'middling')])"
+    ]],
+    "expected": ["slow", "quick", "middling"]
+  },
+  {
+    "id": "one-fails",
+    "group": "example",
+    "args": [[
+      "const later = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms))",
+      "const fails = Promise.reject(new Error('no signal'))",
+      "try {",
+      "  return await promiseAll([later(50, 'ok'), fails])",
+      "} catch (error) {",
+      "  return `failed: ${error.message}`",
+      "}"
+    ]],
+    "expected": "failed: no signal"
+  },
+  {
+    "id": "empty",
+    "group": "submit",
+    "args": [[
+      "return await promiseAll([])"
+    ]],
+    "expected": []
+  },
+  {
+    "id": "plain-values",
+    "group": "submit",
+    "args": [[
+      "return await promiseAll([4, Promise.resolve('five'), null, false])"
+    ]],
+    "expected": [4, "five", null, false]
+  },
+  {
+    "id": "waits-for-the-slowest",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const later = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms))",
+      "await promiseAll([later(100), later(400), later(250)])",
+      "return Date.now() - start"
+    ]],
+    "expected": 400
+  },
+  {
+    "id": "fails-straight-away",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const slow = new Promise((resolve) => setTimeout(resolve, 1000))",
+      "const fails = new Promise((_, reject) => setTimeout(() => reject('broken'), 30))",
+      "try {",
+      "  await promiseAll([slow, fails])",
+      "  return 'did not fail'",
+      "} catch (reason) {",
+      "  return [reason, Date.now() - start]",
+      "}"
+    ]],
+    "expected": ["broken", 30]
+  },
+  {
+    "id": "first-failure-wins",
+    "group": "submit",
+    "args": [[
+      "const failAfter = (ms, reason) => new Promise((_, reject) => setTimeout(() => reject(reason), ms))",
+      "try {",
+      "  await promiseAll([failAfter(90, 'late'), failAfter(20, 'early'), failAfter(50, 'middle')])",
+      "  return 'did not fail'",
+      "} catch (reason) {",
+      "  return reason",
+      "}"
+    ]],
+    "expected": "early"
+  },
+  {
+    "id": "last-entry-finishes-first",
+    "group": "submit",
+    "args": [[
+      "const later = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms))",
+      "return await promiseAll([later(20, 'a'), later(10, 'b'), later(0, 'c')])"
+    ]],
+    "expected": ["a", "b", "c"]
+  },
+  {
+    "id": "missing-results-count",
+    "group": "submit",
+    "args": [[
+      "const nothing = Promise.resolve(undefined)",
+      "const results = await promiseAll([nothing, Promise.resolve(0), nothing])",
+      "return [results.length, results[1]]"
+    ]],
+    "expected": [3, 0]
+  },
+  {
+    "id": "returns-a-promise",
+    "group": "submit",
+    "args": [[
+      "const result = promiseAll([1, 2])",
+      "return [result instanceof Promise, await result]"
+    ]],
+    "expected": [true, [1, 2]]
+  },
+  {
+    "id": "leaves-the-input-alone",
+    "group": "submit",
+    "args": [[
+      "const values = [3, 1, 2]",
+      "const results = await promiseAll(values)",
+      "return [values, results === values]"
+    ]],
+    "expected": [[3, 1, 2], false]
+  },
+  {
+    "id": "a-thousand",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const jobs = Array.from({ length: 1000 }, (_, i) => new Promise((resolve) => setTimeout(() => resolve(i), 1000 - i)))",
+      "const results = await promiseAll(jobs)",
+      "return [results.every((value, i) => value === i), results.length, Date.now() - start]"
+    ]],
+    "expected": [true, 1000, 1000]
+  }
+]

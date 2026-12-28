@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "event-emitter",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Event emitter",
+  "summary": "Build the small class behind on, off and emit: the way much of JavaScript passes messages.",
+  "aliases": [
+    "event emitter",
+    "publish subscribe",
+    "pub sub"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "design",
+    "callbacks"
+  ],
+  "icon": "radio",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "EventEmitter",
+    "methods": [
+      {
+        "name": "on",
+        "parameters": [
+          {
+            "name": "event",
+            "type": "string"
+          },
+          {
+            "name": "handler",
+            "type": "(...args: any[]) => void"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "off",
+        "parameters": [
+          {
+            "name": "event",
+            "type": "string"
+          },
+          {
+            "name": "handler",
+            "type": "(...args: any[]) => void"
+          }
+        ],
+        "returns": "void"
+      },
+      {
+        "name": "emit",
+        "parameters": [
+          {
+            "name": "event",
+            "type": "string"
+          },
+          {
+            "name": "...args",
+            "type": "unknown[]"
+          }
+        ],
+        "returns": "number",
+        "placeholder": "0"
+      }
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

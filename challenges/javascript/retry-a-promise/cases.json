@@ -1,0 +1,151 @@
+[
+  {
+    "id": "third-time-lucky",
+    "group": "example",
+    "args": [[
+      "let calls = 0",
+      "const job = async () => {",
+      "  calls++",
+      "  if (calls < 3) throw new Error('busy')",
+      "  return 'done'",
+      "}",
+      "return [await retry(job, 5, 100), calls]"
+    ]],
+    "expected": ["done", 3]
+  },
+  {
+    "id": "gives-up",
+    "group": "example",
+    "args": [[
+      "let calls = 0",
+      "const job = async () => {",
+      "  calls++",
+      "  throw new Error(`failure ${calls}`)",
+      "}",
+      "try {",
+      "  await retry(job, 3, 10)",
+      "  return 'did not fail'",
+      "} catch (error) {",
+      "  return [error.message, calls]",
+      "}"
+    ]],
+    "expected": ["failure 3", 3]
+  },
+  {
+    "id": "works-first-time",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "let calls = 0",
+      "const result = await retry(async () => ++calls, 4, 500)",
+      "return [result, calls, Date.now() - start]"
+    ]],
+    "expected": [1, 1, 0]
+  },
+  {
+    "id": "waits-between-attempts",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const times = []",
+      "const job = async () => {",
+      "  times.push(Date.now() - start)",
+      "  if (times.length < 4) throw new Error('busy')",
+      "}",
+      "await retry(job, 4, 250)",
+      "return times"
+    ]],
+    "expected": [0, 250, 500, 750]
+  },
+  {
+    "id": "no-wait-after-the-last",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "try {",
+      "  await retry(async () => {",
+      "    throw new Error('down')",
+      "  }, 3, 1000)",
+      "} catch {",
+      "  return Date.now() - start",
+      "}"
+    ]],
+    "expected": 2000
+  },
+  {
+    "id": "one-attempt",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "let calls = 0",
+      "try {",
+      "  await retry(() => {",
+      "    calls++",
+      "    return Promise.reject(new Error('no'))",
+      "  }, 1, 900)",
+      "} catch (error) {",
+      "  return [error.message, calls, Date.now() - start]",
+      "}"
+    ]],
+    "expected": ["no", 1, 0]
+  },
+  {
+    "id": "succeeds-on-the-last",
+    "group": "submit",
+    "args": [[
+      "let calls = 0",
+      "const job = async () => {",
+      "  if (++calls < 6) throw new Error('busy')",
+      "  return calls",
+      "}",
+      "return await retry(job, 6, 5)"
+    ]],
+    "expected": 6
+  },
+  {
+    "id": "slow-attempts",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "let calls = 0",
+      "const job = () =>",
+      "  new Promise((resolve, reject) => {",
+      "    const works = ++calls === 2",
+      "    setTimeout(() => (works ? resolve('ok') : reject(new Error('slow failure'))), 300)",
+      "  })",
+      "return [await retry(job, 3, 50), Date.now() - start]"
+    ]],
+    "expected": ["ok", 650]
+  },
+  {
+    "id": "falsy-result-is-a-success",
+    "group": "submit",
+    "args": [[
+      "let calls = 0",
+      "const result = await retry(async () => {",
+      "  calls++",
+      "  return false",
+      "}, 5, 10)",
+      "return [result, calls]"
+    ]],
+    "expected": [false, 1]
+  },
+  {
+    "id": "one-attempt-at-a-time",
+    "group": "submit",
+    "args": [[
+      "let running = 0",
+      "let most = 0",
+      "let calls = 0",
+      "const job = async () => {",
+      "  most = Math.max(most, ++running)",
+      "  await wait(100)",
+      "  running--",
+      "  if (++calls < 3) throw new Error('busy')",
+      "}",
+      "await retry(job, 3, 0)",
+      "return [most, calls]"
+    ]],
+    "expected": [1, 3]
+  }
+]

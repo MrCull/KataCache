@@ -1,0 +1,68 @@
+[
+  {
+    "id": "returns-number",
+    "group": "example",
+    "args": ["MyReturnType<() => number>"],
+    "expected": "number"
+  },
+  {
+    "id": "ignores-parameters",
+    "group": "example",
+    "args": ["MyReturnType<(name: string, times: number) => string[]>"],
+    "expected": "string[]"
+  },
+  {
+    "id": "returns-an-object",
+    "group": "submit",
+    "args": ["MyReturnType<() => { id: number; tags: string[] }>"],
+    "expected": "{ id: number; tags: string[] }"
+  },
+  {
+    "id": "returns-nothing",
+    "group": "submit",
+    "args": ["MyReturnType<(message: string) => void>"],
+    "expected": "void"
+  },
+  {
+    "id": "async-function",
+    "group": "submit",
+    "args": ["MyReturnType<(id: number) => Promise<boolean>>"],
+    "expected": "Promise<boolean>"
+  },
+  {
+    "id": "returns-a-union",
+    "group": "submit",
+    "args": ["MyReturnType<(id: string) => 'found' | 'missing' | null>"],
+    "expected": "'found' | 'missing' | null"
+  },
+  {
+    "id": "returns-a-function",
+    "group": "submit",
+    "args": ["MyReturnType<(a: number) => (b: number) => string>"],
+    "expected": "(b: number) => string"
+  },
+  {
+    "id": "rest-parameters",
+    "group": "submit",
+    "args": ["MyReturnType<(first: string, ...rest: number[]) => bigint>"],
+    "expected": "bigint"
+  },
+  {
+    "id": "built-in-function",
+    "group": "submit",
+    "args": ["MyReturnType<typeof parseInt>"],
+    "expected": "number"
+  },
+  {
+    "id": "never-returns",
+    "group": "submit",
+    "args": ["MyReturnType<(reason: string) => never>"],
+    "expected": "never"
+  },
+  {
+    "id": "not-a-function",
+    "group": "submit",
+    "args": ["MyReturnType<{ name: string }>"],
+    "expected": null
+  }
+]

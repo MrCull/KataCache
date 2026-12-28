@@ -45,6 +45,8 @@ export type ExecuteRequest = {
   codecs: { params: WireCodec[]; returns: WireCodec }
   /** Set when `entry` names a class: each case's args are `[constructorArgs, calls]`, and these methods' results are ignored. */
   classEntry?: { voidMethods: string[] }
+  /** JavaScript only. Set when each case's one argument is test code that uses `entry`. `disabled` names built-ins, such as `Promise.all`, that throw when called. */
+  script?: { disabled: string[] }
   /**
    * C# only: the generated harness, and how many lines of wrapper precede the learner's code in `source`.
    * `efCore` also compiles against EF Core and SQLite, for query labs; those references load on first use.
@@ -115,6 +117,8 @@ const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !
 const isId = (v: unknown): v is string =>
   typeof v === 'string' && v.length > 0 && v.length <= MAX_ID_LENGTH && /^[A-Za-z0-9_-]+$/.test(v)
 const isIdent = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/.test(v)
+/** A path to a built-in function: `Promise.all`, `Array.prototype.flat`. */
+const isBuiltIn = (v: unknown): v is string => typeof v === 'string' && v.length <= 64 && /^[A-Z][A-Za-z]*(?:\.[a-z][A-Za-z]*)+$/.test(v)
 const isCount = (v: unknown, max: number): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max
 const isDuration = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 3_600_000
@@ -152,8 +156,8 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     return { kind: 'cancel', protocolVersion: PROTOCOL_VERSION, runId: value.runId }
   }
   if (value.kind !== 'execute') return null
-  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'classEntry', 'csharp', 'java', 'sql'])) return null
-  const { runId, language, source, entry, cases, limits, codecs, classEntry, csharp, java, sql } = value
+  if (!hasOnly(value, ['kind', 'protocolVersion', 'runId', 'language', 'source', 'entry', 'cases', 'limits', 'codecs', 'classEntry', 'script', 'csharp', 'java', 'sql'])) return null
+  const { runId, language, source, entry, cases, limits, codecs, classEntry, script, csharp, java, sql } = value
   if (!isId(runId) || !isLanguage(language) || !isIdent(entry)) return null
   if (typeof source !== 'string' || utf8(source) > EXEC_LIMITS.maxSourceBytes) return null
   if (!Array.isArray(cases) || cases.length === 0 || cases.length > EXEC_LIMITS.maxCases) return null
@@ -180,6 +184,14 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     if (!Array.isArray(voids) || voids.length > 64 || !voids.every(isIdent)) return null
     if (params.length !== 2) return null
     instance = { voidMethods: [...(voids as string[])] }
+  }
+  let code: ExecuteRequest['script']
+  if (script !== undefined) {
+    if (language !== 'javascript' || classEntry !== undefined || !isRec(script) || !hasOnly(script, ['disabled'])) return null
+    const { disabled } = script
+    if (!Array.isArray(disabled) || disabled.length > 16 || !disabled.every(isBuiltIn)) return null
+    if (params.length !== 1 || !cases.every((c) => typeof ((c as Rec).args as unknown[])[0] === 'string')) return null
+    code = { disabled: [...(disabled as string[])] }
   }
   let cs: ExecuteRequest['csharp']
   if (language === 'csharp') {
@@ -210,6 +222,7 @@ export function parseExecuteOrCancel(value: unknown): ExecuteRequest | CancelReq
     limits: { executionMs: limits.executionMs, outputBytes: limits.outputBytes, memoryBytes: limits.memoryBytes },
     codecs: { params: params as WireCodec[], returns: codecs.returns as WireCodec },
     ...(instance ? { classEntry: instance } : {}),
+    ...(code ? { script: code } : {}),
     ...(cs ? { csharp: cs } : {}),
     ...(jv ? { java: jv } : {}),
     ...(seed ? { sql: seed } : {}),

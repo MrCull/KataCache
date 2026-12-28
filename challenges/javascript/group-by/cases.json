@@ -1,0 +1,115 @@
+[
+  {
+    "id": "by-first-letter",
+    "group": "example",
+    "args": [[
+      "const words = ['plum', 'pear', 'fig', 'peach', 'feijoa']",
+      "return groupBy(words, (word) => word[0])"
+    ]],
+    "expected": {"p": ["plum", "pear", "peach"], "f": ["fig", "feijoa"]}
+  },
+  {
+    "id": "objects-by-a-property",
+    "group": "example",
+    "args": [[
+      "const staff = [",
+      "  { name: 'Ama', team: 'web' },",
+      "  { name: 'Bo', team: 'data' },",
+      "  { name: 'Cy', team: 'web' },",
+      "]",
+      "return groupBy(staff, (person) => person.team)"
+    ]],
+    "expected": {"web": [{"name": "Ama", "team": "web"}, {"name": "Cy", "team": "web"}], "data": [{"name": "Bo", "team": "data"}]}
+  },
+  {
+    "id": "no-items",
+    "group": "submit",
+    "args": [[
+      "return groupBy([], (item) => item)"
+    ]],
+    "expected": {}
+  },
+  {
+    "id": "one-group",
+    "group": "submit",
+    "args": [[
+      "return groupBy([4, 8, 2], () => 'all')"
+    ]],
+    "expected": {"all": [4, 8, 2]}
+  },
+  {
+    "id": "every-item-alone",
+    "group": "submit",
+    "args": [[
+      "return groupBy([3, 1, 2], (n) => `n${n}`)"
+    ]],
+    "expected": {"n3": [3], "n1": [1], "n2": [2]}
+  },
+  {
+    "id": "repeated-items",
+    "group": "submit",
+    "args": [[
+      "return groupBy([5, 6, 5, 5], (n) => (n % 2 ? 'odd' : 'even'))"
+    ]],
+    "expected": {"odd": [5, 5, 5], "even": [6]}
+  },
+  {
+    "id": "empty-string-key",
+    "group": "submit",
+    "args": [[
+      "return groupBy(['', 'a', ''], (text) => text)"
+    ]],
+    "expected": {"": ["", ""], "a": ["a"]}
+  },
+  {
+    "id": "key-named-constructor",
+    "group": "submit",
+    "args": [[
+      "const words = ['constructor', 'toString', 'constructor']",
+      "return groupBy(words, (word) => word)"
+    ]],
+    "expected": {"constructor": ["constructor", "constructor"], "toString": ["toString"]}
+  },
+  {
+    "id": "falsy-items",
+    "group": "submit",
+    "args": [[
+      "return groupBy([0, null, false, 1], (item) => (item ? 'yes' : 'no'))"
+    ]],
+    "expected": {"no": [0, null, false], "yes": [1]}
+  },
+  {
+    "id": "calls-key-function-once-each",
+    "group": "submit",
+    "args": [[
+      "const seen = []",
+      "groupBy(['x', 'y', 'x'], (item) => {",
+      "  seen.push(item)",
+      "  return item",
+      "})",
+      "return seen"
+    ]],
+    "expected": ["x", "y", "x"]
+  },
+  {
+    "id": "leaves-items-alone",
+    "group": "submit",
+    "args": [[
+      "const items = [9, 7, 8]",
+      "groupBy(items, (n) => String(n))",
+      "return items"
+    ]],
+    "expected": [9, 7, 8]
+  },
+  {
+    "id": "a-thousand-items",
+    "group": "submit",
+    "args": [[
+      "const items = Array.from({ length: 1000 }, (_, i) => i)",
+      "const groups = groupBy(items, (n) => `ends in ${n % 10}`)",
+      "const sevens = groups['ends in 7']",
+      "return [Object.keys(groups).length, sevens.length, sevens[0], sevens[99]]"
+    ]],
+    "expected": [10, 100, 7, 997]
+  }
+]

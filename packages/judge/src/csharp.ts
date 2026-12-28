@@ -114,6 +114,7 @@ export function csharpInvocation(meta: ChallengeMeta, solution: string): string 
   if (meta.entry.kind === 'query')
     return `System.Text.Json.Nodes.JsonNode.Parse(__QueryLab.Run(a[0], db => new ${solution}().${pascal(meta.entry.name)}(db)))`
   if (meta.entry.kind === 'class') return csharpClassInvocation(meta.entry, solution)
+  if (meta.entry.kind !== 'function') throw new Error('C# has no script or types challenges')
   const args = meta.entry.parameters.map((p, i) => decoder(parseType(p.type) as ValueType, `a[${i}]`)).join(', ')
   return `Codec.Out(new ${solution}().${pascal(meta.entry.name)}(${args}))`
 }

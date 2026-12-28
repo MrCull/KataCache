@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "memoize",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Remember past results",
+  "summary": "Wrap a slow function so it never works out the same answer twice.",
+  "aliases": [
+    "memoize",
+    "memoise function"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "closures",
+    "caching"
+  ],
+  "icon": "brain",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "memoize",
+    "typeParameters": "<A extends unknown[], R>",
+    "parameters": [
+      {
+        "name": "fn",
+        "type": "(...args: A) => R"
+      }
+    ],
+    "returns": "(...args: A) => R",
+    "placeholder": "fn"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

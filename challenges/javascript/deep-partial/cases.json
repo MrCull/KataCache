@@ -1,0 +1,68 @@
+[
+  {
+    "id": "one-level",
+    "group": "example",
+    "args": ["DeepPartial<{ theme: string; size: number }>"],
+    "expected": "{ theme?: string; size?: number }"
+  },
+  {
+    "id": "two-levels",
+    "group": "example",
+    "args": ["DeepPartial<{ font: { family: string; size: number } }>"],
+    "expected": "{ font?: { family?: string; size?: number } }"
+  },
+  {
+    "id": "four-levels",
+    "group": "submit",
+    "args": ["DeepPartial<{ a: { b: { c: { d: boolean } } } }>"],
+    "expected": "{ a?: { b?: { c?: { d?: boolean } } } }"
+  },
+  {
+    "id": "simple-type",
+    "group": "submit",
+    "args": ["DeepPartial<string>"],
+    "expected": "string"
+  },
+  {
+    "id": "arrays-stay-whole",
+    "group": "submit",
+    "args": ["DeepPartial<{ tags: string[]; users: { name: string }[] }>"],
+    "expected": "{ tags?: string[]; users?: { name: string }[] }"
+  },
+  {
+    "id": "readonly-array",
+    "group": "submit",
+    "args": ["DeepPartial<{ sizes: readonly { px: number }[] }>"],
+    "expected": "{ sizes?: readonly { px: number }[] }"
+  },
+  {
+    "id": "functions-stay-whole",
+    "group": "submit",
+    "args": ["DeepPartial<{ onSave: (id: number) => void }>"],
+    "expected": "{ onSave?: (id: number) => void }"
+  },
+  {
+    "id": "already-optional",
+    "group": "submit",
+    "args": ["DeepPartial<{ note?: { text: string } }>"],
+    "expected": "{ note?: { text?: string } }"
+  },
+  {
+    "id": "object-or-null",
+    "group": "submit",
+    "args": ["DeepPartial<{ owner: { name: string } | null }>"],
+    "expected": "{ owner?: { name?: string } | null }"
+  },
+  {
+    "id": "keeps-readonly",
+    "group": "submit",
+    "args": ["DeepPartial<{ readonly id: string; meta: { readonly by: string } }>"],
+    "expected": "{ readonly id?: string; meta?: { readonly by?: string } }"
+  },
+  {
+    "id": "choice-of-words",
+    "group": "submit",
+    "args": ["DeepPartial<{ align: 'left' | 'right' }>"],
+    "expected": "{ align?: 'left' | 'right' }"
+  }
+]

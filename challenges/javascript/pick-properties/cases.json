@@ -1,0 +1,62 @@
+[
+  {
+    "id": "one-property",
+    "group": "example",
+    "args": ["MyPick<{ id: number; name: string }, 'id'>"],
+    "expected": "{ id: number }"
+  },
+  {
+    "id": "two-properties",
+    "group": "example",
+    "args": ["MyPick<{ id: number; name: string; age: number }, 'name' | 'age'>"],
+    "expected": "{ name: string; age: number }"
+  },
+  {
+    "id": "every-property",
+    "group": "submit",
+    "args": ["MyPick<{ x: number; y: number }, 'x' | 'y'>"],
+    "expected": "{ x: number; y: number }"
+  },
+  {
+    "id": "no-properties",
+    "group": "submit",
+    "args": ["MyPick<{ x: number }, never>"],
+    "expected": "{}"
+  },
+  {
+    "id": "keeps-optional",
+    "group": "submit",
+    "args": ["MyPick<{ title: string; note?: string }, 'note'>"],
+    "expected": "{ note?: string }"
+  },
+  {
+    "id": "keeps-readonly",
+    "group": "submit",
+    "args": ["MyPick<{ readonly id: string; title: string }, 'id' | 'title'>"],
+    "expected": "{ readonly id: string; title: string }"
+  },
+  {
+    "id": "union-value",
+    "group": "submit",
+    "args": ["MyPick<{ state: 'open' | 'shut'; size: number }, 'state'>"],
+    "expected": "{ state: 'open' | 'shut' }"
+  },
+  {
+    "id": "nested-object",
+    "group": "submit",
+    "args": ["MyPick<{ user: { name: string }; id: number }, 'user'>"],
+    "expected": "{ user: { name: string } }"
+  },
+  {
+    "id": "method",
+    "group": "submit",
+    "args": ["MyPick<{ save(): Promise<void>; id: number }, 'save'>"],
+    "expected": "{ save(): Promise<void> }"
+  },
+  {
+    "id": "unknown-name",
+    "group": "submit",
+    "args": ["MyPick<{ id: number }, 'email'>"],
+    "expected": null
+  }
+]

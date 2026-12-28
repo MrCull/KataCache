@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "limit-promises",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Limit promises at once",
+  "summary": "Run a queue of async jobs quickly without ever having too many going at the same time.",
+  "aliases": [
+    "promise pool",
+    "async pool",
+    "p-limit",
+    "concurrency limit"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "promises",
+    "async"
+  ],
+  "icon": "list-checks",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "runLimited",
+    "typeParameters": "<T>",
+    "parameters": [
+      {
+        "name": "jobs",
+        "type": "(() => Promise<T>)[]"
+      },
+      {
+        "name": "limit",
+        "type": "number"
+      }
+    ],
+    "returns": "Promise<T[]>",
+    "placeholder": "Promise.resolve([])"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -2,9 +2,9 @@ import variant from '@jitl/quickjs-wasmfile-release-sync'
 import { DEFAULT_LIMITS, loadQuickJS, runCase, type QuickJSWASMModule } from '@practice/js-exec'
 import { runSqlCase } from '@practice/sql-exec'
 import initSqlJs, { type SqlJsStatic } from 'sql.js'
-import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, sqlSetup, declarationsFor, findBannedUse, judgeCase, judgeSuite, parseType, runShape, scalingMessage, scalingNote, starterFor, type CaseReport, type ScalingNote, type SuiteResult, type ValueType } from '@practice/judge'
+import { CS_SIGNATURE_WIDTH, FUNCTION_STYLES, convertStyle, sqlSetup, declarationsFor, findBannedType, findBannedUse, hasFunctionStyle, judgeCase, judgeSuite, parseType, runShape, scalingMessage, scalingNote, starterFor, typeCheckFor, type CaseReport, type ScalingNote, type SuiteResult, type ValueType } from '@practice/judge'
 import type { LoadedChallenge } from './load.ts'
-import { compileTypeScript } from './typescript.ts'
+import { checkTypes, compileTypeScript } from './typescript.ts'
 
 export type CheckLine = { level: 'ok' | 'error' | 'skip'; message: string }
 
@@ -108,6 +108,41 @@ export async function runSqlSuite(challenge: LoadedChallenge, source: string): P
   return judgeSuite(challenge.meta, challenge.cases, reports)
 }
 
+/** Checks a types challenge's cases against one solution, or says why it doesn't compile. */
+export function runTypesSuite(challenge: LoadedChallenge, source: string): SuiteResult | string {
+  const { entry } = challenge.meta
+  if (entry.kind !== 'types') throw new Error('Only types challenges are checked this way')
+  const banned = findBannedType(source, entry)
+  if (banned) return banned.message
+  const { js, diagnostics } = compileTypeScript(source)
+  if (js === null) return diagnostics.join('; ')
+  const reports = checkTypes(typeCheckFor(source, challenge.cases)).map((r) => ({ ...r, outcome: 'returned' as const, stdout: '', durationMs: 0 }))
+  return judgeSuite(challenge.meta, challenge.cases, reports)
+}
+
+/** The whole check for a types challenge: its reference, starter and checks are all TypeScript. */
+function checkTypesChallenge(challenge: LoadedChallenge): CheckLine[] {
+  const { id } = challenge.meta
+  const run = (file: string, source: string, kind: 'right' | 'wrong'): CheckLine => {
+    const result = runTypesSuite(challenge, source)
+    if (typeof result === 'string') return kind === 'wrong' ? { level: 'ok', message: `${id}: ${file} doesn't compile` } : { level: 'error', message: `${id}: ${file} does not compile – ${result}` }
+    if (kind === 'wrong') {
+      const caught = result.cases.filter((c) => c.verdict !== 'passed').map((c) => c.caseId)
+      return caught.length ? { level: 'ok', message: `${id}: ${file} is caught by ${caught.join(', ')}` } : { level: 'error', message: `${id}: ${file} passes every case, so the tests miss that mistake` }
+    }
+    if (result.score === 100) return { level: 'ok', message: `${id}: ${file} passes ${result.passed}/${result.total}` }
+    return { level: 'error', message: `${id}: ${file} fails ${result.total - result.passed}/${result.total} – ${describeFailures(result)}` }
+  }
+  const starter = starterFor(challenge.meta, 'typescript')
+  return [
+    run('TypeScript reference', challenge.references.typescript!, 'right'),
+    // The starter must compile, so its first run shows tests rather than an error.
+    ...(typeof runTypesSuite(challenge, starter) === 'string' ? [run('the starter', starter, 'right')] : [run('the starter', starter, 'wrong')]),
+    ...challenge.acceptedTs.map((a) => run(a.file, a.source, 'right')),
+    ...challenge.wrongTs.map((w) => run(w.file, w.source, 'wrong')),
+  ]
+}
+
 function describeFailures(result: SuiteResult): string {
   return result.cases
     .filter((c) => c.verdict !== 'passed')
@@ -122,6 +157,7 @@ function describeFailures(result: SuiteResult): string {
 }
 
 export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckLine[]> {
+  if (challenge.meta.entry.kind === 'types') return checkTypesChallenge(challenge)
   const lines: CheckLine[] = []
   const id = challenge.meta.id
   const pass = (label: string, result: SuiteResult) => {
@@ -175,7 +211,7 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
 
   // Generated starters, in every style, must compile and run as written but must not already solve the problem.
   // A class has one starter, whatever the style.
-  const styles = challenge.meta.entry.kind === 'class' ? FUNCTION_STYLES.typescript.slice(0, 1) : FUNCTION_STYLES.typescript
+  const styles = !hasFunctionStyle(challenge.meta) ? FUNCTION_STYLES.typescript.slice(0, 1) : FUNCTION_STYLES.typescript
   for (const { style, label: name } of styles) {
     const label = style === 'standard' ? '' : ` ${name}`
     const ts = starterFor(challenge.meta, 'typescript', style)
@@ -188,7 +224,7 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
   // The style toggle's conversion keeps the references working as arrow functions.
   for (const language of ['javascript', 'typescript'] as const) {
     const source = challenge.references[language]
-    if (!source || challenge.meta.entry.kind === 'class') continue
+    if (!source || !hasFunctionStyle(challenge.meta)) continue
     const arrow = convertStyle(source, language, challenge.meta.entry.name, 'arrow')
     if (arrow === null) continue
     const js = language === 'typescript' ? compileTypeScript(arrow, declarationsFor(challenge.meta)).js : arrow
@@ -204,6 +240,19 @@ export async function checkChallenge(challenge: LoadedChallenge): Promise<CheckL
     const result = await runJsSuite(challenge, accepted.source)
     if (result.score === 100) lines.push({ level: 'ok', message: `${id}: ${accepted.file} passes ${result.passed}/${result.total}` })
     else lines.push({ level: 'error', message: `${id}: ${accepted.file} should pass but fails – ${describeFailures(result)}` })
+  }
+
+  for (const [kind, checks] of [['accepted', challenge.acceptedTs], ['wrong', challenge.wrongTs]] as const) {
+    for (const { file, source } of checks) {
+      const { js, diagnostics } = compileTypeScript(source, declarationsFor(challenge.meta))
+      if (!js) {
+        lines.push({ level: 'error', message: `${id}: ${file} does not compile – ${diagnostics.join('; ')}` })
+        continue
+      }
+      const result = await runJsSuite(challenge, js)
+      if ((result.score === 100) === (kind === 'accepted')) lines.push({ level: 'ok', message: `${id}: ${file} ${kind === 'accepted' ? 'passes' : 'is caught'}` })
+      else lines.push({ level: 'error', message: `${id}: ${file} should ${kind === 'accepted' ? 'pass but fails – ' + describeFailures(result) : 'fail but passes every case'}` })
+    }
   }
 
   // Scaling: correct solutions must stay silent, and each slow-*.js must be flagged.

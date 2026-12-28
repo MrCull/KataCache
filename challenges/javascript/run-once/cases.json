@@ -1,0 +1,115 @@
+[
+  {
+    "id": "runs-the-first-time-only",
+    "group": "example",
+    "args": [[
+      "let runs = 0",
+      "const start = once(() => {",
+      "  runs++",
+      "  return 'ready'",
+      "})",
+      "return [start(), start(), start(), runs]"
+    ]],
+    "expected": ["ready", "ready", "ready", 1]
+  },
+  {
+    "id": "later-arguments-are-ignored",
+    "group": "example",
+    "args": [[
+      "const add = once((a, b) => a + b)",
+      "return [add(2, 6), add(50, 50)]"
+    ]],
+    "expected": [8, 8]
+  },
+  {
+    "id": "waits-to-be-called",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "once(() => runs++)",
+      "return runs"
+    ]],
+    "expected": 0
+  },
+  {
+    "id": "first-result-is-zero",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const f = once(() => {",
+      "  runs++",
+      "  return 0",
+      "})",
+      "return [f(), f(), runs]"
+    ]],
+    "expected": [0, 0, 1]
+  },
+  {
+    "id": "first-result-is-false",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const f = once(() => {",
+      "  runs++",
+      "  return false",
+      "})",
+      "return [f(), f(), runs]"
+    ]],
+    "expected": [false, false, 1]
+  },
+  {
+    "id": "first-result-is-null",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const f = once(() => {",
+      "  runs++",
+      "  return null",
+      "})",
+      "return [f(), f(), runs]"
+    ]],
+    "expected": [null, null, 1]
+  },
+  {
+    "id": "first-result-is-undefined",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const f = once(() => {",
+      "  runs++",
+      "})",
+      "f()",
+      "f()",
+      "return runs"
+    ]],
+    "expected": 1
+  },
+  {
+    "id": "passes-every-argument",
+    "group": "submit",
+    "args": [[
+      "const list = once((...values) => values)",
+      "return list('a', 'b', 'c', 'd')"
+    ]],
+    "expected": ["a", "b", "c", "d"]
+  },
+  {
+    "id": "separate-functions",
+    "group": "submit",
+    "args": [[
+      "const first = once((n) => n * 10)",
+      "const second = once((n) => n * 10)",
+      "return [first(1), second(2), first(3), second(4)]"
+    ]],
+    "expected": [10, 20, 10, 20]
+  },
+  {
+    "id": "same-object-back",
+    "group": "submit",
+    "args": [[
+      "const settings = once(() => ({ theme: 'dark' }))",
+      "return settings() === settings()"
+    ]],
+    "expected": true
+  }
+]

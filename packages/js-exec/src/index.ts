@@ -5,8 +5,8 @@
  * checker, so reference solutions are verified on the engine learners use.
  *
  * Isolation: QuickJS has no host APIs unless we add them. We add only a
- * bounded `console`. There is no fetch, timers, DOM, filesystem or module
- * loader (imports fail). A fresh runtime per case means no state leaks
+ * bounded `console` and, for script cases, timers on a pretend clock
+ * (script.ts). There is no fetch, DOM, filesystem or module loader (imports fail). A fresh runtime per case means no state leaks
  * between cases.
  */
 import {
@@ -17,6 +17,7 @@ import {
   type QuickJSWASMModule,
 } from 'quickjs-emscripten-core'
 import { codecPrelude, type Codecs } from './codecs.ts'
+import { SCRIPT_PRELUDE } from './script.ts'
 
 export { MAX_NODES, codecPrelude, type Codec, type Codecs } from './codecs.ts'
 
@@ -54,6 +55,8 @@ export type CaseRun = {
    * (see classes.ts in @practice/judge). Results of void methods are null.
    */
   classEntry?: { voidMethods: string[] }
+  /** Set when the case's one argument is test code that uses `entry` (script.ts). `disabled` built-ins throw when called. */
+  script?: { disabled: string[] }
 }
 
 export type CaseOutcome =
@@ -201,6 +204,14 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     const codecs: Codecs = run.codecs ?? { params: run.args.map(() => 'json'), returns: 'json' }
     const codec = keep(ctx.unwrapResult(ctx.evalCode(codecPrelude(codecs), 'codecs.js')))
 
+    let script: { run: QuickJSHandle; tick: QuickJSHandle; codec: QuickJSHandle } | null = null
+    if (run.script) {
+      const setup = keep(ctx.unwrapResult(ctx.evalCode(SCRIPT_PRELUDE, 'script.js')))
+      const disabled = keep(ctx.unwrapResult(ctx.evalCode(JSON.stringify(run.script.disabled), 'disabled.js')))
+      const made = keep(ctx.unwrapResult(ctx.callFunction(setup, ctx.undefined, disabled)))
+      script = { run: keep(ctx.getProp(made, 'run')), tick: keep(ctx.getProp(made, 'tick')), codec: made }
+    }
+
     const loaded = ctx.evalCode(run.source, 'solution.js', { type: 'module' })
     if (loaded.error) return fail(dumpAndDispose(ctx, loaded.error))
     const namespace = keep(loaded.value)
@@ -221,7 +232,11 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
     const args = keep(ctx.unwrapResult(ctx.callFunction(decodeArgs, ctx.undefined, argsJson)))
     let called
     counting = true
-    if (run.classEntry) {
+    if (script) {
+      const name = keep(ctx.newString(run.entry))
+      const code = keep(ctx.getProp(args, 0))
+      called = ctx.callFunction(script.run, ctx.undefined, name, fn, code)
+    } else if (run.classEntry) {
       const driver = keep(ctx.unwrapResult(ctx.evalCode(CLASS_DRIVER, 'calls.js')))
       const voids = keep(ctx.unwrapResult(ctx.evalCode(JSON.stringify(run.classEntry.voidMethods), 'voids.js')))
       called = ctx.callFunction(driver, ctx.undefined, fn, args, voids)
@@ -241,6 +256,15 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
       if (jobs.value === 0) {
         state = ctx.getPromiseState(result)
         if (state.type === 'pending') {
+          // Nothing left to do now, so move the pretend clock on to the next timer, as an event loop would.
+          if (script) {
+            const ticked = ctx.callFunction(script.tick, ctx.undefined)
+            if (ticked.error) return fail(dumpAndDispose(ctx, ticked.error))
+            const fired = ctx.dump(ticked.value) as boolean
+            ticked.value.dispose()
+            if (fired) continue
+            return { outcome: 'threw', error: 'The test never finished: it was still waiting for a promise, and no timers were left to run.', stdout: output.toString(), durationMs: elapsed() }
+          }
           return { outcome: 'threw', error: 'The returned promise never settled.', stdout: output.toString(), durationMs: elapsed() }
         }
         break
@@ -257,7 +281,7 @@ export function runCase(quickjs: QuickJSWASMModule, run: CaseRun): CaseOutcome {
         ctx.evalCode('(codec, v) => JSON.stringify({ v: v === undefined ? "__undefined__" : codec.encode(v) })', 'out.js'),
       ),
     )
-    const json = ctx.callFunction(serialise, ctx.undefined, codec, result)
+    const json = ctx.callFunction(serialise, ctx.undefined, script?.codec ?? codec, result)
     if (json.error) return fail(dumpAndDispose(ctx, json.error))
     const text = ctx.getString(json.value)
     json.value.dispose()

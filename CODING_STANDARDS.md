@@ -20,7 +20,7 @@ If the tests can't tell a fast solution from a slow one, say so ("a scan passes 
 Each test exists for a reason a learner can see from its id: a boundary, a trap, a size. The `checks/wrong-*.js` mistakes are the ones learners actually make, and each is caught by a case named for the trap. The natural alternative solutions sit in `checks/accepted-*.js`.
 
 ### Three languages, one behaviour
-The C#, JS and TS references implement the same contract idiomatically (C#: `PascalCase` method, `int[]`, `ListNode?`; TS: strict types). None of them relies on behaviour that only one language has.
+The C#, JS and TS references implement the same contract idiomatically (C#: `PascalCase` method, `int[]`, `ListNode?`; TS: strict types). None of them relies on behaviour that only one language has. The `javascript` track is the exception: it's about what JavaScript and TypeScript have and the others don't.
 
 ### Hints and explanation
 Hints go from a nudge to nearly the approach, without code. The explanation gives the approach, time and space, and names the mistakes the tests catch. Plain UK English, short sentences, no "simply" or "obviously".

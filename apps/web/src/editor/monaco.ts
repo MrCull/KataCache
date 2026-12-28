@@ -19,7 +19,7 @@ import {
   typescriptDefaults,
 } from 'monaco-editor/languages/features/typescript/register'
 import { csharpReturnChain, opensBlock } from './indent.ts'
-import { LANGUAGES, usingEdit, usingForWord } from '@practice/judge'
+import { LANGUAGES, typeReport, usingEdit, usingForWord, type TypeCheck, type TypeReport } from '@practice/judge'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import TsWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 
@@ -162,6 +162,51 @@ export async function compileModel(model: monaco.editor.ITextModel): Promise<{ j
   if (model.getVersionId() !== version) return compileModel(model) // edited mid-compile
   const js = output.outputFiles.find((f) => f.name.endsWith('.js'))?.text ?? null
   return { js, diagnostics: js ? [] : [{ line: 1, column: 1, message: 'TypeScript produced no output.' }] }
+}
+
+let borrowed = 0
+/** Monaco sets TypeScript up after the first model that uses it, and refuses until then. An editor has done that long before Run; a borrowed model hasn't. */
+async function typeScriptReady() {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await getTypeScriptWorker()
+    } catch (error) {
+      if (tries >= 300) throw error
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+  }
+}
+
+/** A model no editor shows, for one job with the TypeScript worker. */
+async function withModel<T>(source: string, job: (model: monaco.editor.ITextModel) => Promise<T>): Promise<T> {
+  const model = monaco.editor.createModel(source, 'typescript', monaco.Uri.parse(`file:///check-${++borrowed}.ts`))
+  try {
+    await typeScriptReady()
+    return await job(model)
+  } finally {
+    model.dispose()
+  }
+}
+
+/** Compiles TypeScript that isn't in an editor here: the phone's plain editor. */
+export function compileTypeScript(source: string, declarations: string) {
+  setHelperDeclarations(declarations)
+  return withModel(source, compileModel)
+}
+
+/** Runs a types challenge's cases: which compile, which are the expected type, and what each one is. */
+export function checkTypes(check: TypeCheck): Promise<{ caseId: string; value: TypeReport }[]> {
+  return withModel(check.source, async (model) => {
+    const worker = await (await getTypeScriptWorker())(model.uri)
+    const uri = model.uri.toString()
+    const errors = [...(await worker.getSyntacticDiagnostics(uri)), ...(await worker.getSemanticDiagnostics(uri))]
+      .filter((d) => d.category === 1)
+      .map((d) => ({ line: model.getPositionAt(d.start ?? 0).lineNumber, message: flatten(d.messageText as never) }))
+    return Promise.all(check.cases.map(async (at) => {
+      const info = (await worker.getQuickInfoAtPosition(uri, at.name)) as { displayParts?: { text: string }[] } | undefined
+      return { caseId: at.caseId, value: typeReport(at, errors, info?.displayParts?.map((p) => p.text).join('') ?? '') }
+    }))
+  })
 }
 
 /** Editor themes matching the site's light and dark colours (see styles.css). */
