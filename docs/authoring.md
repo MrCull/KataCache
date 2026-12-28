@@ -27,7 +27,7 @@ Give the challenge an icon with `"icon"` in `challenge.json`: any [Lucide](https
 Difficulty runs `tutorial`, `basics`, `easy`, `medium`, `hard`, `boss`, judged by the insight needed more than the code's length:
 
 - `tutorial`: reserved for the tutorial's challenge, one per language: Add up two numbers, and List every customer for SQL (see `apps/web/src/workspace/introduction.ts`).
-- `basics`: one well-known idea with nothing tricky, such as a hash set or a single pass.
+- `basics`: one well-known idea with nothing tricky, such as a hash set or a single pass. A function that returns a function (a closure) is `easy` at least.
 - `easy`: one standard technique or structure, applied directly.
 - `medium`: a technique you have to recognise, or several combined.
 - `hard`: a non-obvious insight, or a design with several moving parts.

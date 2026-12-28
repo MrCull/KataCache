@@ -9,7 +9,7 @@
     "once",
     "allow one function call"
   ],
-  "difficulty": "basics",
+  "difficulty": "easy",
   "topics": [
     "closures"
   ],
