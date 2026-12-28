@@ -694,8 +694,13 @@ button.group-title:hover .chevron {
   gap: 1rem;
   height: 100%;
   padding: 1.05rem 1.25rem;
-  background: var(--surface);
+  --row: var(--surface);
+  background: var(--row);
   transition: background-color 0.18s, box-shadow 0.18s;
+}
+/* Solved shows at a glance down the list: the whole row turns green, not just its label. */
+.row:has(.state[data-s='solved']) {
+  --row: color-mix(in srgb, var(--ok) 9%, var(--surface));
 }
 /* The title supplies one accessible link for the whole row. */
 .name::after {
@@ -750,6 +755,10 @@ button.group-title:hover .chevron {
 .tag::first-letter {
   text-transform: uppercase;
 }
+/* The usual grey fades into a solved row's green. */
+.row:has(.state[data-s='solved']) .tag:not(.only) {
+  background: var(--surface);
+}
 .tag.only {
   color: var(--accent);
   background: var(--accent-soft);
@@ -773,7 +782,10 @@ button.group-title:hover .chevron {
 .state[data-s='tried'] { color: var(--muted); }
 .state.partial[data-s='tried'] { color: var(--partial); }
 .state[data-s='solved'] {
-  color: var(--ok);
+  padding: 0.14rem 0.65rem 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ok);
+  color: var(--bg);
 }
 .state svg {
   width: 1rem;
@@ -816,7 +828,7 @@ button.group-title:hover .chevron {
 }
 .row:hover,
 .row:focus-within {
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 4%, var(--row));
 }
 .row:hover .name, .row:hover .open {
   color: var(--accent);
@@ -873,7 +885,7 @@ button.group-title:hover .chevron {
 [data-layout='cards'] .row:hover {
   border-color: var(--accent-bright);
   box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-bright);
-  background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--surface);
+  background: radial-gradient(310px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent), var(--row);
 }
 /* Wide screens: the art reaches in under the language buttons, so there's no gap in the middle. */
 @media (min-width: 100rem) {
