@@ -47,6 +47,7 @@ self.onmessage = async (event: MessageEvent<ExecuteRequest | WarmRequest>) => {
       args: testCase.args,
       codecs: request.codecs,
       ...(request.classEntry ? { classEntry: request.classEntry } : {}),
+      ...(request.script ? { script: request.script } : {}),
       limits: {
         ...DEFAULT_LIMITS,
         deadline,

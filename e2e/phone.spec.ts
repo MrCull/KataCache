@@ -41,3 +41,24 @@ test('on a phone the problem comes first, then a plain editor that runs code', a
   await expect(status).toContainText('Code changed')
   expect((await status.boundingBox())!.y).toBeGreaterThan(viewport.height - 140)
 })
+
+test('TypeScript runs on a phone, with its type errors', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox does not emulate mobile devices')
+  await page.goto('/solve/pair-sum/typescript')
+  await page.getByRole('button', { name: 'Start coding →' }).click()
+  const editor = page.getByTestId('plain-editor')
+  const solution = (result: string) =>
+    `export function pairSum(n: number[], t: number): number[] { for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) if (n[i]! + n[j]! === t) return ${result}; return [] }`
+  await editor.fill(solution("['i', j]"))
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('compile-errors')).toContainText("Type 'string' is not assignable to type 'number'")
+  await editor.fill(solution('[i, j]'))
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
+  // Types are marked by the same checker.
+  await page.goto('/solve/pick-properties/typescript')
+  await page.getByRole('button', { name: 'Start coding →' }).click()
+  await editor.fill('export type MyPick<T, K extends keyof T> = { [P in K]: T[P] }')
+  await page.getByTestId('run-tests').click()
+  await expect(page.getByTestId('run-summary')).toContainText('Passed 10 of 10 tests')
+})

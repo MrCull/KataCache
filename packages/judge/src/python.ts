@@ -20,7 +20,7 @@ function stub(name: string, parameters: { name: string; type: string }[], return
 }
 
 export function pythonStarter(entry: ChallengeMeta['entry']) {
-  if (entry.kind === 'query') throw new Error('Python is for algorithms')
+  if (entry.kind !== 'function' && entry.kind !== 'class') throw new Error('Python is for algorithms')
   if (entry.kind === 'function') return stub(entry.name, entry.parameters, entry.returns)
   return 'class ' + entry.name + ':\n' + [stub('__init__', entry.constructor, 'void', true),
     ...entry.methods.map(m => stub(m.name, m.parameters, m.returns, true))].join('\n')

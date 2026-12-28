@@ -29,6 +29,11 @@ export default tseslint.config(
     },
   },
   {
+    // "Any function" is (...args: any[]) => …: with unknown[], most functions don't match.
+    files: ['challenges/javascript/**/*.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
     // The runner defines these helper classes for every learner and reference solution.
     files: ['challenges/**/*.js'],
     languageOptions: { globals: { ListNode: 'readonly', TreeNode: 'readonly' } },

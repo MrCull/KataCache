@@ -162,4 +162,19 @@ describe('results', () => {
       "Scaling. Your solution's work grew about 64× when the input grew 8×, which is how n² grows. The goal is O(n), which allows about 8×. This note doesn't change your score.",
     )
   })
+
+  it('shows the test itself when a challenge is tested by code', async () => {
+    const c: CaseVerdict = { ...verdict('two-pauses', false), args: ['save(1)\nreturn log'], expected: [2], actual: ['‹undefined›'] }
+    const w = mount(ResultsPanel, {
+      props: { ...props, codeTest: 'script', parameters: [{ name: 'test', type: 'code' }], state: { kind: 'complete', result: { passed: 0, total: 1, score: 0, cases: [c] } } },
+    })
+    expect(w.get('[data-testid=test-code]').text()).toBe('save(1)\nreturn log')
+    expect(w.get('[data-testid=actual]').text()).toBe('["‹undefined›"]')
+    // A types case shows types as written, and null as what it means.
+    const types = { ...c, args: ["MyPick<{ a: 1 }, 'b'>"], expected: null, actual: '{ b: unknown }', detail: 'This should be a compile error, but your type accepts it.' }
+    await w.setProps({ codeTest: 'types', state: { kind: 'complete', result: { passed: 0, total: 1, score: 0, cases: [types] } } })
+    expect(w.get('[data-testid=expected]').text()).toBe('a compile error')
+    expect(w.get('[data-testid=actual]').text()).toBe('{ b: unknown }')
+    expect(w.get('[data-testid=difference]').text()).toContain('your type accepts it')
+  })
 })

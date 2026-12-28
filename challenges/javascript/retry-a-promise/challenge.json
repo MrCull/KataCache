@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "retry-a-promise",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Retry a failed job",
+  "summary": "Try an unreliable async job again after a pause, and give up after so many attempts.",
+  "aliases": [
+    "retry promise",
+    "retry with delay"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "promises",
+    "async",
+    "timers"
+  ],
+  "icon": "rotate-cw",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "retry",
+    "typeParameters": "<T>",
+    "parameters": [
+      {
+        "name": "job",
+        "type": "() => Promise<T>"
+      },
+      {
+        "name": "attempts",
+        "type": "number"
+      },
+      {
+        "name": "ms",
+        "type": "number"
+      }
+    ],
+    "returns": "Promise<T>",
+    "placeholder": "job()"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -22,7 +22,7 @@ export const LANGUAGE_TRAITS: Record<Language, LanguageTraits> = {
   javascript: { extension: 'js', logExample: 'console.log("total =", total);', lineComment: '//', indent: 2, desktopOnly: 'Autocomplete is available on desktop.' },
   python: { extension: 'py', logExample: 'print("total =", total)', lineComment: '#', indent: 4, desktopOnly: null },
   sql: { extension: 'sql', logExample: null, lineComment: '--', indent: 2, desktopOnly: null },
-  typescript: { extension: 'ts', logExample: 'console.log("total =", total);', lineComment: '//', indent: 2, desktopOnly: 'Autocomplete and type checking are available on desktop.' },
+  typescript: { extension: 'ts', logExample: 'console.log("total =", total);', lineComment: '//', indent: 2, desktopOnly: 'Autocomplete and live type errors are available on desktop.' },
 }
 
 /** A challenge's function or parameter name as the learner's language spells it: Python uses snake_case. */

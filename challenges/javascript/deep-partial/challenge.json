@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "deep-partial",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Make everything optional",
+  "summary": "Make every property optional, all the way down, as a settings update needs.",
+  "aliases": [
+    "DeepPartial",
+    "recursive types"
+  ],
+  "difficulty": "hard",
+  "topics": [
+    "types",
+    "recursion"
+  ],
+  "icon": "circle-dashed",
+  "languages": [
+    "typescript"
+  ],
+  "entry": {
+    "kind": "types",
+    "name": "DeepPartial",
+    "typeParameters": "<T>",
+    "banned": [
+      "Partial"
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

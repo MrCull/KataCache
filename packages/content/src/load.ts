@@ -28,6 +28,9 @@ export type LoadedChallenge = {
   /** The same for C# (`checks/*.cs`), run by challenge:check:csharp. */
   wrongCs: { file: string; source: string }[]
   acceptedCs: { file: string; source: string }[]
+  /** The same for TypeScript (`checks/*.ts`): a types challenge's mistakes and other answers. */
+  wrongTs: { file: string; source: string }[]
+  acceptedTs: { file: string; source: string }[]
   /** The same for SQL (`checks/*.sql`), on query labs. */
   wrongSql: { file: string; source: string }[]
   acceptedSql: { file: string; source: string }[]
@@ -58,8 +61,10 @@ const REFERENCE_FILES: Record<Language, string> = {
 const TEXT_FILES = ['problem', 'hints', 'explanation'] as const
 
 /** The language each kind of check file is written in. */
-const CHECK_LANGUAGES = { js: 'javascript', cs: 'csharp', sql: 'sql' } as const satisfies Record<string, Language>
+const CHECK_LANGUAGES = { js: 'javascript', ts: 'typescript', cs: 'csharp', sql: 'sql' } as const satisfies Record<string, Language>
 
+/** Fenced and inline code is shown as written, so `Promise<string>` in it isn't HTML. */
+const withoutCode = (markdown: string) => markdown.replace(/^```[\s\S]*?^```/gm, '').replace(/(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, '')
 const RAW_HTML = /<\/?[a-z][a-z0-9-]*(\s[^>]*)?>/i
 
 /** C# and EF Core words a SQL learner should never be shown. */
@@ -98,6 +103,15 @@ export function parseHints(markdown: string): string[] {
     .filter(Boolean)
 }
 
+/** A script case may write its test as a list of lines, so cases.json stays readable. */
+function joinTestCode(cases: unknown) {
+  if (!Array.isArray(cases)) return
+  for (const tc of cases as { args?: unknown }[]) {
+    const args = tc?.args
+    if (Array.isArray(args) && Array.isArray(args[0]) && args[0].every((l) => typeof l === 'string')) args[0] = args[0].join('\n')
+  }
+}
+
 export async function loadChallenge(root: string, dir: string): Promise<LoadResult> {
   const problems: LoadResult['problems'] = []
   const rel = (f: string) => relative(root, join(dir, f)).replaceAll('\\', '/')
@@ -127,6 +141,7 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
     add('cases.json', [{ path: '$', message: `is missing or not valid JSON (${(e as Error).message})` }])
     return { challenge: null, problems }
   }
+  if (meta.entry.kind === 'script') joinTestCode(casesJson)
   const { cases, problems: caseProblems } = validateCases(casesJson, meta)
   add('cases.json', caseProblems)
 
@@ -136,7 +151,7 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   for (const file of textFiles) {
     const text = await readText(join(dir, file))
     if (text === null || !text.trim()) add(file, [{ path: '$', message: 'is required and must not be empty' }])
-    else if (RAW_HTML.test(text)) add(file, [{ path: '$', message: 'must not contain raw HTML' }])
+    else if (RAW_HTML.test(withoutCode(text))) add(file, [{ path: '$', message: 'must not contain raw HTML' }])
     else markdown[file] = text
   }
 
@@ -162,6 +177,8 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
   const accepted: LoadedChallenge['accepted'] = []
   const wrongCs: LoadedChallenge['wrongCs'] = []
   const acceptedCs: LoadedChallenge['acceptedCs'] = []
+  const wrongTs: LoadedChallenge['wrongTs'] = []
+  const acceptedTs: LoadedChallenge['acceptedTs'] = []
   const wrongSql: LoadedChallenge['wrongSql'] = []
   const acceptedSql: LoadedChallenge['acceptedSql'] = []
   const slow: LoadedChallenge['slow'] = []
@@ -173,14 +190,14 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
         else slow.push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
         continue
       }
-      const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|cs|sql)$/.exec(name)
+      const match = /^(wrong|accepted)-[a-z0-9-]+\.(js|ts|cs|sql)$/.exec(name)
       if (!match) {
-        add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|cs|sql, accepted-<name>.js|cs|sql or slow-<name>.js' }])
+        add(`checks/${name}`, [{ path: '$', message: 'must be named wrong-<name>.js|ts|cs|sql, accepted-<name>.js|ts|cs|sql or slow-<name>.js' }])
         continue
       }
       const kind = match[1] as 'wrong' | 'accepted'
       const extension = match[2] as keyof typeof CHECK_LANGUAGES
-      const lists = { js: { wrong, accepted }, cs: { wrong: wrongCs, accepted: acceptedCs }, sql: { wrong: wrongSql, accepted: acceptedSql } }
+      const lists = { js: { wrong, accepted }, ts: { wrong: wrongTs, accepted: acceptedTs }, cs: { wrong: wrongCs, accepted: acceptedCs }, sql: { wrong: wrongSql, accepted: acceptedSql } }
       const language = CHECK_LANGUAGES[extension]
       if (!meta.languages.includes(language)) add(`checks/${name}`, [{ path: '$', message: `needs "${language}" in languages` }])
       else lists[extension][kind].push({ file: rel(`checks/${name}`), source: (await readText(join(checksDir, name)))! })
@@ -217,6 +234,8 @@ export async function loadChallenge(root: string, dir: string): Promise<LoadResu
       slow,
       wrongCs,
       acceptedCs,
+      wrongTs,
+      acceptedTs,
       wrongSql,
       acceptedSql,
       texts,

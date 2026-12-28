@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import { typeReport, type TypeCheck, type TypeReport } from '@practice/judge'
 
 /**
  * Strictly type-checks a single learner/reference TypeScript module and emits
@@ -18,6 +19,25 @@ export const COMPILER_OPTIONS: ts.CompilerOptions = {
 
 /** `declarations` are ambient helper classes (ListNode, TreeNode) visible to the solution. */
 export function compileTypeScript(source: string, declarations = ''): { js: string | null; diagnostics: string[] } {
+  const { program, found, output } = compile(source, declarations)
+  const diagnostics = found.map(({ line, column, message }) => (line ? `line ${line}, column ${column}: ${message}` : message))
+  if (diagnostics.length) return { js: null, diagnostics }
+  program.emit()
+  return { js: output.js, diagnostics }
+}
+
+/** Runs a types challenge's cases, as the app does in Monaco's worker (`checkTypes` in apps/web/src/editor/monaco.ts). */
+export function checkTypes(check: TypeCheck): { caseId: string; value: TypeReport }[] {
+  const { program, found } = compile(check.source, '')
+  const checker = program.getTypeChecker()
+  const aliases = new Map(program.getSourceFile('/solution.ts')!.statements.filter(ts.isTypeAliasDeclaration).map((s) => [s.name.getStart(), s]))
+  return check.cases.map((at) => {
+    const type = checker.typeToString(checker.getTypeAtLocation(aliases.get(at.name)!), undefined, ts.TypeFormatFlags.InTypeAlias | ts.TypeFormatFlags.NoTruncation)
+    return { caseId: at.caseId, value: typeReport(at, found, type) }
+  })
+}
+
+function compile(source: string, declarations: string) {
   const fileName = '/solution.ts'
   const helpersName = '/helpers.d.ts'
   const host = ts.createCompilerHost(COMPILER_OPTIONS)
@@ -31,20 +51,16 @@ export function compileTypeScript(source: string, declarations = ''): { js: stri
       : f === helpersName
         ? ts.createSourceFile(f, declarations, lang, true)
         : getSourceFile(f, lang, ...rest)
-  let js: string | null = null
+  const output: { js: string | null } = { js: null }
   host.writeFile = (name, text) => {
-    if (name.endsWith('.js')) js = text
+    if (name.endsWith('.js')) output.js = text
   }
   const program = ts.createProgram([fileName, helpersName], COMPILER_OPTIONS, host)
-  const diagnostics = ts.getPreEmitDiagnostics(program).map((d) => {
-    const text = ts.flattenDiagnosticMessageText(d.messageText, '\n')
-    if (d.file && d.start !== undefined) {
-      const { line, character } = d.file.getLineAndCharacterOfPosition(d.start)
-      return `line ${line + 1}, column ${character + 1}: ${text}`
-    }
-    return text
+  const found = ts.getPreEmitDiagnostics(program).map((d) => {
+    const message = ts.flattenDiagnosticMessageText(d.messageText, '\n')
+    if (!d.file || d.start === undefined) return { line: 0, column: 0, message }
+    const { line, character } = d.file.getLineAndCharacterOfPosition(d.start)
+    return { line: line + 1, column: character + 1, message }
   })
-  if (diagnostics.length) return { js: null, diagnostics }
-  program.emit()
-  return { js, diagnostics }
+  return { program, found, output }
 }

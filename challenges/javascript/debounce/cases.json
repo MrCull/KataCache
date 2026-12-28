@@ -1,0 +1,140 @@
+[
+  {
+    "id": "waits-for-a-pause",
+    "group": "example",
+    "args": [[
+      "const log = []",
+      "const search = debounce((text) => log.push(text), 200)",
+      "search('c')",
+      "await wait(80)",
+      "search('ca')",
+      "await wait(80)",
+      "search('cat')",
+      "await wait(500)",
+      "return log"
+    ]],
+    "expected": ["cat"]
+  },
+  {
+    "id": "two-pauses",
+    "group": "example",
+    "args": [[
+      "const log = []",
+      "const save = debounce((n) => log.push(n), 100)",
+      "save(1)",
+      "save(2)",
+      "await wait(150)",
+      "save(3)",
+      "await wait(150)",
+      "return log"
+    ]],
+    "expected": [2, 3]
+  },
+  {
+    "id": "nothing-runs-at-once",
+    "group": "submit",
+    "args": [[
+      "const log = []",
+      "const save = debounce(() => log.push('ran'), 50)",
+      "save()",
+      "return log"
+    ]],
+    "expected": []
+  },
+  {
+    "id": "runs-at-the-right-moment",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const log = []",
+      "const save = debounce(() => log.push(Date.now() - start), 300)",
+      "save()",
+      "await wait(120)",
+      "save()",
+      "await wait(1000)",
+      "return log"
+    ]],
+    "expected": [420]
+  },
+  {
+    "id": "not-a-moment-early",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const save = debounce(() => runs++, 100)",
+      "save()",
+      "await wait(99)",
+      "const before = runs",
+      "await wait(1)",
+      "return [before, runs]"
+    ]],
+    "expected": [0, 1]
+  },
+  {
+    "id": "every-argument",
+    "group": "submit",
+    "args": [[
+      "const log = []",
+      "const move = debounce((...args) => log.push(args), 20)",
+      "move(1, 2)",
+      "move(30, 40, 'fast')",
+      "await wait(20)",
+      "return log"
+    ]],
+    "expected": [[30, 40, "fast"]]
+  },
+  {
+    "id": "never-called",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "debounce(() => runs++, 10)",
+      "await wait(100)",
+      "return runs"
+    ]],
+    "expected": 0
+  },
+  {
+    "id": "separate-functions",
+    "group": "submit",
+    "args": [[
+      "const log = []",
+      "const a = debounce((v) => log.push(v), 100)",
+      "const b = debounce((v) => log.push(v), 100)",
+      "a('from a')",
+      "await wait(10)",
+      "b('from b')",
+      "await wait(200)",
+      "return log"
+    ]],
+    "expected": ["from a", "from b"]
+  },
+  {
+    "id": "long-burst",
+    "group": "submit",
+    "args": [[
+      "const start = Date.now()",
+      "const log = []",
+      "const save = debounce((n) => log.push([n, Date.now() - start]), 50)",
+      "for (let i = 1; i <= 200; i++) {",
+      "  save(i)",
+      "  await wait(49)",
+      "}",
+      "await wait(50)",
+      "return log"
+    ]],
+    "expected": [[200, 9801]]
+  },
+  {
+    "id": "runs-once-per-pause",
+    "group": "submit",
+    "args": [[
+      "let runs = 0",
+      "const save = debounce(() => runs++, 10)",
+      "save()",
+      "await wait(10000)",
+      "return runs"
+    ]],
+    "expected": 1
+  }
+]

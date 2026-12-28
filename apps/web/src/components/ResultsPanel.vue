@@ -25,6 +25,8 @@ const props = defineProps<{
   parameters: Parameter[]
   query?: QueryEntry | undefined
   classEntry?: ClassEntry | undefined
+  /** Challenges tested by code: each case shows its test, and a types case shows types rather than values. */
+  codeTest?: 'script' | 'types' | undefined
   /** Spells names as this language does, and names C#'s load stages. */
   language?: Language | undefined
   stale: boolean
@@ -83,6 +85,8 @@ const logs = computed(() => groups.value.flatMap((group) => group.cases.filter((
 /** The first failing case, opened so the learner sees why: examples come first, as listed. */
 const firstFailure = computed(() => groups.value.flatMap((g) => g.cases).find((c) => c.verdict !== 'passed')?.caseId)
 const show = (v: unknown) => JSON.stringify(v)
+/** An expected or returned value. A types case's are types, and null means the type must not compile. */
+const showResult = (v: unknown) => (props.codeTest === 'types' ? (typeof v === 'string' ? v : 'a compile error') : show(v))
 
 /** Query labs: the case View SQL opens, the first failure or else the first case. */
 const sqlCase = computed(() => (props.query ? (firstFailure.value ?? groups.value[0]?.cases[0]?.caseId ?? null) : null))
@@ -143,7 +147,8 @@ async function viewSql(caseId: string) {
       These results are for an earlier edit.
     </p>
 
-    <details v-if="language && !busyText" class="console" :open="logs.length > 0">
+    <!-- A types challenge runs nothing, so it has nothing to log. -->
+    <details v-if="language && !busyText && codeTest !== 'types'" class="console" :open="logs.length > 0">
       <summary>Console<span v-if="logs.length"> · {{ logs.length }} {{ logs.length === 1 ? 'test' : 'tests' }}</span><span v-if="logExample" class="hint">If stuck, log values like this: <code>{{ logExample }}</code></span></summary>
       <p v-if="!logExample" class="muted">SQLite has no console. If stuck, use SELECT to inspect values in the actual rows.</p>
       <p v-else-if="!logs.length" class="muted">Put a line like that inside your code and run the tests: what it prints shows here, for each test.</p>
@@ -292,18 +297,22 @@ async function viewSql(caseId: string) {
               </template>
             </dl>
             <dl v-else>
-              <template v-for="(p, j) in parameters" :key="p.name">
+              <template v-if="codeTest">
+                <dt>Test</dt>
+                <dd><pre class="test-code" data-testid="test-code">{{ c.args[0] }}</pre></dd>
+              </template>
+              <template v-for="(p, j) in codeTest ? [] : parameters" :key="p.name">
                 <dt>{{ nameIn(language, p.name) }}</dt>
                 <dd><code>{{ show(c.args[j]) }}</code></dd>
               </template>
               <dt>Expected</dt>
-              <dd class="expected"><code data-testid="expected">{{ show(c.expected) }}</code></dd>
+              <dd class="expected"><code data-testid="expected">{{ showResult(c.expected) }}</code></dd>
               <template v-if="c.actual !== undefined">
                 <dt>Your result</dt>
-                <dd :class="{ mismatch: c.verdict !== 'passed' }"><code data-testid="actual">{{ show(c.actual) }}</code></dd>
+                <dd :class="{ mismatch: c.verdict !== 'passed' }"><code data-testid="actual">{{ showResult(c.actual) }}</code></dd>
               </template>
               <template v-if="c.detail && c.verdict === 'wrong-answer'">
-                <dt>Difference</dt>
+                <dt>{{ codeTest ? 'Why' : 'Difference' }}</dt>
                 <dd data-testid="difference">{{ c.detail }}</dd>
               </template>
               <template v-else-if="c.detail">
@@ -622,6 +631,10 @@ dd {
 pre {
   margin: 0;
   white-space: pre-wrap;
+}
+.test-code {
+  font-family: var(--mono);
+  font-size: 0.85rem;
 }
 .fix {
   margin-left: 0.5rem;

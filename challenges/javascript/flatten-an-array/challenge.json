@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "flatten-an-array",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Flatten a nested array",
+  "summary": "Turn an array of arrays, nested to any depth, into one flat list.",
+  "aliases": [
+    "flatten array",
+    "Array.prototype.flat"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "recursion",
+    "arrays"
+  ],
+  "icon": "layers-2",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "flatten",
+    "parameters": [
+      {
+        "name": "values",
+        "type": "unknown[]"
+      }
+    ],
+    "returns": "unknown[]",
+    "placeholder": "[]",
+    "disabled": [
+      "Array.prototype.flat"
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

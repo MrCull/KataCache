@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "deep-equal",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Compare by value",
+  "summary": "Decide whether two values have the same contents, however deeply nested.",
+  "aliases": [
+    "deep equal",
+    "isEqual"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "recursion",
+    "objects"
+  ],
+  "icon": "equal",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "deepEqual",
+    "parameters": [
+      {
+        "name": "a",
+        "type": "unknown"
+      },
+      {
+        "name": "b",
+        "type": "unknown"
+      }
+    ],
+    "returns": "boolean",
+    "placeholder": "false"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

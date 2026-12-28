@@ -29,7 +29,7 @@ I like practising with coding katas, but I kept hitting the same two walls: a pa
 
 ## What you get
 
-- **56 challenges** across two tracks: 45 algorithm challenges and 11 query labs, laid out as a ladder from Tutorial and Basics through Easy, Medium and Hard to Boss.
+- **72 challenges** across three tracks: 45 algorithm challenges, 16 on JavaScript and TypeScript themselves (closures, promises, timers and types), and 11 query labs, laid out as a ladder from Tutorial and Basics through Easy, Medium and Hard to Boss.
 - **Six languages.** Every algorithm challenge works in JavaScript, TypeScript, Python, C# and Java. Query labs run SQL or C# with EF Core (most offer both) against a real SQLite database.
 - **A proper editor.** Monaco (the editor in VS Code), with Roslyn-powered completions and errors for C#, TypeScript checking, and a simpler editor on phones.
 - **Hidden tests, hints and worked solutions.** Run the tests, see each case pass or fail beside your code, take a hint if you're stuck, and compare your answer with the reference once you're done.

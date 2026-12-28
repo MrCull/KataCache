@@ -38,7 +38,7 @@ function method(head: string, returns: string): string {
 const IMPORTS = 'import java.util.*;\n\n'
 
 export function javaStarter(entry: ChallengeMeta['entry']): string {
-  if (entry.kind === 'query') throw new Error('Java is for algorithms')
+  if (entry.kind !== 'function' && entry.kind !== 'class') throw new Error('Java is for algorithms')
   if (entry.kind === 'function') {
     return `${IMPORTS}class Solution {\n${method(`public ${javaType(entry.returns)} ${entry.name}(${params(entry.parameters)})`, entry.returns)}\n}\n`
   }
@@ -102,7 +102,7 @@ class TreeNode {
 /** Main.java for a challenge: parses the case, calls the learner's code and reports. */
 export function javaHarness(meta: ChallengeMeta): string {
   const entry = meta.entry
-  if (entry.kind === 'query') throw new Error('Java is for algorithms')
+  if (entry.kind !== 'function' && entry.kind !== 'class') throw new Error('Java is for algorithms')
   let run: string
   let types: string[]
   if (entry.kind === 'function') {

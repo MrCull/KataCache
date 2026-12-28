@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "debounce",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Debounce",
+  "summary": "Hold a function back until the calls stop coming, as a search box does while you type.",
+  "aliases": [
+    "debounce"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "timers",
+    "closures"
+  ],
+  "icon": "timer-reset",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "debounce",
+    "typeParameters": "<A extends unknown[]>",
+    "parameters": [
+      {
+        "name": "fn",
+        "type": "(...args: A) => void"
+      },
+      {
+        "name": "ms",
+        "type": "number"
+      }
+    ],
+    "returns": "(...args: A) => void",
+    "placeholder": "() => {}"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

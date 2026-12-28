@@ -1,0 +1,195 @@
+[
+  {
+    "id": "on-and-emit",
+    "group": "example",
+    "args": [[
+      "const shop = new EventEmitter()",
+      "const log = []",
+      "shop.on('sale', (item, pounds) => log.push(`${item} £${pounds}`))",
+      "shop.emit('sale', 'lamp', 30)",
+      "shop.emit('sale', 'rug', 85)",
+      "return log"
+    ]],
+    "expected": ["lamp £30", "rug £85"]
+  },
+  {
+    "id": "off-stops-a-handler",
+    "group": "example",
+    "args": [[
+      "const door = new EventEmitter()",
+      "const log = []",
+      "const ring = () => log.push('ring')",
+      "door.on('open', ring)",
+      "door.emit('open')",
+      "door.off('open', ring)",
+      "const called = door.emit('open')",
+      "return [log, called]"
+    ]],
+    "expected": [["ring"], 0]
+  },
+  {
+    "id": "calls-in-order",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "const log = []",
+      "e.on('go', () => log.push('first'))",
+      "e.on('go', () => log.push('second'))",
+      "e.on('go', () => log.push('third'))",
+      "return [e.emit('go'), log]"
+    ]],
+    "expected": [3, ["first", "second", "third"]]
+  },
+  {
+    "id": "no-handlers",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "return e.emit('nothing', 1, 2)"
+    ]],
+    "expected": 0
+  },
+  {
+    "id": "events-are-separate",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "const log = []",
+      "e.on('a', () => log.push('a'))",
+      "e.on('b', () => log.push('b'))",
+      "e.emit('b')",
+      "return log"
+    ]],
+    "expected": ["b"]
+  },
+  {
+    "id": "same-handler-twice",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "let count = 0",
+      "const add = () => count++",
+      "e.on('tick', add)",
+      "e.on('tick', add)",
+      "const called = e.emit('tick')",
+      "e.off('tick', add)",
+      "return [called, count, e.emit('tick')]"
+    ]],
+    "expected": [1, 1, 0]
+  },
+  {
+    "id": "same-handler-two-events",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "const log = []",
+      "const note = (value) => log.push(value)",
+      "e.on('a', note)",
+      "e.on('b', note)",
+      "e.off('a', note)",
+      "e.emit('a', 'from a')",
+      "e.emit('b', 'from b')",
+      "return log"
+    ]],
+    "expected": ["from b"]
+  },
+  {
+    "id": "off-when-not-registered",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "let count = 0",
+      "e.on('x', () => count++)",
+      "e.off('x', () => count++)",
+      "e.off('y', () => count++)",
+      "e.emit('x')",
+      "return count"
+    ]],
+    "expected": 1
+  },
+  {
+    "id": "handler-removes-itself",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "const log = []",
+      "const onlyOnce = () => {",
+      "  log.push('once')",
+      "  e.off('go', onlyOnce)",
+      "}",
+      "e.on('go', onlyOnce)",
+      "e.on('go', () => log.push('always'))",
+      "return [e.emit('go'), e.emit('go'), log]"
+    ]],
+    "expected": [2, 1, ["once", "always", "always"]]
+  },
+  {
+    "id": "handler-removes-a-later-one",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "const log = []",
+      "const later = () => log.push('later')",
+      "e.on('go', () => {",
+      "  log.push('first')",
+      "  e.off('go', later)",
+      "})",
+      "e.on('go', later)",
+      "return [e.emit('go'), e.emit('go'), log]"
+    ]],
+    "expected": [2, 1, ["first", "later", "first"]]
+  },
+  {
+    "id": "handler-adds-another",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "const log = []",
+      "const extra = () => log.push('extra')",
+      "e.on('go', () => {",
+      "  log.push('first')",
+      "  e.on('go', extra)",
+      "})",
+      "return [e.emit('go'), log.length, e.emit('go'), log]"
+    ]],
+    "expected": [1, 1, 2, ["first", "first", "extra"]]
+  },
+  {
+    "id": "separate-emitters",
+    "group": "submit",
+    "args": [[
+      "const a = new EventEmitter()",
+      "const b = new EventEmitter()",
+      "let count = 0",
+      "a.on('go', () => count++)",
+      "b.emit('go')",
+      "return count"
+    ]],
+    "expected": 0
+  },
+  {
+    "id": "event-named-constructor",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "const before = e.emit('constructor')",
+      "let got = null",
+      "e.on('constructor', (value) => {",
+      "  got = value",
+      "})",
+      "return [before, e.emit('constructor', 'hi'), got]"
+    ]],
+    "expected": [0, 1, "hi"]
+  },
+  {
+    "id": "a-thousand-handlers",
+    "group": "submit",
+    "args": [[
+      "const e = new EventEmitter()",
+      "let total = 0",
+      "for (let i = 0; i < 1000; i++) e.on('add', (n) => (total += n * i))",
+      "return [e.emit('add', 2), total]"
+    ]],
+    "expected": [1000, 999000]
+  }
+]

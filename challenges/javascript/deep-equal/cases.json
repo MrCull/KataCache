@@ -1,0 +1,126 @@
+[
+  {
+    "id": "same-contents",
+    "group": "example",
+    "args": [[
+      "const a = { id: 3, tags: ['new', 'sale'] }",
+      "const b = { id: 3, tags: ['new', 'sale'] }",
+      "return deepEqual(a, b)"
+    ]],
+    "expected": true
+  },
+  {
+    "id": "one-nested-difference",
+    "group": "example",
+    "args": [[
+      "const a = { user: { name: 'Ola', roles: ['admin', 'editor'] } }",
+      "const b = { user: { name: 'Ola', roles: ['admin', 'viewer'] } }",
+      "return deepEqual(a, b)"
+    ]],
+    "expected": false
+  },
+  {
+    "id": "property-order",
+    "group": "submit",
+    "args": [[
+      "return deepEqual({ x: 1, y: { p: 2, q: 3 } }, { y: { q: 3, p: 2 }, x: 1 })"
+    ]],
+    "expected": true
+  },
+  {
+    "id": "array-order-matters",
+    "group": "submit",
+    "args": [[
+      "return deepEqual([1, 2, 3], [3, 2, 1])"
+    ]],
+    "expected": false
+  },
+  {
+    "id": "no-conversion",
+    "group": "submit",
+    "args": [[
+      "return [deepEqual(1, '1'), deepEqual(0, false), deepEqual('', false), deepEqual([1], ['1'])]"
+    ]],
+    "expected": [false, false, false, false]
+  },
+  {
+    "id": "simple-values",
+    "group": "submit",
+    "args": [[
+      "return [deepEqual('a', 'a'), deepEqual(7, 7), deepEqual(true, true), deepEqual(7, 8)]"
+    ]],
+    "expected": [true, true, true, false]
+  },
+  {
+    "id": "null",
+    "group": "submit",
+    "args": [[
+      "return [deepEqual(null, null), deepEqual(null, {}), deepEqual({}, null), deepEqual({ a: null }, { a: {} })]"
+    ]],
+    "expected": [true, false, false, false]
+  },
+  {
+    "id": "empty-array-and-object",
+    "group": "submit",
+    "args": [[
+      "return [deepEqual([], []), deepEqual({}, {}), deepEqual([], {}), deepEqual({}, [])]"
+    ]],
+    "expected": [true, true, false, false]
+  },
+  {
+    "id": "array-and-lookalike-object",
+    "group": "submit",
+    "args": [[
+      "return deepEqual(['a', 'b'], { 0: 'a', 1: 'b' })"
+    ]],
+    "expected": false
+  },
+  {
+    "id": "extra-property",
+    "group": "submit",
+    "args": [[
+      "return [deepEqual({ a: 1 }, { a: 1, b: 2 }), deepEqual({ a: 1, b: 2 }, { a: 1 }), deepEqual([1], [1, 2])]"
+    ]],
+    "expected": [false, false, false]
+  },
+  {
+    "id": "different-names-same-count",
+    "group": "submit",
+    "args": [[
+      "return deepEqual({ a: 1, b: 2 }, { a: 1, c: 2 })"
+    ]],
+    "expected": false
+  },
+  {
+    "id": "inherited-name",
+    "group": "submit",
+    "args": [[
+      "const a = { constructor: {}.constructor.name }",
+      "return [deepEqual({ toString: 'x' }, { other: 'x' }), deepEqual(a, { constructor: 'Object' })]"
+    ]],
+    "expected": [false, true]
+  },
+  {
+    "id": "a-hundred-deep",
+    "group": "submit",
+    "args": [[
+      "const nest = (core) => {",
+      "  let value = core",
+      "  for (let i = 0; i < 50; i++) value = [{ value }]",
+      "  return value",
+      "}",
+      "return [deepEqual(nest('a'), nest('a')), deepEqual(nest('a'), nest('b'))]"
+    ]],
+    "expected": [true, false]
+  },
+  {
+    "id": "leaves-values-alone",
+    "group": "submit",
+    "args": [[
+      "const a = { list: [3, 1, 2] }",
+      "deepEqual(a, { list: [1, 2, 3] })",
+      "return a"
+    ]],
+    "expected": {"list": [3, 1, 2]}
+  }
+]

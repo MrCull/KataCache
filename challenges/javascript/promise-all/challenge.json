@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "promise-all",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Write Promise.all",
+  "summary": "Wait for several promises at once, keep their results in order, and fail as soon as one does.",
+  "aliases": [
+    "Promise.all",
+    "implement Promise.all"
+  ],
+  "difficulty": "medium",
+  "topics": [
+    "promises",
+    "async"
+  ],
+  "icon": "combine",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "promiseAll",
+    "typeParameters": "<T>",
+    "parameters": [
+      {
+        "name": "values",
+        "type": "(T | Promise<T>)[]"
+      }
+    ],
+    "returns": "Promise<T[]>",
+    "placeholder": "Promise.resolve([])",
+    "disabled": [
+      "Promise.all"
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "group-by",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Group items by key",
+  "summary": "Sort a list into groups, using a function that says which group each item belongs to.",
+  "aliases": [
+    "group by",
+    "Object.groupBy"
+  ],
+  "difficulty": "easy",
+  "topics": [
+    "callbacks",
+    "objects"
+  ],
+  "icon": "group",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "groupBy",
+    "typeParameters": "<T>",
+    "parameters": [
+      {
+        "name": "items",
+        "type": "T[]"
+      },
+      {
+        "name": "keyOf",
+        "type": "(item: T) => string"
+      }
+    ],
+    "returns": "Record<string, T[]>",
+    "placeholder": "{}",
+    "disabled": [
+      "Object.groupBy",
+      "Map.groupBy"
+    ]
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

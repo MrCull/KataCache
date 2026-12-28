@@ -1,5 +1,6 @@
 import { classCaseProblem, validateClassEntry, voidMethods, type ClassEntry } from './classes.ts'
 import { checkRows, queryModel, validateDataset, QUERY_MODELS, type QueryModelId } from './query.ts'
+import { TIMER_DECLARATIONS, scriptCaseProblem, validateScriptEntry, validateTypesEntry, type ScriptEntry, type TypesEntry } from './scripts.ts'
 import { isNamespace } from './usings.ts'
 import { MIN_SIZE_RATIO, SCALING_GOALS, type Scaling } from './scaling.ts'
 import { HELPER_DECLARATIONS, checkValue, codecOf, helpersFor, parseType, type Codec, type ValueType } from './types.ts'
@@ -10,7 +11,7 @@ export const QUERY_LANGUAGES: readonly Language[] = ['csharp', 'sql']
 export type Language = (typeof LANGUAGES)[number]
 export const DIFFICULTIES = ['tutorial', 'basics', 'easy', 'medium', 'hard', 'boss'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
-export const TRACKS = ['algorithms', 'query-labs'] as const
+export const TRACKS = ['algorithms', 'javascript', 'query-labs'] as const
 export type Track = (typeof TRACKS)[number]
 export const COMPARATORS = ['exact'] as const
 export type ComparatorKind = (typeof COMPARATORS)[number]
@@ -56,7 +57,7 @@ export type ChallengeMeta = {
   difficulty: Difficulty
   topics: string[]
   languages: Language[]
-  entry: FunctionEntry | QueryEntry | ClassEntry
+  entry: FunctionEntry | QueryEntry | ClassEntry | ScriptEntry | TypesEntry
   comparison: { kind: ComparatorKind }
   /** A Lucide icon name (kebab-case) for the catalogue; without it, the main topic's icon. */
   icon?: string
@@ -163,9 +164,15 @@ export function validateMeta(value: unknown, folderId?: string): { meta: Challen
   } else if (isRec(entry) && entry.kind === 'class') {
     for (const p of validateClassEntry(entry)) c.add(p.path, p.message)
     if (value.track === 'query-labs') c.add('$.track', 'is only for query labs')
+  } else if (isRec(entry) && (entry.kind === 'script' || entry.kind === 'types')) {
+    for (const p of entry.kind === 'script' ? validateScriptEntry(entry) : validateTypesEntry(entry)) c.add(p.path, p.message)
+    if (value.track !== 'javascript') c.add('$.track', `must be "javascript" for a ${entry.kind} challenge`)
+    const allowed = entry.kind === 'script' ? ['javascript', 'typescript'] : ['typescript']
+    if (Array.isArray(value.languages) && !value.languages.every((l) => allowed.includes(l as string)))
+      c.add('$.languages', `may only list ${allowed.join(' and ')} for a ${entry.kind} challenge`)
   } else if (isRec(entry)) {
     c.keys('$.entry', entry, ['kind', 'name', 'parameters', 'returns'])
-    if (entry.kind !== 'function') c.add('$.entry.kind', 'must be "function", "class" or "query"')
+    if (entry.kind !== 'function') c.add('$.entry.kind', 'must be "function", "class", "query", "script" or "types"')
     if (value.track === 'query-labs') c.add('$.track', 'is only for query labs')
     c.string('$.entry.name', entry.name, { max: 64, pattern: IDENT })
     if (Array.isArray(entry.parameters)) {
@@ -272,6 +279,11 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
       if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
       return
     }
+    if (entry.kind === 'script' || entry.kind === 'types') {
+      const problem = scriptCaseProblem(entry, tc.args, tc.expected, path)
+      if (problem) c.add(problem.split(':')[0]!, problem.slice(problem.indexOf(':') + 2))
+      return
+    }
     if (!Array.isArray(tc.args) || tc.args.length !== paramTypes.length) {
       c.add(`${path}.args`, `must be an array of ${paramTypes.length} arguments`)
     } else {
@@ -296,15 +308,26 @@ export function validateCases(value: unknown, meta: ChallengeMeta): { cases: Tes
   return { cases: c.problems.length ? null : (value as TestCase[]), problems: c.problems }
 }
 
+/** Challenges whose cases are code (`script`, `types`) rather than values. */
+export function isCodeTested(entry: ChallengeMeta['entry']): entry is ScriptEntry | TypesEntry {
+  return entry.kind === 'script' || entry.kind === 'types'
+}
+
+/** Whether the learner writes one function, which can be a declaration or an arrow function (FUNCTION_STYLES). */
+export function hasFunctionStyle(meta: ChallengeMeta): boolean {
+  return !(meta.entry.kind === 'class' || meta.entry.kind === 'types' || (meta.entry.kind === 'script' && meta.entry.methods))
+}
+
 /** The arguments each case passes, by name, for showing results. A query lab passes one dataset. */
 export function entryParameters(meta: ChallengeMeta): Parameter[] {
   if (meta.entry.kind === 'class') return [{ name: 'constructor', type: 'arguments' }, { name: 'calls', type: 'calls' }]
+  if (isCodeTested(meta.entry)) return [{ name: 'test', type: 'code' }]
   return meta.entry.kind === 'query' ? [{ name: 'dataset', type: meta.entry.model }] : meta.entry.parameters
 }
 
 /** How each argument and the result cross into the learner's code. */
 export function codecsFor(meta: ChallengeMeta): { params: Codec[]; returns: Codec } {
-  if (meta.entry.kind === 'query') return { params: ['json'], returns: 'json' }
+  if (meta.entry.kind === 'query' || isCodeTested(meta.entry)) return { params: ['json'], returns: 'json' }
   if (meta.entry.kind === 'class') return { params: ['json', 'json'], returns: 'json' }
   return {
     params: meta.entry.parameters.map((p) => codecOf(parseType(p.type) as ValueType)),
@@ -312,8 +335,9 @@ export function codecsFor(meta: ChallengeMeta): { params: Codec[]; returns: Code
   }
 }
 
-/** Ambient TypeScript declarations for the helper classes this challenge uses ('' if none). */
+/** Ambient TypeScript declarations for what the runner adds for this challenge: helper classes or timers ('' if none). */
 export function declarationsFor(meta: ChallengeMeta): string {
+  if (meta.entry.kind === 'script') return TIMER_DECLARATIONS
   if (meta.entry.kind !== 'function') return ''
   const types = [...meta.entry.parameters.map((p) => p.type), meta.entry.returns].map((t) => parseType(t) as ValueType)
   return helpersFor(types)
@@ -323,9 +347,11 @@ export function declarationsFor(meta: ChallengeMeta): string {
 
 /**
  * What the runner needs to call the learner's code: the export or class to
- * call, how values cross, and, for a class, which methods return nothing.
+ * call, how values cross, for a class, which methods return nothing, and for
+ * a script, which built-ins are switched off.
  */
-export function runShape(meta: ChallengeMeta): { entry: string; codecs: { params: Codec[]; returns: Codec }; classEntry?: { voidMethods: string[] } } {
+export function runShape(meta: ChallengeMeta): { entry: string; codecs: { params: Codec[]; returns: Codec }; classEntry?: { voidMethods: string[] }; script?: { disabled: string[] } } {
   const shape = { entry: meta.entry.name, codecs: codecsFor(meta) }
+  if (meta.entry.kind === 'script') return { ...shape, script: { disabled: meta.entry.disabled ?? [] } }
   return meta.entry.kind === 'class' ? { ...shape, classEntry: { voidMethods: voidMethods(meta.entry) } } : shape
 }

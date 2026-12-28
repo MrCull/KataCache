@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "run-once",
+  "revision": 1,
+  "track": "javascript",
+  "title": "Run only once",
+  "summary": "Wrap a function so it runs the first time only, then keeps giving the same answer.",
+  "aliases": [
+    "once",
+    "allow one function call"
+  ],
+  "difficulty": "basics",
+  "topics": [
+    "closures"
+  ],
+  "icon": "circle-check",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "entry": {
+    "kind": "script",
+    "name": "once",
+    "typeParameters": "<A extends unknown[], R>",
+    "parameters": [
+      {
+        "name": "fn",
+        "type": "(...args: A) => R"
+      }
+    ],
+    "returns": "(...args: A) => R",
+    "placeholder": "fn"
+  },
+  "comparison": {
+    "kind": "exact"
+  },
+  "provenance": {
+    "kind": "original",
+    "licence": "MIT"
+  }
+}

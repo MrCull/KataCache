@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import type { Language } from '@practice/judge'
+import { isCodeTested, type Language } from '@practice/judge'
 import { nameIn } from '../content/languages.ts'
 import { textFor } from '@practice/content'
 import type { ChallengePack } from '../content/catalogue.ts'
@@ -112,6 +112,15 @@ defineExpose({
       <h2>Examples</h2>
       <div v-for="c in examples" :key="c.id" class="class-example">
         <CallTable :entry="pack.meta.entry" :args="c.args" :expected="c.expected" :language="language" />
+      </div>
+    </template>
+    <template v-else-if="isCodeTested(pack.meta.entry)">
+      <h2>Examples</h2>
+      <div v-for="c in examples" :key="c.id" class="code-example" data-testid="code-example">
+        <pre>{{ c.args[0] }}</pre>
+        <p v-if="pack.meta.entry.kind === 'script'">→ <code>{{ JSON.stringify(c.expected) }}</code></p>
+        <p v-else-if="c.expected === null">→ a compile error</p>
+        <p v-else>→ <code>{{ c.expected }}</code></p>
       </div>
     </template>
     <template v-else>
@@ -289,11 +298,20 @@ h2 {
 .examples code {
   overflow-wrap: anywhere;
 }
-.class-example {
+.class-example, .code-example {
   margin-bottom: 0.75rem;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+.code-example pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+.code-example p {
+  margin: 0.4rem 0 0;
 }
 .note {
   color: var(--muted);

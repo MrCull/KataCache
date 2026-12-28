@@ -2,6 +2,7 @@ import type { ChallengeMeta, QueryEntry, TestCase } from './challenge.ts'
 import { judgeClassCase } from './classes.ts'
 import { rowsDifference, valueDifference } from './difference.ts'
 import { checkRows, isSqlLabReport, parseQueryReport, parseSqlReport, queryContractProblem, queryDtoColumns, sqlContractProblem, sqlRows } from './query.ts'
+import { judgeTypesCase } from './scripts.ts'
 import { scalingNote, type ScalingNote } from './scaling.ts'
 import { checkValue, parseType, type ValueType } from './types.ts'
 
@@ -86,6 +87,8 @@ export function judgeCase(meta: ChallengeMeta, tc: TestCase, report: CaseReport 
           : { ...base, ...shared, verdict: 'wrong-answer', actual: rows, sql, detail: rowsDetail(meta.entry, tc.expected, rows) }
       }
       if (meta.entry.kind === 'class') return { ...base, ...shared, ...judgeClassCase(meta.entry, tc.args, tc.expected, report.value) }
+      if (meta.entry.kind === 'types') return { ...base, ...shared, ...judgeTypesCase(tc.expected, report.value) }
+      if (meta.entry.kind === 'script') return { ...base, ...shared, verdict: deepEqual(tc.expected, report.value) ? 'passed' : 'wrong-answer', actual: report.value }
       const returnType = parseType(meta.entry.returns) as ValueType
       const problem = checkValue(returnType, report.value)
       if (problem) return { ...base, ...shared, verdict: 'invalid-output', actual: report.value, detail: problem }

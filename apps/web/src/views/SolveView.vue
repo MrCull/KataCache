@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { LANGUAGES, csharpHarness, csharpNeedsEfCore, entryParameters, declarationsFor, isStarter, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
+import { LANGUAGES, hasFunctionStyle, isCodeTested, csharpHarness, csharpNeedsEfCore, entryParameters, declarationsFor, isStarter, starterFor, usingEdit, type FunctionStyle, type Language } from '@practice/judge'
 import { findEntry, loadIndex, loadPack, suggestions, topicMatch, type TopicMatch, type ChallengePack, type IndexEntry } from '../content/catalogue.ts'
 import ProblemPane from '../components/ProblemPane.vue'
 import NamespaceMenu from '../components/NamespaceMenu.vue'
@@ -298,8 +298,11 @@ function go() {
     source: source.value,
     compile: async () => {
       if (editor && 'compile' in editor) return editor.compile()
+      // The phone's plain editor has no compiler, so TypeScript borrows Monaco's, without its editor.
+      if (language.value === 'typescript') return (await import('../editor/monaco.ts')).compileTypeScript(source.value, declarationsFor(current.pack.meta))
       return { js: source.value, diagnostics: [] }
     },
+    checkTypes: async (check) => (await import('../editor/monaco.ts')).checkTypes(check),
     replay: replay.value,
     effort: { activeMs: scored ? clock.take() : 0, runs: 0, automatic },
     scored,
@@ -535,7 +538,7 @@ function switchLanguage(next: Language) {
             Reset
           </button>
           <FunctionStyleToggle
-            v-if="load.pack.meta.entry.kind !== 'class'"
+            v-if="hasFunctionStyle(load.pack.meta)"
             :source="source" :language="language" :entry="load.pack.meta.entry.name" :disabled="busy()" @choose="chooseStyle" />
           <NamespaceMenu v-if="language === 'csharp'" :source="source" :banned="banned" @add="addUsing" />
           <!-- mousedown.prevent keeps the selection in the editor, which is what the button acts on. -->
@@ -595,6 +598,7 @@ function switchLanguage(next: Language) {
             :unchanged="unchanged && !busy()"
             :parameters="entryParameters(load.pack.meta)"
             :query="load.pack.meta.entry.kind === 'query' ? load.pack.meta.entry : undefined"
+            :code-test="isCodeTested(load.pack.meta.entry) ? load.pack.meta.entry.kind : undefined"
             :class-entry="load.pack.meta.entry.kind === 'class' ? load.pack.meta.entry : undefined"
             :language="language"
             :stale="stale"

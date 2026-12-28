@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import { STAGED_LANGUAGES, type RunStageMessage } from '@practice/contracts'
-import { bannedMessage, csharpHarness, javaHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, sqlSetup, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
+import { bannedMessage, findBannedType, typeCheckFor, type TypeCheck, type TypeReport, csharpHarness, javaHarness, csharpNeedsEfCore, csharpSolution, findBannedUse, judgeSuite, runShape, sqlSetup, type CaseReport, type SuiteResult, type TestCase } from '@practice/judge'
 import type { ChallengePack } from '../content/catalogue.ts'
 import type { Diagnostic } from '../editor/monaco.ts'
 import { recordSubmission, type Attempt, type Completion, type Effort } from '../storage/db.ts'
@@ -39,6 +39,8 @@ const FAILURE_TEXT = {
 export function warmUp(pack: ChallengePack, language: RunLanguage, source: string) {
   // Without WebAssembly GC, Java can't load: a run says it's time to upgrade instead.
   if (language === 'java' && !supportsWasmGc()) return
+  // Types are checked in the page, not the runner.
+  if (pack.meta.entry.kind === 'types') return
   if (language !== 'csharp') return warmRuntime({ language: language === 'typescript' ? 'javascript' : language })
   const wrapped = csharpSolution(source)
   const efCore = csharpNeedsEfCore(pack.meta) ? { efCore: true as const } : {}
@@ -73,6 +75,8 @@ export function useRun() {
     language: RunLanguage
     source: string
     compile: Compiler
+    /** Types challenges run in the TypeScript checker rather than the runner. */
+    checkTypes?: (check: TypeCheck) => Promise<{ caseId: string; value: TypeReport }[]>
     /** Effort since the last record, saved with the attempt. */
     effort: Effort
     /** `scoredRun`: the run reached the tests (it wasn't a compile error). `newBest`: this run's counts, when it set or matched the best. */
@@ -96,9 +100,10 @@ export function useRun() {
     const cases: TestCase[] = pack.cases
 
     state.value = { kind: 'preparing' }
-    let connection
+    const { entry } = pack.meta
+    let connection: Awaited<ReturnType<typeof runner>> | null = null
     try {
-      connection = await runner()
+      if (entry.kind !== 'types') connection = await runner()
     } catch {
       if (!current()) return cancelled()
       failed('runner_start')
@@ -140,6 +145,8 @@ export function useRun() {
       const efCore = csharpNeedsEfCore(pack.meta) ? { efCore: true as const } : {}
       program = { language: 'csharp', source: wrapped.text, csharp: { harness: csharpHarness(pack.meta), lineOffset: wrapped.lineOffset, ...efCore } }
     } else {
+      const banned = entry.kind === 'types' ? findBannedType(source, entry) : null
+      if (banned) return compileError([banned])
       let compiled
       try {
         compiled = await opts.compile()
@@ -157,6 +164,19 @@ export function useRun() {
 
     const reports: CaseReport[] = []
     let warnings: Diagnostic[] = []
+    if (!connection) {
+      try {
+        if (!opts.checkTypes) throw new Error('No type checker')
+        reports.push(...(await opts.checkTypes(typeCheckFor(source, cases))).map((r) => ({ ...r, outcome: 'returned' as const, stdout: '', durationMs: 0 })))
+      } catch {
+        if (!current()) return cancelled()
+        failed('compiler')
+        state.value = { kind: 'failed', message: 'The editor could not check your types. Try running it again.' }
+        return
+      }
+      if (!current()) return cancelled()
+      return finish()
+    }
     // Languages without load stages start testing at once.
     if (!STAGED_LANGUAGES.includes(program.language)) state.value = { kind: 'running', done: 0, total: cases.length }
     handle = startRun(
@@ -196,50 +216,54 @@ export function useRun() {
       state.value = { kind: 'failed', message: FAILURE_TEXT[end.reason] }
       return
     }
-    // Grading happens here, in the trusted parent. Unreported cases count as not run (failed).
-    const result = judgeSuite(pack.meta, cases, reports)
-    if (scored) savedSource.value = source
-    const recorded = scored && !opts.replay
-      ? await record(opts, {
-          outcome: 'scored',
-          score: result.score,
-          passed: result.passed,
-          total: result.total,
-          cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
-        })
-      : undefined
-    const solved = recorded?.completion
-    track('run_tests', {
-      ...about,
-      duration_ms: Math.round(performance.now() - startedAt),
-      outcome: result.score === 100 ? 'passed' : 'failed',
-      score: result.score,
-      passed: result.passed,
-      total: result.total,
-      starter: !scored,
-    })
-    if (solved && !solved.repeat) {
-      track('challenge_solved', {
+    return finish()
+
+    async function finish() {
+      // Grading happens here, in the trusted parent. Unreported cases count as not run (failed).
+      const result = judgeSuite(pack.meta, cases, reports)
+      if (scored) savedSource.value = source
+      const recorded = scored && !opts.replay
+        ? await record(opts, {
+            outcome: 'scored',
+            score: result.score,
+            passed: result.passed,
+            total: result.total,
+            cases: result.cases.map((c) => ({ caseId: c.caseId, verdict: c.verdict })),
+          })
+        : undefined
+      const solved = recorded?.completion
+      track('run_tests', {
         ...about,
-        active_seconds: Math.round(solved.activeMs / 1000),
-        runs: solved.runs,
-        first_pass: solved.firstPass,
-        hint_used: solved.hintUsed,
-        solution_revealed: solved.solutionRevealed,
+        duration_ms: Math.round(performance.now() - startedAt),
+        outcome: result.score === 100 ? 'passed' : 'failed',
+        score: result.score,
+        passed: result.passed,
+        total: result.total,
+        starter: !scored,
       })
-    }
-    if (!current()) return
-    state.value = {
-      kind: 'complete',
-      result,
-      ...(warnings.length ? { warnings } : {}),
-      ...(recorded ? { best: recorded.best } : {}),
-      ...(recorded?.completion ? { completion: recorded.completion } : {}),
-      ...(opts.replay && result.score === 100 ? { completion: {
-        activeMs: 0, runs: 1, firstPass: true, personalBest: false, fastestMs: 0,
-        repeat: false, hintUsed: false, solutionRevealed: false,
-      } } : {}),
-      ...(scored ? {} : { unscored: true }),
+      if (solved && !solved.repeat) {
+        track('challenge_solved', {
+          ...about,
+          active_seconds: Math.round(solved.activeMs / 1000),
+          runs: solved.runs,
+          first_pass: solved.firstPass,
+          hint_used: solved.hintUsed,
+          solution_revealed: solved.solutionRevealed,
+        })
+      }
+      if (!current()) return
+      state.value = {
+        kind: 'complete',
+        result,
+        ...(warnings.length ? { warnings } : {}),
+        ...(recorded ? { best: recorded.best } : {}),
+        ...(recorded?.completion ? { completion: recorded.completion } : {}),
+        ...(opts.replay && result.score === 100 ? { completion: {
+          activeMs: 0, runs: 1, firstPass: true, personalBest: false, fastestMs: 0,
+          repeat: false, hintUsed: false, solutionRevealed: false,
+        } } : {}),
+        ...(scored ? {} : { unscored: true }),
+      }
     }
   }
 

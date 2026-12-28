@@ -110,6 +110,47 @@ Each case constructs the class once, then makes its calls in order. `args` is `[
 
 A case may make up to 20,000 calls, but keep the whole `cases.json` well under 2 MiB. Learners see each case as a table of calls, so say in `problem.md` that each test creates one object and calls its methods in order, and only call methods in states the statement allows (for example, never `pop` an empty stack unless the statement says what happens). Generate long random cases from a simple model of the class, and put the big-O you're asking for in the statement: the checker doesn't time individual calls.
 
+## JavaScript and TypeScript challenges (tested by code)
+
+Closures, callbacks, promises, timers and objects don't fit a plain-value signature. These challenges live under `challenges/javascript/<id>/`, offer only `javascript` and `typescript`, and use a `script` entry. `challenge:new` doesn't make them: copy the nearest one.
+
+```json
+"entry": {
+  "kind": "script",
+  "name": "debounce",
+  "typeParameters": "<A extends unknown[]>",
+  "parameters": [{ "name": "fn", "type": "(...args: A) => void" }, { "name": "ms", "type": "number" }],
+  "returns": "(...args: A) => void",
+  "placeholder": "() => {}"
+}
+```
+
+Types are TypeScript, exactly as the starter shows them. `placeholder` is what the starter returns. For a class, give `methods` (each with `name`, `parameters`, `returns` and, unless it returns `void`, `placeholder`) instead of `parameters`. `disabled` lists built-ins the learner is asked to write, such as `["Promise.all"]`: calling one throws an error that says so.
+
+Each case is a short test, written as a list of lines, that uses the learner's function or class and returns a value:
+
+```json
+{
+  "id": "two-pauses",
+  "group": "submit",
+  "args": [["const log = []", "const save = debounce((n) => log.push(n), 100)", "save(1)", "save(2)", "await wait(150)", "return log"]],
+  "expected": [2]
+}
+```
+
+- Learners read this code, in the examples and beside each result, so write it to be read. Use plain JavaScript: it's shown as it is to TypeScript learners too.
+- `await wait(ms)` moves a pretend clock on. `setTimeout`, `setInterval`, `Date` and `performance.now()` follow the same clock, so tests are instant and identical on every device. At the same moment, timers run in the order they were set. Never measure real time.
+- The result must be JSON. Anything JSON would lose shows as text, such as `"‹undefined›"`, so a missing value never passes as `null`.
+- Callbacks passed to built-ins (`every`, `reduce`, `flatMap`) use more of the stack than plain calls: keep nesting within 100.
+
+**Type puzzles** (TypeScript only) use a `types` entry. The learner writes a type, and TypeScript's checker does the marking, in the app rather than the runner:
+
+```json
+"entry": { "kind": "types", "name": "MyPick", "typeParameters": "<T, K extends keyof T>", "banned": ["Pick", "Omit"] }
+```
+
+A case's argument is a type that uses the learner's, and `expected` is the type it must be exactly, or `null` when it must not compile. `{ a: 1 } & { b: 2 }` and `{ a: 1; b: 2 }` count as different, so avoid tasks where both are natural answers. Mistakes and other answers go in `checks/wrong-*.ts` and `checks/accepted-*.ts`.
+
 ## Rules the checker enforces
 
 - `id` is kebab-case and matches the folder name. The folder sits under its `track`.
